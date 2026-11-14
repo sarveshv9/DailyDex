@@ -690,6 +690,7 @@ function StepTimes({
                                                         time={item.time}
                                                         onChange={(newT: string) => onUpdateTime(item.id, newT)}
                                                         isSleepStep={false}
+                                                        isEmbedded={true}
                                                     />
                                                 </View>
                                             </View>

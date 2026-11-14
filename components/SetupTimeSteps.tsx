@@ -639,10 +639,12 @@ export function InteractiveTimeCard({
     time,
     onChange,
     isSleepStep,
+    isEmbedded = false,
 }: {
     time: string;
     onChange: (val: string) => void;
     isSleepStep: boolean;
+    isEmbedded?: boolean;
 }) {
     const { theme } = useTheme();
     const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -686,17 +688,79 @@ export function InteractiveTimeCard({
         onChange(formatTimeString(hours, minutes, ampm === "AM" ? "PM" : "AM"));
     };
 
-    const up = isSleepStep ? theme.colors.primary : "#1F2937";
-    const down = isSleepStep ? "#8B90A0" : "#1F2937";
-    const digitStyle = isSleepStep ? styles.digitNight : styles.digitDay;
-    const colonStyle = isSleepStep ? styles.colonNight : styles.colonDay;
-    const boxStyle = isSleepStep ? styles.digitBoxNight : styles.digitBoxDay;
+    const isNightStyle = isSleepStep && !isEmbedded;
+
+    const up = isNightStyle
+        ? theme.colors.primary
+        : isEmbedded
+        ? theme.colors.primary
+        : "#1F2937";
+
+    const down = isNightStyle
+        ? "#8B90A0"
+        : isEmbedded
+        ? (theme.isDarkMode ? "#9CA3AF" : "#4B5563")
+        : "#1F2937";
+
+    const digitStyle = isNightStyle
+        ? styles.digitNight
+        : isEmbedded
+        ? [styles.digitDay, { color: theme.colors.text }]
+        : styles.digitDay;
+
+    const colonStyle = isNightStyle
+        ? styles.colonNight
+        : isEmbedded
+        ? [styles.colonDay, { color: theme.colors.text }]
+        : styles.colonDay;
+
+    const boxStyle = isNightStyle
+        ? styles.digitBoxNight
+        : isEmbedded && theme.isDarkMode
+        ? styles.digitBoxNight
+        : styles.digitBoxDay;
+
+    const cardStyle = isNightStyle
+        ? styles.timeCardNight
+        : isEmbedded
+        ? styles.timeCardEmbedded
+        : styles.timeCardDay;
+
+    const labelStyle = isNightStyle
+        ? styles.timeLabelNight
+        : isEmbedded
+        ? [styles.timeLabelDay, { color: theme.colors.textSecondary }]
+        : styles.timeLabelDay;
+
+    const pillStyle = isNightStyle
+        ? styles.timePillNight
+        : isEmbedded
+        ? [
+              styles.timePillDay,
+              {
+                  backgroundColor: theme.isDarkMode ? theme.colors.surface : "rgba(255, 255, 255, 0.9)",
+                  borderColor: theme.colors.border,
+              },
+          ]
+        : styles.timePillDay;
+
+    const ampmPillStyle = isNightStyle
+        ? styles.ampmNight
+        : isEmbedded
+        ? [styles.ampmDay, { backgroundColor: theme.colors.primarySoft }]
+        : styles.ampmDay;
+
+    const ampmTextStyle = isNightStyle
+        ? styles.ampmTextNight
+        : isEmbedded
+        ? [styles.ampmTextDay, { color: theme.colors.primaryText }]
+        : styles.ampmTextDay;
 
     return (
-        <View style={isSleepStep ? styles.timeCardNight : styles.timeCardDay}>
-            <Text style={isSleepStep ? styles.timeLabelNight : styles.timeLabelDay}>Select Time</Text>
+        <View style={cardStyle}>
+            <Text style={labelStyle}>Select Time</Text>
 
-            <View style={isSleepStep ? styles.timePillNight : styles.timePillDay}>
+            <View style={pillStyle}>
                 <TimeDigitColumn
                     value={displayHour}
                     onUp={() => changeHour(1)}
@@ -722,13 +786,13 @@ export function InteractiveTimeCard({
                 />
 
                 <Pressable
-                    style={isSleepStep ? styles.ampmNight : styles.ampmDay}
+                    style={ampmPillStyle}
                     onPress={toggleAmPm}
                     hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={`Toggle AM or PM, currently ${ampm}`}
                 >
-                    <Text style={isSleepStep ? styles.ampmTextNight : styles.ampmTextDay}>{ampm}</Text>
+                    <Text style={ampmTextStyle}>{ampm}</Text>
                 </Pressable>
             </View>
         </View>
@@ -1031,6 +1095,10 @@ const makeStyles = (theme: Theme) => {
             shadowOpacity: 0.22,
             shadowRadius: 18,
             elevation: 4,
+        },
+        timeCardEmbedded: {
+            backgroundColor: "transparent",
+            paddingVertical: 4,
         },
         timeLabelDay: {
             fontSize: themeTokens.fonts.size.sm,
