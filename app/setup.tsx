@@ -320,6 +320,107 @@ export function harmonizeRoutines(
     return result;
 }
 
+export interface MergeRoutinesOptions {
+    existingRoutines: DraftItem[];
+    selectedTasks: string[];
+    allTemplates: ActivityTemplate[];
+    wakeTime: string;
+    sleepTime: string;
+}
+
+export function mergeRoutinesWithSelection({
+    existingRoutines,
+    selectedTasks,
+    allTemplates,
+    wakeTime,
+    sleepTime,
+}: MergeRoutinesOptions): DraftItem[] {
+    const isAnchor = (name: string) => {
+        const lower = name.trim().toLowerCase();
+        return lower === "wake up" || lower === "sleep";
+    };
+
+    // 1. Resolve Wake Up anchor
+    const existingWake = existingRoutines.find((r) => r.task.trim().toLowerCase() === "wake up");
+    const wakeItem: DraftItem = existingWake
+        ? { ...existingWake, time: wakeTime }
+        : {
+              id: "draft-wake-up",
+              task: "Wake Up",
+              description: "Start your day with a clear mind.",
+              imageKey: "wakeup",
+              time: wakeTime,
+              duration: 10,
+          };
+
+    // 2. Resolve Sleep anchor
+    const existingSleep = existingRoutines.find((r) => r.task.trim().toLowerCase() === "sleep");
+    const sleepItem: DraftItem = existingSleep
+        ? { ...existingSleep, time: sleepTime }
+        : {
+              id: "draft-sleep",
+              task: "Sleep",
+              description: "Rest deeply and recharge.",
+              imageKey: "sleep",
+              time: sleepTime,
+              duration: 30,
+          };
+
+    // 3. Process middle items keyed by ID and task membership
+    const selectedTaskSet = new Set(
+        selectedTasks
+            .filter((t) => !isAnchor(t))
+            .map((t) => t.trim().toLowerCase())
+    );
+
+    // Keep all existing non-anchor items whose task name is still selected
+    const keptMiddleItems = existingRoutines
+        .filter((r) => !isAnchor(r.task))
+        .filter((r) => selectedTaskSet.has(r.task.trim().toLowerCase()));
+
+    // Find which selected tasks don't exist in keptMiddleItems yet
+    const existingTaskNames = new Set(keptMiddleItems.map((r) => r.task.trim().toLowerCase()));
+    const newlyAddedTasks = selectedTasks.filter(
+        (t) => !isAnchor(t) && !existingTaskNames.has(t.trim().toLowerCase())
+    );
+
+    const newlyDraftedItems: DraftItem[] = newlyAddedTasks.map((t, idx) => {
+        const tmpl = allTemplates.find((x) => x.task.toLowerCase() === t.toLowerCase()) || {
+            task: t,
+            description: "",
+            imageKey: "breathe",
+            defaultTime: "09:00 AM",
+            category: "morning" as const,
+            minutes: 30,
+        };
+
+        return {
+            id: `draft-${t.toLowerCase().replace(/[^a-z0-9]/g, "_")}-${Date.now()}-${idx}`,
+            task: tmpl.task,
+            description: tmpl.description,
+            imageKey: tmpl.imageKey,
+            time: tmpl.defaultTime,
+            duration: tmpl.minutes || 30,
+        };
+    });
+
+    // If initial entry (no prior routines) or new tasks were added, harmonize the whole set
+    if (existingRoutines.length === 0 || newlyDraftedItems.length > 0) {
+        const combined = [wakeItem, ...keptMiddleItems, ...newlyDraftedItems, sleepItem];
+        return harmonizeRoutines(combined, wakeTime, sleepTime);
+    }
+
+    // If user just navigated back and forward without adding tasks, preserve all existing middle items
+    const wakeMin = parseToMinutes(wakeTime);
+    const sortedMiddle = [...keptMiddleItems].sort(
+        (a, b) =>
+            (parseToMinutes(a.time) - wakeMin + 1440) % 1440 -
+            (parseToMinutes(b.time) - wakeMin + 1440) % 1440
+    );
+
+    return [wakeItem, ...sortedMiddle, sleepItem];
+}
+
 function getRecurringPreviewTimes(
     item: DraftItem,
     hoursInterval: number,
@@ -877,35 +978,22 @@ export default function SetupScreen() {
     };
 
     const saveWithHabits = () => {
+        if (routines.length > 0) {
+            handleSave();
+            return;
+        }
+
         const allTemplates = [...TEMPLATES, ...customActivities];
-        const tasksWithAnchors = Array.from(new Set(["Wake Up", ...selectedTasks, "Sleep"]));
-        const merged: DraftItem[] = tasksWithAnchors.map((t, idx) => {
-            const tmpl: ActivityTemplate = allTemplates.find((x) => x.task.toLowerCase() === t.toLowerCase()) || {
-                task: t,
-                description: "",
-                imageKey: "breathe",
-                defaultTime: "09:00 AM",
-                category: "morning",
-                minutes: 30,
-            };
-
-            let time = tmpl.defaultTime;
-            if (t === "Wake Up") time = wakeTime;
-            if (t === "Sleep") time = sleepTime;
-
-            return {
-                id: `draft-${t.toLowerCase().replace(/[^a-z0-9]/g, '_')}-${idx}`,
-                task: tmpl.task,
-                description: tmpl.description,
-                imageKey: tmpl.imageKey,
-                time: time,
-                duration: tmpl.minutes || 30,
-            };
+        const merged = mergeRoutinesWithSelection({
+            existingRoutines: [],
+            selectedTasks,
+            allTemplates,
+            wakeTime,
+            sleepTime,
         });
 
-        const harmonized = harmonizeRoutines(merged, wakeTime, sleepTime);
         const wakeMin = parseToMinutes(wakeTime);
-        const sorted = [...harmonized].sort(
+        const sorted = [...merged].sort(
             (a, b) =>
                 (parseToMinutes(a.time) - wakeMin + 1440) % 1440 -
                 (parseToMinutes(b.time) - wakeMin + 1440) % 1440
@@ -931,34 +1019,14 @@ export default function SetupScreen() {
 
     const goToStep5 = () => {
         const allTemplates = [...TEMPLATES, ...customActivities];
-        const tasksWithAnchors = Array.from(new Set(["Wake Up", ...selectedTasks, "Sleep"]));
-        const rawDrafts: DraftItem[] = tasksWithAnchors.map((t, idx) => {
-            const tmpl: ActivityTemplate = allTemplates.find((x) => x.task.toLowerCase() === t.toLowerCase()) || {
-                task: t,
-                description: "",
-                imageKey: "breathe",
-                defaultTime: "09:00 AM",
-                category: "morning",
-                minutes: 30,
-            };
-
-            let time = tmpl.defaultTime;
-            if (t === "Wake Up") time = wakeTime;
-            if (t === "Sleep") time = sleepTime;
-
-            return {
-                id: `draft-${t.toLowerCase().replace(/[^a-z0-9]/g, '_')}-${idx}`,
-                task: tmpl.task,
-                description: tmpl.description,
-                imageKey: tmpl.imageKey,
-                time: time,
-                duration: tmpl.minutes || 30,
-            };
+        const nextRoutines = mergeRoutinesWithSelection({
+            existingRoutines: routines,
+            selectedTasks,
+            allTemplates,
+            wakeTime,
+            sleepTime,
         });
-
-        // Automatically harmonize on first entry so templates with identical default times (e.g. 5:00 PM) never collide!
-        const harmonized = harmonizeRoutines(rawDrafts, wakeTime, sleepTime);
-        setRoutines(harmonized);
+        setRoutines(nextRoutines);
         setStep(5);
     };
 
@@ -987,8 +1055,16 @@ export default function SetupScreen() {
     const removeItem = (id: string) => {
         const item = routines.find((r) => r.id === id);
         if (!item) return;
-        setRoutines((prev) => prev.filter((r) => r.id !== id));
-        setSelectedTasks((prev) => prev.filter((t) => t !== item.task));
+        const nextRoutines = routines.filter((r) => r.id !== id);
+        setRoutines(nextRoutines);
+        const hasOtherInstances = nextRoutines.some(
+            (r) => r.task.toLowerCase().trim() === item.task.toLowerCase().trim()
+        );
+        if (!hasOtherInstances) {
+            setSelectedTasks((prev) =>
+                prev.filter((t) => t.toLowerCase().trim() !== item.task.toLowerCase().trim())
+            );
+        }
     };
 
     const handleMakeRecurring = (id: string, hoursInterval: number) => {
