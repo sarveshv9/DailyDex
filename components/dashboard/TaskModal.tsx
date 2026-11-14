@@ -34,12 +34,8 @@ import { TimePicker } from "../ui/TimePicker";
 import { DaysOfWeekPicker, DurationPicker, IconPickerModal, SubtaskList } from "../forms";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
-import {
-  TASK_COLORS,
-  FALLBACK_COLORS,
-  formatDuration,
-} from "../../hooks/useRoutineTaskForm";
-import { blendOpaque, scaleChroma } from "../../utils/color";
+import { formatDuration } from "../../hooks/useRoutineTaskForm";
+import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 
 interface TaskModalProps {
   visible: boolean;
@@ -89,29 +85,20 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
   const [activeAccordion, setActiveAccordion] = useState<"none" | "time" | "duration" | "repeat">("none");
   const [showIconPicker, setShowIconPicker] = useState(false);
 
-  /* ── Harmonious Theme Accent Color ── */
-  const taskColor = useMemo(() => {
-    if (editedTask.imageKey && TASK_COLORS[editedTask.imageKey]) {
-      return TASK_COLORS[editedTask.imageKey];
-    }
-    let hash = 0;
-    const str = editedTask.task || "";
-    for (let i = 0; i < str.length; i++) {
-      hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const idx = Math.abs(hash) % FALLBACK_COLORS.length;
-    return FALLBACK_COLORS[idx];
-  }, [editedTask.imageKey, editedTask.task]);
-
   const isDark = theme.isDarkMode;
+
+  /* ── Harmonious Theme & Category Color ── */
+  const taskColor = useMemo(() => {
+    const categoryCol = getCategoryColor(editedTask.imageKey, isDark);
+    if (categoryCol) return categoryCol;
+    return theme.colors.primary;
+  }, [editedTask.imageKey, isDark, theme.colors.primary]);
+
   const taskTint = useMemo(
-    () => blendOpaque(taskColor, theme.colors.surface, isDark ? 0.2 : 0.14),
-    [taskColor, theme.colors.surface, isDark]
-  );
-  const taskDot = useMemo(
-    () => (isDark ? scaleChroma(taskColor, 0.9) : taskColor),
+    () => getSoftTint(taskColor, isDark ? "dark" : "light"),
     [taskColor, isDark]
   );
+  const taskDot = taskColor;
 
   /* ── Time Calculations ── */
   const getDisplayTime = () => {
@@ -183,7 +170,8 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   styles.heroIconRing,
                   {
                     backgroundColor: taskTint,
-                    borderWidth: 0,
+                    borderColor: `${taskColor}30`,
+                    borderWidth: 1.5,
                   },
                 ]}
                 onPress={() => {
@@ -246,13 +234,13 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons
                   name="time-outline"
                   size={13}
-                  color={activeAccordion === "time" ? "#FFFFFF" : taskDot}
+                  color={activeAccordion === "time" ? theme.colors.onPrimary : taskDot}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.controlPillText,
-                    activeAccordion === "time" && { color: "#FFFFFF" },
+                    activeAccordion === "time" && { color: theme.colors.onPrimary },
                   ]}
                 >
                   {editedTask.time}
@@ -260,7 +248,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons
                   name={activeAccordion === "time" ? "chevron-up" : "chevron-down"}
                   size={11}
-                  color={activeAccordion === "time" ? "#FFFFFF" : theme.colors.textSecondary}
+                  color={activeAccordion === "time" ? theme.colors.onPrimary : theme.colors.textSecondary}
                 />
               </Pressable>
 
@@ -279,13 +267,13 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons
                   name="hourglass-outline"
                   size={13}
-                  color={activeAccordion === "duration" ? "#FFFFFF" : taskDot}
+                  color={activeAccordion === "duration" ? theme.colors.onPrimary : taskDot}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.controlPillText,
-                    activeAccordion === "duration" && { color: "#FFFFFF" },
+                    activeAccordion === "duration" && { color: theme.colors.onPrimary },
                   ]}
                 >
                   {formatDuration(editedTask.duration || 30)}
@@ -293,7 +281,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons
                   name={activeAccordion === "duration" ? "chevron-up" : "chevron-down"}
                   size={11}
-                  color={activeAccordion === "duration" ? "#FFFFFF" : theme.colors.textSecondary}
+                  color={activeAccordion === "duration" ? theme.colors.onPrimary : theme.colors.textSecondary}
                 />
               </Pressable>
 
@@ -312,13 +300,13 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons
                   name="repeat-outline"
                   size={13}
-                  color={activeAccordion === "repeat" ? "#FFFFFF" : taskDot}
+                  color={activeAccordion === "repeat" ? theme.colors.onPrimary : taskDot}
                 />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.controlPillText,
-                    activeAccordion === "repeat" && { color: "#FFFFFF" },
+                    activeAccordion === "repeat" && { color: theme.colors.onPrimary },
                   ]}
                 >
                   {getRepeatText()}
@@ -326,7 +314,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons
                   name={activeAccordion === "repeat" ? "chevron-up" : "chevron-down"}
                   size={11}
-                  color={activeAccordion === "repeat" ? "#FFFFFF" : theme.colors.textSecondary}
+                  color={activeAccordion === "repeat" ? theme.colors.onPrimary : theme.colors.textSecondary}
                 />
               </Pressable>
 
@@ -538,7 +526,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   <Button
                     title="Delete"
                     variant="destructive"
-                    size="sm"
+                    size="md"
                     icon={<Ionicons name="trash-outline" size={16} color={themeTokens.colors.danger} />}
                     onPress={() => {
                       onDelete();
@@ -873,10 +861,10 @@ const getStyles = (theme: Theme) => {
       justifyContent: "center",
       backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 0,
-      paddingVertical: 7,
-      paddingHorizontal: 4,
-      borderRadius: 13,
-      gap: 3.5,
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+      borderRadius: 14,
+      gap: 4,
     },
     controlPillActive: {
       backgroundColor: theme.colors.primary,
@@ -915,9 +903,9 @@ const getStyles = (theme: Theme) => {
       gap: 16,
     },
     stepperBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       backgroundColor: theme.colors.surfaceMuted,
       alignItems: "center",
       justifyContent: "center",
@@ -1090,9 +1078,9 @@ const getStyles = (theme: Theme) => {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: 13,
+      height: 48,
       paddingHorizontal: 16,
-      borderRadius: 999,
+      borderRadius: 16,
     },
     chainText: {
       fontSize: 14,

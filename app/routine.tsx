@@ -32,6 +32,7 @@ import { useTheme } from "../context/ThemeContext";
 import { Theme } from "../styles/shared";
 import * as Haptics from "../utils/haptics";
 import { scheduleRoutineNotifications } from "../utils/notifications";
+import { addTaskCompleted, removeTaskCompleted } from "../utils/stats";
 import {
   addMinutesToTime,
   FormData,
@@ -769,14 +770,31 @@ export default function RoutineScreen() {
     doFinalSave();
   }, [allRoutines, saveRoutines, selectedDate]);
 
-  const handleToggleComplete = useCallback((targetItem: RoutineItem) => {
+  const handleToggleComplete = useCallback(async (targetItem: RoutineItem) => {
+    const isNowCompleted = !targetItem.completed;
+    if (isNowCompleted) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
     setAllRoutines((prev) => {
       const updated = prev.map((item) =>
-        item.id === targetItem.id ? { ...item, completed: !item.completed } : item
+        item.id === targetItem.id ? { ...item, completed: isNowCompleted } : item
       );
       saveRoutines(updated);
       return updated;
     });
+
+    try {
+      if (isNowCompleted) {
+        await addTaskCompleted();
+      } else {
+        await removeTaskCompleted(1);
+      }
+    } catch (err) {
+      console.error("Failed to update task stats from routine timeline:", err);
+    }
   }, [saveRoutines]);
 
   const updateFormField = useCallback((field: keyof FormData, value: any) => {

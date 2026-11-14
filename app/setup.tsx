@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Alert,
     BackHandler,
@@ -28,7 +28,7 @@ import { Theme } from "../styles/shared";
 import { useTheme } from "../context/ThemeContext";
 import * as Haptics from "../utils/haptics";
 import { scheduleRoutineNotifications } from "../utils/notifications";
-import { getRoutineIcon, RoutineItem, timeToMinutes } from "../utils/utils";
+import { getRoutineIcon, RoutineItem, timeToMinutes, parseTime } from "../utils/utils";
 import { StepTime, InteractiveTimeCard, SkyBackground } from "../components/SetupTimeSteps";
 import { PokemonWelcome } from "../components/setup/PokemonWelcome";
 import { StepPick } from "../components/setup/stepPick/StepPick";
@@ -37,11 +37,16 @@ import { ActivityTemplate } from "../components/setup/stepPick/types";
 import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 import { themeTokens } from "../constants/themeTokens";
 import { useSetupStore } from "../stores/setupStore";
+import { getCategoryColor, getSoftTint } from "../constants/categoryColors";
 
 const STORAGE_KEY = ROUTINE_STORAGE_KEY;
 const SETUP_KEY = SETUP_STORAGE_KEY;
 
-type DraftItem = Omit<RoutineItem, "id" | "insertionOrder"> & { id: string; duration?: number };
+export type DraftItem = Omit<RoutineItem, "id" | "insertionOrder" | "description"> & {
+    id: string;
+    description?: string;
+    duration?: number;
+};
 
 // ─── Step 0: Welcome Screen with Pokémon Mascots ───────────────────────────────
 function StepWelcome({
@@ -58,14 +63,29 @@ function StepWelcome({
 
 // ─── Step 3 & 4: Starter Routines & Curate Habits are imported from ../components/setup/stepPick/StepPick ──
 
-// ─── Conflict Detection Types & Helper ────────────────────────────────────────
-interface ScheduleConflict {
+// ─── Conflict Detection Types & Time Helpers ─────────────────────────────────
+export interface ScheduleConflict {
     type: "overlap" | "outside_waking_hours";
     message: string;
     details?: string;
 }
 
-function computeRoutineConflicts(
+export function parseToMinutes(timeStr: string): number {
+    const { hours, minutes, isValid } = parseTime(timeStr);
+    if (!isValid) return 0;
+    return hours * 60 + minutes;
+}
+
+export function formatMinutesToTime(totalMinutes: number): string {
+    const norm = ((totalMinutes % 1440) + 1440) % 1440;
+    const h24 = Math.floor(norm / 60);
+    const m = norm % 60;
+    const ampm = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
+export function computeRoutineConflicts(
     routines: DraftItem[],
     wakeTimeStr: string,
     sleepTimeStr: string
@@ -73,59 +93,27 @@ function computeRoutineConflicts(
     const conflicts: Record<string, ScheduleConflict> = {};
     if (routines.length === 0) return conflicts;
 
-    const wakeMin = timeToMinutes(wakeTimeStr);
-    const rawSleepMin = timeToMinutes(sleepTimeStr);
-
-    // Calculate sleep window boundaries & midpoint
-    const isSleepPastMidnight = rawSleepMin <= wakeMin;
-    let sleepDuration = 0;
-    let sleepMidpoint = 0;
-
-    if (isSleepPastMidnight) {
-        sleepDuration = wakeMin - rawSleepMin;
-        sleepMidpoint = (rawSleepMin + Math.floor(sleepDuration / 2)) % 1440;
-    } else {
-        sleepDuration = (1440 - rawSleepMin) + wakeMin;
-        sleepMidpoint = (rawSleepMin + Math.floor(sleepDuration / 2)) % 1440;
-    }
-
-    const effectiveSleepMin = isSleepPastMidnight ? rawSleepMin + 1440 : rawSleepMin;
+    const wakeMin = parseToMinutes(wakeTimeStr);
+    const sleepMin = parseToMinutes(sleepTimeStr);
+    const wakingDuration = (sleepMin - wakeMin + 1440) % 1440;
+    const sleepDuration = 1440 - wakingDuration;
+    const sleepMidpointElapsed = wakingDuration + Math.floor(sleepDuration / 2);
 
     // 1. Outside waking hours check (for non-anchor items)
     for (const item of routines) {
         const isAnchor =
-            item.task.toLowerCase() === "wake up" ||
-            item.task.toLowerCase() === "sleep";
+            item.task.toLowerCase().trim() === "wake up" ||
+            item.task.toLowerCase().trim() === "sleep";
 
         if (isAnchor) continue;
 
-        const rawMin = timeToMinutes(item.time);
+        const rawMin = parseToMinutes(item.time);
         const duration = item.duration || 30;
+        const elapsed = (rawMin - wakeMin + 1440) % 1440;
 
-        let isSleepingHour = false;
-        let isCloserToWake = false;
-
-        if (isSleepPastMidnight) {
-            // Sleeping window is [rawSleepMin, wakeMin)
-            if (rawMin >= rawSleepMin && rawMin < wakeMin) {
-                isSleepingHour = true;
-                isCloserToWake = rawMin >= sleepMidpoint;
-            }
-        } else {
-            // Sleeping window is [rawSleepMin, 1440) OR [0, wakeMin)
-            if (rawMin >= rawSleepMin || rawMin < wakeMin) {
-                isSleepingHour = true;
-                // Midpoint is in early morning [0, wakeMin)
-                if (rawMin >= sleepMidpoint && rawMin < wakeMin) {
-                    isCloserToWake = true;
-                } else {
-                    isCloserToWake = false;
-                }
-            }
-        }
-
-        if (isSleepingHour) {
-            if (isCloserToWake) {
+        // Check if item starts inside the sleeping window
+        if (elapsed >= wakingDuration) {
+            if (elapsed >= sleepMidpointElapsed) {
                 conflicts[item.id] = {
                     type: "outside_waking_hours",
                     message: "Before wake-up",
@@ -141,14 +129,8 @@ function computeRoutineConflicts(
             continue;
         }
 
-        // Check if task starts in waking window but ends after bedtime
-        let normalizedTaskStart = rawMin;
-        if (rawMin < wakeMin) {
-            normalizedTaskStart += 1440;
-        }
-        const normalizedTaskEnd = normalizedTaskStart + duration;
-
-        if (normalizedTaskEnd > effectiveSleepMin) {
+        // Check if task starts in waking window but ends past bedtime
+        if (elapsed + duration > wakingDuration) {
             conflicts[item.id] = {
                 type: "outside_waking_hours",
                 message: "Overlaps bedtime",
@@ -159,7 +141,7 @@ function computeRoutineConflicts(
 
     // 2. Overlapping activities check between items in chronological waking flow
     const wakingItems = routines.map((item) => {
-        const rawMin = timeToMinutes(item.time);
+        const rawMin = parseToMinutes(item.time);
         const elapsed = (rawMin - wakeMin + 1440) % 1440;
         return {
             ...item,
@@ -171,16 +153,21 @@ function computeRoutineConflicts(
 
     wakingItems.sort((a, b) => a.elapsed - b.elapsed);
 
-    for (let i = 0; i < wakingItems.length - 1; i++) {
+    for (let i = 0; i < wakingItems.length; i++) {
         const current = wakingItems[i];
-        const next = wakingItems[i + 1];
+        if (current.task.toLowerCase().trim() === "sleep") continue;
+        const currentEnd = current.elapsed + current.duration;
 
-        // Check if current item ends after next begins
-        if (
-            current.elapsed + current.duration > next.elapsed &&
-            next.elapsed > current.elapsed
-        ) {
-            const overlapMins = current.elapsed + current.duration - next.elapsed;
+        for (let j = i + 1; j < wakingItems.length; j++) {
+            const next = wakingItems[j];
+            if (next.task.toLowerCase().trim() === "sleep") break;
+
+            // If next starts at or after current ends, no further items can overlap current
+            if (next.elapsed >= currentEnd) {
+                break;
+            }
+
+            const overlapMins = currentEnd - next.elapsed;
             if (!conflicts[current.id]) {
                 conflicts[current.id] = {
                     type: "overlap",
@@ -201,17 +188,149 @@ function computeRoutineConflicts(
     return conflicts;
 }
 
+export function harmonizeRoutines(
+    items: DraftItem[],
+    wakeTimeStr: string,
+    sleepTimeStr: string
+): DraftItem[] {
+    if (items.length <= 1) return items;
+
+    const wakeMin = parseToMinutes(wakeTimeStr);
+    const sleepMin = parseToMinutes(sleepTimeStr);
+    const totalWakingMinutes = (sleepMin - wakeMin + 1440) % 1440;
+
+    // 1. Reset misplaced meal anchors & re-anchor pre-wake habits to morning
+    const prepared = items.map((item) => {
+        const taskLo = item.task.toLowerCase().trim();
+        if (taskLo === "wake up") {
+            return { ...item, time: wakeTimeStr };
+        }
+        if (taskLo === "sleep") {
+            return { ...item, time: sleepTimeStr };
+        }
+
+        const rawMin = parseToMinutes(item.time);
+
+        // If an activity is scheduled before wake-up (between 4 AM and wakeTime),
+        // it was designed for early morning before this user's specific wake-up time.
+        // Re-anchor it to start after wake-up so it doesn't wrap 23 hours into late evening!
+        if (rawMin >= 4 * 60 && rawMin < wakeMin) {
+            return { ...item, time: formatMinutesToTime(wakeMin + 15) };
+        }
+
+        // If Dinner was placed earlier than 5:00 PM (17:00), reset to 07:00 PM
+        if (taskLo.includes("dinner") && rawMin < 17 * 60) {
+            return { ...item, time: "07:00 PM" };
+        }
+        // If Lunch was placed outside 11:30 AM - 3:00 PM, reset to 01:00 PM
+        if (taskLo.includes("lunch") && (rawMin < 11 * 60 + 30 || rawMin > 15 * 60)) {
+            return { ...item, time: "01:00 PM" };
+        }
+        // If Breakfast was placed outside 6:00 AM - 11:00 AM, reset to 08:30 AM
+        if (taskLo.includes("breakfast") && (rawMin < 6 * 60 || rawMin > 11 * 60)) {
+            return { ...item, time: "08:30 AM" };
+        }
+
+        return item;
+    });
+
+    const wakeItem = prepared.find((i) => i.task.toLowerCase().trim() === "wake up");
+    const sleepItem = prepared.find((i) => i.task.toLowerCase().trim() === "sleep");
+    const middleItems = prepared.filter(
+        (i) => i.task.toLowerCase().trim() !== "wake up" && i.task.toLowerCase().trim() !== "sleep"
+    );
+
+    // Calculate elapsed minutes from wakeTime for each middle item
+    const withElapsed = middleItems.map((item) => {
+        const rawMin = parseToMinutes(item.time);
+        const elapsed = (rawMin - wakeMin + 1440) % 1440;
+        return {
+            ...item,
+            startElapsed: elapsed,
+            duration: item.duration || 30,
+        };
+    });
+
+    // Sort chronologically through the waking day
+    withElapsed.sort((a, b) => a.startElapsed - b.startElapsed);
+
+    // 2. PASS 1: Forward stagger to eliminate overlaps with a 5-minute breather
+    let prevEndElapsed = wakeItem ? (wakeItem.duration || 10) : 0;
+    for (let i = 0; i < withElapsed.length; i++) {
+        if (withElapsed[i].startElapsed < prevEndElapsed + 5) {
+            withElapsed[i].startElapsed = prevEndElapsed + 5;
+        }
+        prevEndElapsed = withElapsed[i].startElapsed + withElapsed[i].duration;
+    }
+
+    // 3. PASS 2: Backward relaxation from bedtime if the schedule overflows into bedtime
+    if (totalWakingMinutes > 0 && withElapsed.length > 0) {
+        const lastIdx = withElapsed.length - 1;
+        const lastItemEnd = withElapsed[lastIdx].startElapsed + withElapsed[lastIdx].duration;
+
+        if (lastItemEnd > totalWakingMinutes) {
+            // Anchor the last item to end before sleep time
+            let targetNextStart = totalWakingMinutes;
+
+            for (let i = lastIdx; i >= 0; i--) {
+                const item = withElapsed[i];
+                const requiredEnd = targetNextStart - 5;
+                if (item.startElapsed + item.duration > requiredEnd) {
+                    item.startElapsed = requiredEnd - item.duration;
+                }
+                targetNextStart = item.startElapsed;
+            }
+
+            // Ensure no item was pushed before wake-up end + 5m
+            const minAllowedElapsed = (wakeItem ? (wakeItem.duration || 10) : 0) + 5;
+            let forwardCursor = minAllowedElapsed;
+            for (let i = 0; i < withElapsed.length; i++) {
+                if (withElapsed[i].startElapsed < forwardCursor) {
+                    withElapsed[i].startElapsed = forwardCursor;
+                }
+                forwardCursor = withElapsed[i].startElapsed + withElapsed[i].duration + 5;
+            }
+        }
+    }
+
+    const harmonizedMiddle: DraftItem[] = withElapsed.map((item) => {
+        const absoluteMinutes = (wakeMin + item.startElapsed) % 1440;
+        const formattedTime = formatMinutesToTime(absoluteMinutes);
+
+        return {
+            id: item.id,
+            task: item.task,
+            description: item.description,
+            imageKey: item.imageKey,
+            time: formattedTime,
+            duration: item.duration,
+        };
+    });
+
+    // 4. Assemble complete schedule with Wake Up at start and Sleep at end
+    const result: DraftItem[] = [];
+    if (wakeItem) {
+        result.push({ ...wakeItem, time: wakeTimeStr, duration: wakeItem.duration || 10 });
+    }
+    result.push(...harmonizedMiddle);
+    if (sleepItem) {
+        result.push({ ...sleepItem, time: sleepTimeStr, duration: sleepItem.duration || 30 });
+    }
+
+    return result;
+}
+
 function getRecurringPreviewTimes(
     item: DraftItem,
     hoursInterval: number,
     wakeTimeStr: string,
     sleepTimeStr: string
 ): string[] {
-    const wakeMin = timeToMinutes(wakeTimeStr);
-    let sleepMin = timeToMinutes(sleepTimeStr);
+    const wakeMin = parseToMinutes(wakeTimeStr);
+    let sleepMin = parseToMinutes(sleepTimeStr);
     if (sleepMin <= wakeMin) sleepMin += 24 * 60;
 
-    let itemMin = timeToMinutes(item.time);
+    let itemMin = parseToMinutes(item.time);
     if (itemMin < wakeMin) itemMin += 24 * 60;
 
     let cur = itemMin + hoursInterval * 60;
@@ -236,6 +355,7 @@ function StepTimes({
     wakeTime,
     sleepTime,
     onUpdateTime,
+    onUpdateRoutines,
     onUpdateDesc,
     onUpdateDuration,
     onRemove,
@@ -249,6 +369,7 @@ function StepTimes({
     wakeTime: string;
     sleepTime: string;
     onUpdateTime: (id: string, val: string) => void;
+    onUpdateRoutines: (updated: DraftItem[]) => void;
     onUpdateDesc: (id: string, val: string) => void;
     onUpdateDuration: (id: string, duration: number) => void;
     onRemove: (id: string) => void;
@@ -267,6 +388,17 @@ function StepTimes({
         () => computeRoutineConflicts(routines, wakeTime, sleepTime),
         [routines, wakeTime, sleepTime]
     );
+
+    const hasConflicts = useMemo(
+        () => Object.keys(conflicts).length > 0,
+        [conflicts]
+    );
+
+    const handleHarmonizeSchedule = useCallback(() => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        const harmonized = harmonizeRoutines(routines, wakeTime, sleepTime);
+        onUpdateRoutines(harmonized);
+    }, [routines, wakeTime, sleepTime, onUpdateRoutines]);
 
     const recurringPreviews = useMemo(() => {
         if (!recurringModalItem) return {};
@@ -298,6 +430,31 @@ function StepTimes({
                 <Text style={styles.stepSubtitle}>
                     Review your daily timeline. Habits flow naturally from dawn to dusk.
                 </Text>
+
+                {/* Harmonize Schedule Banner (pinned so it never scrolls out of view) */}
+                {hasConflicts && (
+                    <Pressable
+                        style={[styles.harmonizeBanner, { marginTop: 14, marginBottom: 4 }]}
+                        onPress={handleHarmonizeSchedule}
+                        accessibilityRole="button"
+                        accessibilityLabel="Harmonize schedule and resolve overlaps"
+                    >
+                        <View style={styles.harmonizeLeft}>
+                            <View style={styles.harmonizeIconWrap}>
+                                <Ionicons name="sparkles" size={16} color={theme.colors.primary} />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.harmonizeTitle}>Resolve Schedule Overlaps</Text>
+                                <Text style={styles.harmonizeSub}>
+                                    Gently stagger overlapping rituals while keeping your daily flow intact
+                                </Text>
+                            </View>
+                        </View>
+                        <View style={styles.harmonizeBtn}>
+                            <Text style={styles.harmonizeBtnText}>Harmonize</Text>
+                        </View>
+                    </Pressable>
+                )}
             </View>
 
             <ScrollView
@@ -308,12 +465,12 @@ function StepTimes({
                 {/* Notification Primer Card */}
                 <View style={styles.notificationPrimerCard}>
                     <View style={styles.notificationPrimerIconWrap}>
-                        <Ionicons name="alarm-outline" size={22} color={theme.colors.primary} />
+                        <Ionicons name="notifications-outline" size={20} color={theme.colors.primary} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <Text style={styles.notificationPrimerTitle}>Task Start Alarm</Text>
+                        <Text style={styles.notificationPrimerTitle}>Mindful Chime Alerts</Text>
                         <Text style={styles.notificationPrimerDesc}>
-                            A chime alarm and vibration will alert you when each scheduled task is due. Turn it off anytime in Settings.
+                            Gentle sound and subtle vibration cues when each ritual begins. Customizable anytime in Settings.
                         </Text>
                     </View>
                 </View>
@@ -353,11 +510,24 @@ function StepTimes({
                                         }. Tap to ${isOpen ? "collapse" : "expand"}`}
                                     >
                                         <View style={styles.timelineCardLeft}>
-                                            <View style={styles.timelineCardIconWrap}>
+                                            <View
+                                                style={[
+                                                    styles.timelineCardIconWrap,
+                                                    {
+                                                        backgroundColor: getSoftTint(
+                                                            getCategoryColor(item.imageKey, theme.isDarkMode) || theme.colors.primary,
+                                                            theme.isDarkMode ? "dark" : "light"
+                                                        ),
+                                                    },
+                                                ]}
+                                            >
                                                 <Ionicons
                                                     name={getRoutineIcon(item.imageKey)}
-                                                    size={24}
-                                                    color={theme.colors.primary}
+                                                    size={22}
+                                                    color={
+                                                        getCategoryColor(item.imageKey, theme.isDarkMode) ||
+                                                        theme.colors.primary
+                                                    }
                                                 />
                                             </View>
                                             <View style={{ flex: 1 }}>
@@ -709,43 +879,6 @@ export default function SetupScreen() {
     const saveWithHabits = () => {
         const allTemplates = [...TEMPLATES, ...customActivities];
         const tasksWithAnchors = Array.from(new Set(["Wake Up", ...selectedTasks, "Sleep"]));
-        const merged = tasksWithAnchors.map((t, idx) => {
-            const tmpl: ActivityTemplate = allTemplates.find((x) => x.task.toLowerCase() === t.toLowerCase()) || {
-                task: t,
-                description: "",
-                imageKey: "breathe",
-                defaultTime: "09:00 AM",
-                category: "morning",
-                minutes: 30,
-            };
-
-            let time = tmpl.defaultTime;
-            if (t === "Wake Up") time = wakeTime;
-            if (t === "Sleep") time = sleepTime;
-
-            return {
-                id: Date.now().toString() + idx,
-                task: tmpl.task,
-                description: tmpl.description,
-                imageKey: tmpl.imageKey,
-                time: time,
-                insertionOrder: idx + 1,
-                daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-                duration: tmpl.minutes || 30,
-            };
-        });
-
-        merged.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
-        saveAndExit(merged);
-    };
-
-    const handleSkipAll = () => {
-        setSkipModalVisible(true);
-    };
-
-    const goToStep5 = () => {
-        const allTemplates = [...TEMPLATES, ...customActivities];
-        const tasksWithAnchors = Array.from(new Set(["Wake Up", ...selectedTasks, "Sleep"]));
         const merged: DraftItem[] = tasksWithAnchors.map((t, idx) => {
             const tmpl: ActivityTemplate = allTemplates.find((x) => x.task.toLowerCase() === t.toLowerCase()) || {
                 task: t,
@@ -770,21 +903,78 @@ export default function SetupScreen() {
             };
         });
 
-        // Chronologically sort routines
-        merged.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+        const harmonized = harmonizeRoutines(merged, wakeTime, sleepTime);
+        const wakeMin = parseToMinutes(wakeTime);
+        const sorted = [...harmonized].sort(
+            (a, b) =>
+                (parseToMinutes(a.time) - wakeMin + 1440) % 1440 -
+                (parseToMinutes(b.time) - wakeMin + 1440) % 1440
+        );
 
-        setRoutines(merged);
+        const itemsToSave: RoutineItem[] = sorted.map((r, idx) => ({
+            id: Date.now().toString() + idx,
+            task: r.task,
+            description: r.description || "",
+            imageKey: r.imageKey,
+            time: r.time,
+            duration: r.duration || 30,
+            insertionOrder: idx + 1,
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        }));
+
+        saveAndExit(itemsToSave);
+    };
+
+    const handleSkipAll = () => {
+        setSkipModalVisible(true);
+    };
+
+    const goToStep5 = () => {
+        const allTemplates = [...TEMPLATES, ...customActivities];
+        const tasksWithAnchors = Array.from(new Set(["Wake Up", ...selectedTasks, "Sleep"]));
+        const rawDrafts: DraftItem[] = tasksWithAnchors.map((t, idx) => {
+            const tmpl: ActivityTemplate = allTemplates.find((x) => x.task.toLowerCase() === t.toLowerCase()) || {
+                task: t,
+                description: "",
+                imageKey: "breathe",
+                defaultTime: "09:00 AM",
+                category: "morning",
+                minutes: 30,
+            };
+
+            let time = tmpl.defaultTime;
+            if (t === "Wake Up") time = wakeTime;
+            if (t === "Sleep") time = sleepTime;
+
+            return {
+                id: `draft-${t.toLowerCase().replace(/[^a-z0-9]/g, '_')}-${idx}`,
+                task: tmpl.task,
+                description: tmpl.description,
+                imageKey: tmpl.imageKey,
+                time: time,
+                duration: tmpl.minutes || 30,
+            };
+        });
+
+        // Automatically harmonize on first entry so templates with identical default times (e.g. 5:00 PM) never collide!
+        const harmonized = harmonizeRoutines(rawDrafts, wakeTime, sleepTime);
+        setRoutines(harmonized);
         setStep(5);
     };
 
-    const updateRoutineTime = (id: string, val: string) => {
-        const next = routines.map((r) => (r.id === id ? { ...r, time: val } : r));
-        const updated = next.find((r) => r.id === id);
-        if (updated?.task === "Wake Up") setWakeTime(val);
-        if (updated?.task === "Sleep") setSleepTime(val);
-        // Do not immediately re-sort while user is editing to prevent cards jumping
-        setRoutines(next);
-    };
+    const updateRoutineTime = useCallback((id: string, val: string) => {
+        setRoutines((prev) => {
+            const next = prev.map((r) => (r.id === id ? { ...r, time: val } : r));
+            const updated = next.find((r) => r.id === id);
+            if (updated?.task === "Wake Up") setWakeTime(val);
+            if (updated?.task === "Sleep") setSleepTime(val);
+            return next;
+        });
+    }, []);
+
+    const updateAllRoutines = useCallback((updated: DraftItem[]) => {
+        setRoutines(updated);
+    }, []);
 
     const updateRoutineDesc = (id: string, val: string) => {
         setRoutines((prev) => prev.map((r) => (r.id === id ? { ...r, description: val } : r)));
@@ -806,13 +996,13 @@ export default function SetupScreen() {
         const item = routines.find((r) => r.id === id);
         if (!item) return;
 
-        const wakeTimeMinutes = timeToMinutes(wakeTime);
-        let sleepTimeMinutes = timeToMinutes(sleepTime);
+        const wakeTimeMinutes = parseToMinutes(wakeTime);
+        let sleepTimeMinutes = parseToMinutes(sleepTime);
         if (sleepTimeMinutes <= wakeTimeMinutes) {
             sleepTimeMinutes += 24 * 60;
         }
 
-        let itemTimeMinutes = timeToMinutes(item.time);
+        let itemTimeMinutes = parseToMinutes(item.time);
         if (itemTimeMinutes < wakeTimeMinutes) {
             itemTimeMinutes += 24 * 60;
         }
@@ -841,8 +1031,11 @@ export default function SetupScreen() {
         }
 
         if (newItems.length > 0) {
+            const wakeMin = parseToMinutes(wakeTime);
             const next = [...routines, ...newItems].sort(
-                (a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)
+                (a, b) =>
+                    (parseToMinutes(a.time) - wakeMin + 1440) % 1440 -
+                    (parseToMinutes(b.time) - wakeMin + 1440) % 1440
             );
             setRoutines(next);
         }
@@ -851,11 +1044,15 @@ export default function SetupScreen() {
     const handleSave = async () => {
         if (routines.length === 0) return;
         setSaving(true);
+        const wakeMin = parseToMinutes(wakeTime);
         const sorted = [...routines].sort(
-            (a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)
+            (a, b) =>
+                (parseToMinutes(a.time) - wakeMin + 1440) % 1440 -
+                (parseToMinutes(b.time) - wakeMin + 1440) % 1440
         );
         const items: RoutineItem[] = sorted.map((r, idx) => ({
             ...r,
+            description: r.description || "",
             id: Date.now().toString() + idx,
             insertionOrder: idx + 1,
             daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
@@ -1005,6 +1202,7 @@ export default function SetupScreen() {
                         wakeTime={wakeTime}
                         sleepTime={sleepTime}
                         onUpdateTime={updateRoutineTime}
+                        onUpdateRoutines={updateAllRoutines}
                         onUpdateDesc={updateRoutineDesc}
                         onUpdateDuration={updateRoutineDuration}
                         onRemove={removeItem}
@@ -1212,6 +1410,58 @@ const getStyles = (theme: Theme) =>
             fontFamily: theme.fonts.regular,
             color: theme.colors.textSecondary,
             lineHeight: 16,
+        },
+
+        // ─── Harmonize Overlaps Banner ───────────
+        harmonizeBanner: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            backgroundColor: theme.colors.surface,
+            borderRadius: 16,
+            borderWidth: 1.5,
+            borderColor: theme.colors.border,
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            marginBottom: 16,
+            gap: 10,
+        },
+        harmonizeLeft: {
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+        },
+        harmonizeIconWrap: {
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            backgroundColor: theme.colors.primarySoft,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        harmonizeTitle: {
+            fontSize: 13.5,
+            fontFamily: theme.fonts.bold,
+            color: theme.colors.text,
+            letterSpacing: -0.2,
+        },
+        harmonizeSub: {
+            fontSize: 11.5,
+            fontFamily: theme.fonts.regular,
+            color: theme.colors.textSecondary,
+            marginTop: 1,
+        },
+        harmonizeBtn: {
+            backgroundColor: theme.colors.primary,
+            paddingVertical: 7,
+            paddingHorizontal: 14,
+            borderRadius: 12,
+        },
+        harmonizeBtnText: {
+            fontSize: 12,
+            fontFamily: theme.fonts.bold,
+            color: theme.colors.onPrimary,
         },
 
         // ─── Timeline (Step 4) ───────────────────
@@ -1500,9 +1750,9 @@ const getStyles = (theme: Theme) =>
             backgroundColor: theme.colors.background,
         },
         backBtn: {
-            height: 56,
-            paddingHorizontal: 24,
-            borderRadius: 22,
+            height: 48,
+            paddingHorizontal: 20,
+            borderRadius: 16,
             backgroundColor: theme.colors.surface,
             borderWidth: 1,
             borderColor: theme.colors.border,
@@ -1512,50 +1762,40 @@ const getStyles = (theme: Theme) =>
             gap: 8,
         },
         backBtnText: {
-            fontSize: 16,
+            fontSize: 15,
             fontFamily: theme.fonts.bold,
             color: theme.colors.text,
         },
         nextBtn: {
             flex: 1,
-            height: 56,
-            borderRadius: 22,
+            height: 48,
+            borderRadius: 16,
             backgroundColor: theme.colors.primary,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
-            shadowColor: theme.colors.primary,
-            shadowOffset: { width: 0, height: 6 },
-            shadowOpacity: 0.35,
-            shadowRadius: 12,
-            elevation: 6,
         },
         nextBtnText: {
-            fontSize: 17,
+            fontSize: 15,
             fontFamily: theme.fonts.bold,
-            color: "#FFFFFF",
+            color: theme.colors.onPrimary,
         },
         saveBtn: {
             flex: 1,
-            height: 56,
-            borderRadius: 22,
+            height: 48,
+            borderRadius: 16,
             backgroundColor: theme.colors.primary,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
-            shadowColor: theme.colors.primary,
-            shadowOffset: { width: 0, height: 6 },
-            shadowOpacity: 0.35,
-            shadowRadius: 12,
-            elevation: 6,
         },
         saveBtnDisabled: {
             opacity: 0.6,
         },
         saveBtnText: {
-            fontSize: 17,
+            fontSize: 15,
             fontFamily: theme.fonts.bold,
             color: theme.colors.onPrimary,
         },

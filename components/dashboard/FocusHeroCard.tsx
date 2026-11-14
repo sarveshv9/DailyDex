@@ -103,7 +103,12 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
               </Pressable>
             ) : null}
 
-            <View style={styles.focusIconSquircle}>
+            <View
+              style={[
+                styles.focusIconSquircle,
+                currentTaskItem?.completed && { opacity: 0.45 },
+              ]}
+            >
               <Ionicons
                 name={taskIcon}
                 size={28}

@@ -193,22 +193,15 @@ const TaskItemComponent = ({
     });
   }, [router, task.id, task.text]);
 
-  const handleEditPress = useCallback(
-    (e: any) => {
-      e.stopPropagation();
-      Haptics.selectionAsync();
-      onEdit(task);
-    },
-    [onEdit, task]
-  );
+  const handleEditPress = useCallback(() => {
+    Haptics.selectionAsync();
+    onEdit(task);
+  }, [onEdit, task]);
 
-  const handleDeletePress = useCallback(
-    (e: any) => {
-      e.stopPropagation();
-      onDelete(task.id);
-    },
-    [onDelete, task.id]
-  );
+  const handleDeletePress = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onDelete(task.id);
+  }, [onDelete, task.id]);
 
   return (
     <Pressable
@@ -216,17 +209,21 @@ const TaskItemComponent = ({
         styles.taskCard,
         pressed && { transform: [{ scale: 0.985 }] },
       ]}
-      onPress={handleToggle}
+      onPress={handleEditPress}
+      onLongPress={handleDeletePress}
+      delayLongPress={450}
       android_ripple={{ color: "rgba(0,0,0,0.04)" }}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: task.completed }}
-      accessibilityLabel={`${task.text}, ${task.category === "today" ? "Today priority" : "Later"}, ${task.completed ? "completed" : "not completed"}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${task.text}, ${task.category === "today" ? "Today priority" : "Later"}, ${task.completed ? "completed" : "not completed"}. Tap to edit, long press to delete.`}
     >
       {/* Tactile Checkbox */}
       <Pressable
         style={styles.checkboxTouchTarget}
-        onPress={handleToggle}
-        hitSlop={10}
+        onPress={(e) => {
+          e.stopPropagation();
+          handleToggle();
+        }}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: task.completed }}
         accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
@@ -253,7 +250,7 @@ const TaskItemComponent = ({
               onLayout={(e) => {
                 textWidth.value = e.nativeEvent.layout.width;
               }}
-              numberOfLines={1}
+              numberOfLines={2}
               ellipsizeMode="tail"
             >
               {task.text}
@@ -296,7 +293,7 @@ const TaskItemComponent = ({
         </View>
       </View>
 
-      {/* Action Buttons */}
+      {/* Action Buttons: Focus Timer & Discreet Options/Edit */}
       <View style={styles.taskActionsRow}>
         {!task.completed && (
           <ActiveTimerBadge
@@ -312,7 +309,7 @@ const TaskItemComponent = ({
                   e.stopPropagation();
                   handleOpenFocus();
                 }}
-                hitSlop={8}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityLabel="Start Focus Timer"
               >
                 <Ionicons
@@ -325,31 +322,20 @@ const TaskItemComponent = ({
           />
         )}
 
-        {/* Edit Button */}
+        {/* Discreet Edit / Options icon */}
         <Pressable
           style={styles.iconActionButton}
-          onPress={handleEditPress}
-          hitSlop={8}
+          onPress={(e) => {
+            e.stopPropagation();
+            handleEditPress();
+          }}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Edit Task"
         >
           <Ionicons
-            name="create-outline"
-            size={18}
+            name="ellipsis-horizontal"
+            size={16}
             color={theme.colors.textSecondary}
-          />
-        </Pressable>
-
-        {/* Delete Button */}
-        <Pressable
-          style={styles.iconActionButton}
-          onPress={handleDeletePress}
-          hitSlop={8}
-          accessibilityLabel="Delete Task"
-        >
-          <Ionicons
-            name="trash-outline"
-            size={18}
-            color={`${theme.colors.textSecondary}99`}
           />
         </Pressable>
       </View>
@@ -551,17 +537,17 @@ const TaskModalInner = ({
               </Pressable>
             </View>
 
-            {/* Primary Action Button - 56px height, 22px border radius */}
+            {/* Primary Action Button - 48px height, 16px border radius */}
             <Pressable
               style={({ pressed }) => [
                 styles.modalSaveButton,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
+                pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
               ]}
               onPress={handleSave}
             >
               <Ionicons
                 name={task ? "checkmark-circle-outline" : "add-circle-outline"}
-                size={20}
+                size={18}
                 color={theme.colors.onPrimary}
               />
               <Text style={styles.modalSaveButtonText}>
@@ -583,8 +569,8 @@ const TaskModalInner = ({
               >
                 <Ionicons
                   name="trash-outline"
-                  size={18}
-                  color={theme.colors.primary}
+                  size={17}
+                  color={themeTokens.colors.danger}
                 />
                 <Text style={styles.modalDeleteButtonText}>Delete Task</Text>
               </Pressable>
@@ -671,11 +657,24 @@ const ConfirmModal = ({
         />
         <View style={styles.confirmCenterWrapper}>
           <View style={styles.confirmCard}>
-            <View style={styles.confirmIconWrap}>
+            <View
+              style={[
+                styles.confirmIconWrap,
+                confirmText === "Delete" && {
+                  backgroundColor: isDarkMode
+                    ? "rgba(255, 77, 79, 0.15)"
+                    : "rgba(255, 77, 79, 0.1)",
+                },
+              ]}
+            >
               <Ionicons
                 name="alert-circle-outline"
-                size={32}
-                color={theme.colors.primary}
+                size={30}
+                color={
+                  confirmText === "Delete"
+                    ? themeTokens.colors.danger
+                    : theme.colors.primary
+                }
               />
             </View>
             <Text style={styles.confirmTitle}>{title}</Text>
@@ -689,7 +688,13 @@ const ConfirmModal = ({
                 <Text style={styles.confirmCancelText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={[styles.confirmButton, styles.confirmActionBtn]}
+                style={[
+                  styles.confirmButton,
+                  styles.confirmActionBtn,
+                  confirmText === "Delete" && {
+                    backgroundColor: themeTokens.colors.danger,
+                  },
+                ]}
                 onPress={onConfirm}
               >
                 <Text style={styles.confirmActionText}>{confirmText}</Text>
@@ -779,7 +784,7 @@ const TodoHeaderComponent = ({
       {/* Title & Action */}
       <View style={styles.headerTitleRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>Tasks Hub</Text>
+          <Text style={styles.headerTitle}>Tasks</Text>
           <Text style={styles.headerSubtitle}>
             {dateFormatted} • {tasksCount} {tasksCount === 1 ? "task" : "tasks"}
           </Text>
@@ -1422,18 +1427,18 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       alignItems: "center",
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
-      borderRadius: 24,
-      paddingVertical: 14,
+      borderRadius: 18,
+      paddingVertical: 12,
       paddingHorizontal: 16,
       ...Platform.select({
         ios: {
           shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
+          shadowOffset: { width: 0, height: 1 },
           shadowOpacity: isDarkMode ? 0 : 0.03,
-          shadowRadius: 8,
+          shadowRadius: 6,
         },
-        android: { elevation: 2 },
-        web: { boxShadow: isDarkMode ? "none" : "0 2px 8px rgba(0, 0, 0, 0.03)" },
+        android: { elevation: 1 },
+        web: { boxShadow: isDarkMode ? "none" : "0 1px 6px rgba(0, 0, 0, 0.03)" },
       }),
     },
     checkboxTouchTarget: {
@@ -1529,12 +1534,12 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: neutralFill,
     },
     timerActionButton: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.08)" : "#E0F0FE",
+      backgroundColor: theme.colors.primarySoft,
     },
     activeTimerBadge: {
       flexDirection: "row",
@@ -1729,10 +1734,10 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       color: theme.colors.primary,
     },
 
-    /* Pill button matching Zen aesthetic */
+    /* Action button matching Zen aesthetic */
     modalSaveButton: {
-      height: 52,
-      borderRadius: 999,
+      height: 48,
+      borderRadius: 16,
       backgroundColor: theme.colors.primary,
       flexDirection: "row",
       alignItems: "center",
@@ -1760,20 +1765,20 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       color: theme.colors.onPrimary,
     },
     modalDeleteButton: {
+      height: 48,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      paddingVertical: 14,
-      marginTop: 12,
-      borderRadius: 20,
+      marginTop: 10,
+      borderRadius: 16,
       backgroundColor: isDarkMode ? "rgba(255, 77, 79, 0.12)" : "rgba(255, 77, 79, 0.08)",
       borderWidth: 0,
     },
     modalDeleteButtonText: {
       fontFamily: theme.fonts.bold,
       fontSize: themeTokens.fonts.size.sm,
-      color: theme.colors.primary,
+      color: themeTokens.colors.danger,
     },
 
     /* Confirm Dialog */
@@ -1832,8 +1837,8 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     confirmButton: {
       flex: 1,
-      height: 50,
-      borderRadius: 20,
+      height: 48,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
     },

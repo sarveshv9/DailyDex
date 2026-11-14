@@ -82,7 +82,12 @@ const UpNextRowComponent = ({
         </Pressable>
       ) : null}
 
-      <View style={styles.upNextIconSquircle}>
+      <View
+        style={[
+          styles.upNextIconSquircle,
+          task.completed && { opacity: 0.45 },
+        ]}
+      >
         <Ionicons
           name={toOutline(getRoutineIcon(task.imageKey))}
           size={22}

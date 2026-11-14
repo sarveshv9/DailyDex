@@ -23,7 +23,7 @@ import * as Haptics from '../../utils/haptics';
 import { RoutineItem, ICON_MAP, formatDuration, isWakeupOrSleep } from '../../utils/utils';
 import { themeTokens } from '../../constants/themeTokens';
 
-import { CATEGORY_COLORS } from '../../constants/categoryColors';
+import { CATEGORY_COLORS, getCategoryColor, getSoftTint } from '../../constants/categoryColors';
 
 export const TASK_COLORS: Record<string, string> = CATEGORY_COLORS;
 
@@ -59,6 +59,7 @@ const getCachedStyles = (theme: Theme, isDarkMode: boolean) => {
 const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   item,
   onPress,
+  onToggleComplete,
   isFirst,
   isLast,
   showBreakBefore,
@@ -80,6 +81,16 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 
   const title = routineData.task;
   const description = routineData.description?.trim();
+
+  // Mode-aware category habit color & soft tint
+  const categoryColor = useMemo(
+    () => getCategoryColor(routineData.imageKey, isDarkMode) || theme.colors.primary,
+    [routineData.imageKey, isDarkMode, theme.colors.primary]
+  );
+  const categoryTint = useMemo(
+    () => getSoftTint(categoryColor, isDarkMode ? 'dark' : 'light'),
+    [categoryColor, isDarkMode]
+  );
 
   // Icon lookup
   const icon: keyof typeof Ionicons.glyphMap =
@@ -154,15 +165,16 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
               styles.nodeCircle,
               isWakeupSleep || effectiveChain !== 'none'
                 ? {
-                    backgroundColor: primaryColor,
+                    backgroundColor: categoryColor,
                     borderColor: theme.colors.background,
                     borderWidth: 2,
                   }
                 : {
-                    backgroundColor: theme.colors.primarySoft,
-                    borderColor: theme.colors.border,
+                    backgroundColor: categoryTint,
+                    borderColor: `${categoryColor}40`,
                     borderWidth: 1.5,
                   },
+              routineData.completed && { opacity: 0.4 },
               (isWakeupSleep || effectiveChain !== 'none') && Platform.select({
                 ios: {
                   shadowColor: "#000000",
@@ -177,7 +189,11 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
             <Ionicons
               name={icon}
               size={21}
-              color={isWakeupSleep || effectiveChain !== 'none' ? theme.colors.onPrimary : theme.colors.primaryText}
+              color={
+                isWakeupSleep || effectiveChain !== 'none'
+                  ? theme.colors.onPrimary
+                  : categoryColor
+              }
             />
           </View>
 
@@ -198,10 +214,11 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           />
         </View>
 
-        {/* Column C: Breathable content (title + subtitle, no tick box) */}
+        {/* Column C: Content + 1-Tap Completion Checkmark */}
         <Pressable
           style={({ pressed }) => [
             styles.contentPressable,
+            routineData.completed && styles.contentCompleted,
             pressed && onPress && { opacity: 0.82, transform: [{ scale: 0.985 }] },
           ]}
           onPress={() => {
@@ -213,9 +230,55 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           disabled={!onPress}
           testID="timeline-event-card"
         >
-          <Text style={styles.titleText} numberOfLines={1} testID="event-title">
-            {title}
-          </Text>
+          <View style={styles.contentHeaderRow}>
+            <Text
+              style={[
+                styles.titleText,
+                routineData.completed && styles.titleTextCompleted,
+              ]}
+              numberOfLines={1}
+              testID="event-title"
+            >
+              {title}
+            </Text>
+
+            {effectiveChain !== 'none' && (
+              <View style={styles.overlapBadge}>
+                <Ionicons name="link-outline" size={11} color={categoryColor} />
+                <Text style={[styles.overlapBadgeText, { color: categoryColor }]}>
+                  Chained
+                </Text>
+              </View>
+            )}
+
+            {onToggleComplete && (
+              <Pressable
+                testID={`toggle-complete-${routineData.id}`}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  onToggleComplete(routineData);
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: !!routineData.completed }}
+                accessibilityLabel={
+                  routineData.completed ? "Mark incomplete" : "Mark complete"
+                }
+                style={[
+                  styles.checkCircle,
+                  routineData.completed && {
+                    backgroundColor: categoryColor,
+                    borderColor: categoryColor,
+                  },
+                ]}
+              >
+                {routineData.completed ? (
+                  <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
+                ) : null}
+              </Pressable>
+            )}
+          </View>
+
           <Text style={styles.metaText} numberOfLines={1}>
             {subtitleText}
           </Text>
@@ -326,12 +389,50 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingRight: 20,
       paddingVertical: 12,
     },
+    contentCompleted: {
+      opacity: 0.7,
+    },
+    contentHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
     titleText: {
+      flex: 1,
       fontSize: themeTokens.fonts.size.lg,
       fontFamily: theme.fonts.bold,
       color: theme.colors.text,
       letterSpacing: -0.2,
       lineHeight: 22,
+    },
+    titleTextCompleted: {
+      textDecorationLine: 'line-through',
+      color: theme.colors.textSecondary,
+    },
+    overlapBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: theme.colors.surfaceMuted,
+    },
+    overlapBadgeText: {
+      fontSize: 10.5,
+      fontFamily: theme.fonts.bold,
+      letterSpacing: 0.1,
+    },
+    checkCircle: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 2,
+      borderColor: theme.colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'transparent',
     },
     metaText: {
       fontSize: themeTokens.fonts.size.sm,
