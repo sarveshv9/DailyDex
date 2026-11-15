@@ -168,4 +168,62 @@ describe("StepTime Navigation Buttons", () => {
     });
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it("allows immediate back navigation without waiting for transition timer (FLOW-02)", () => {
+    const onNext = jest.fn();
+    const onBack = jest.fn();
+    const skyProgress = { value: 0 };
+
+    let testRenderer: renderer.ReactTestRenderer;
+    act(() => {
+      testRenderer = renderer.create(
+        <ThemeProvider>
+          <StepTime
+            mode="day"
+            wakeTime="07:00 AM"
+            sleepTime="10:30 PM"
+            onUpdateWake={jest.fn()}
+            onUpdateSleep={jest.fn()}
+            onNext={onNext}
+            onBack={onBack}
+            onSkip={jest.fn()}
+            skyProgress={skyProgress as any}
+          />
+        </ThemeProvider>
+      );
+    });
+
+    // Re-render into step 2 (mode="night")
+    act(() => {
+      testRenderer.update(
+        <ThemeProvider>
+          <StepTime
+            mode="night"
+            wakeTime="07:00 AM"
+            sleepTime="10:30 PM"
+            onUpdateWake={jest.fn()}
+            onUpdateSleep={jest.fn()}
+            onNext={onNext}
+            onBack={onBack}
+            onSkip={jest.fn()}
+            skyProgress={skyProgress as any}
+          />
+        </ThemeProvider>
+      );
+    });
+
+    // Back button must respond immediately without needing jest.advanceTimersByTime(3000)
+    const root = testRenderer!.root;
+    const pressableNodes = root.findAll((node) => typeof node.props.onPress === "function");
+    const backBtn = pressableNodes.find((node) => {
+      const textNodes = node.findAllByType("Text" as any);
+      return textNodes.some((t) => typeof t.props.children === "string" && t.props.children.includes("Back"));
+    });
+
+    expect(backBtn).toBeDefined();
+    act(() => {
+      backBtn!.props.onPress();
+    });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

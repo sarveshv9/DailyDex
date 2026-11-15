@@ -20,7 +20,6 @@ import Animated, {
     SharedValue,
     useAnimatedStyle,
     useSharedValue,
-    withDelay,
     withTiming,
 } from "react-native-reanimated";
 import Svg, {
@@ -851,24 +850,22 @@ export function StepTime({
         busy.current = true;
         const safetyTimer = setTimeout(() => {
             busy.current = false;
-        }, 1800);
+        }, 300);
 
-        fade.value = withTiming(0, { duration: 180 }, (finished) => {
+        fade.value = withTiming(0, { duration: 120 }, (finished) => {
             if (!finished) {
                 runOnJS(handleUnlock)();
                 return;
             }
             runOnJS(handleSetMode)(mode);
-            fade.value = withDelay(
-                700,
-                withTiming(1, { duration: 300 }, () => {
-                    runOnJS(handleUnlock)();
-                })
-            );
+            fade.value = withTiming(1, { duration: 180 }, () => {
+                runOnJS(handleUnlock)();
+            });
         });
 
         return () => {
             clearTimeout(safetyTimer);
+            busy.current = false;
         };
     }, [mode, fade]);
 
@@ -884,8 +881,8 @@ export function StepTime({
         [night, sleepTime, wakeTime]
     );
 
-    const press = (fn: () => void) => () => {
-        if (busy.current) return;
+    const press = (fn: () => void, allowDuringTransition = false) => () => {
+        if (!allowDuringTransition && busy.current) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
         fn();
     };
@@ -1025,7 +1022,7 @@ export function StepTime({
 
             {/* Bottom bar */}
             <Animated.View style={[styles.bottomBar, fadeAnimatedStyle]}>
-                <Pressable style={night ? styles.backNight : styles.backDay} onPress={press(onBack)}>
+                <Pressable style={night ? styles.backNight : styles.backDay} onPress={press(onBack, true)}>
                     <Ionicons name="arrow-back" size={18} color={night ? "#FFFFFF" : "#111827"} />
                     <Text style={night ? styles.backTextNight : styles.backTextDay}>Back</Text>
                 </Pressable>
