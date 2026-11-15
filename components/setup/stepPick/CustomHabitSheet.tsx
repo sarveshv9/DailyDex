@@ -49,31 +49,29 @@ interface CustomHabitSheetProps {
     onSelectExisting: (task: string, category: CategoryKey) => void;
 }
 
-export function CustomHabitSheet({
-    visible,
+interface CustomHabitContentProps {
+    initialCategory?: CategoryKey;
+    initialName?: string;
+    existingTemplates: ActivityTemplate[];
+    onClose: () => void;
+    onSaveNew: (activity: ActivityTemplate) => void;
+    onSelectExisting: (taskName: string, category: CategoryKey) => void;
+}
+
+function CustomHabitContent({
     initialCategory,
     initialName = "",
     existingTemplates,
     onClose,
     onSaveNew,
     onSelectExisting,
-}: CustomHabitSheetProps) {
+}: CustomHabitContentProps) {
     const { theme } = useTheme();
     const [name, setName] = useState(initialName);
     const [category, setCategory] = useState<CategoryKey>(
         initialCategory || "morning"
     );
     const [selectedIcon, setSelectedIcon] = useState("star");
-
-    const [prevVisible, setPrevVisible] = useState(visible);
-    if (visible && !prevVisible) {
-        setPrevVisible(true);
-        setName(initialName);
-        setCategory(initialCategory || "morning");
-        setSelectedIcon("star");
-    } else if (!visible && prevVisible) {
-        setPrevVisible(false);
-    }
 
     const handleSave = () => {
         const trimmedName = name.trim();
@@ -108,40 +106,15 @@ export function CustomHabitSheet({
     };
 
     return (
-        <Modal
-            visible={visible}
-            transparent
-            animationType="fade"
-            statusBarTranslucent
-            onRequestClose={onClose}
+        <View
+            style={[
+                styles.sheetCard,
+                {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.border,
+                },
+            ]}
         >
-            <View style={styles.overlay}>
-                <Pressable
-                    style={[
-                        styles.backdrop,
-                        {
-                            backgroundColor: theme.isDarkMode
-                                ? "rgba(0, 0, 0, 0.75)"
-                                : "rgba(0, 0, 0, 0.45)",
-                        },
-                    ]}
-                    onPress={onClose}
-                    accessibilityRole="button"
-                    accessibilityLabel="Close custom habit sheet"
-                />
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
-                    style={styles.sheetContainer}
-                >
-                    <View
-                        style={[
-                            styles.sheetCard,
-                            {
-                                backgroundColor: theme.colors.surface,
-                                borderColor: theme.colors.border,
-                            },
-                        ]}
-                    >
                         {/* Drag Handle Bar matching TaskModal */}
                         <View
                             style={[
@@ -394,6 +367,56 @@ export function CustomHabitSheet({
                             </Pressable>
                         </View>
                     </View>
+    );
+}
+
+export function CustomHabitSheet({
+    visible,
+    initialCategory,
+    initialName = "",
+    existingTemplates,
+    onClose,
+    onSaveNew,
+    onSelectExisting,
+}: CustomHabitSheetProps) {
+    const { theme } = useTheme();
+
+    return (
+        <Modal
+            visible={visible}
+            transparent
+            animationType="fade"
+            statusBarTranslucent
+            onRequestClose={onClose}
+        >
+            <View style={styles.overlay}>
+                <Pressable
+                    style={[
+                        styles.backdrop,
+                        {
+                            backgroundColor: theme.isDarkMode
+                                ? "rgba(0, 0, 0, 0.75)"
+                                : "rgba(0, 0, 0, 0.45)",
+                        },
+                    ]}
+                    onPress={onClose}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close custom habit sheet"
+                />
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === "ios" ? "padding" : undefined}
+                    style={styles.sheetContainer}
+                >
+                    {visible && (
+                        <CustomHabitContent
+                            initialCategory={initialCategory}
+                            initialName={initialName}
+                            existingTemplates={existingTemplates}
+                            onClose={onClose}
+                            onSaveNew={onSaveNew}
+                            onSelectExisting={onSelectExisting}
+                        />
+                    )}
                 </KeyboardAvoidingView>
             </View>
         </Modal>
