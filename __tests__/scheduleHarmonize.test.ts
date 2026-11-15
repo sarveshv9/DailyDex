@@ -236,27 +236,5 @@ describe("Schedule Harmonize & Overlap Resolution Logic", () => {
                 "Schedule exceeds waking window by 40 min. Shorten task durations or remove an activity to fit your day."
             );
         });
-
-        it("attaches non-enumerable overflowMinutes to computeRoutineConflicts and harmonizeRoutines", () => {
-            const wakeTime = "08:00 AM";
-            const sleepTime = "10:00 AM"; // 120m
-            const overbooked: DraftItem[] = [
-                { id: "w", task: "Wake Up", time: "08:00 AM", duration: 10 },
-                { id: "1", task: "Deep Work", time: "08:15 AM", duration: 60 },
-                { id: "2", task: "Gym", time: "09:00 AM", duration: 45 },
-                { id: "3", task: "Breakfast", time: "09:30 AM", duration: 30 },
-                { id: "s", task: "Sleep", time: "10:00 AM", duration: 30 },
-            ];
-
-            const conflicts = computeRoutineConflicts(overbooked, wakeTime, sleepTime);
-            expect((conflicts as any).overflowMinutes).toBe(40);
-            // Must not pollute Object.keys with non-item metadata
-            for (const key of Object.keys(conflicts)) {
-                expect(["w", "1", "2", "3", "s"]).toContain(key);
-            }
-
-            const harmonized = harmonizeRoutines(overbooked, wakeTime, sleepTime);
-            expect((harmonized as any).overflowMinutes).toBe(40);
-        });
     });
 });

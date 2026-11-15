@@ -171,14 +171,6 @@ export function computeRoutineConflicts(
         }
     }
 
-    const overflowInfo = computeScheduleOverflow(routines, wakeTimeStr, sleepTimeStr);
-    Object.defineProperty(conflicts, "overflowMinutes", {
-        value: overflowInfo.overflowMinutes,
-        enumerable: false,
-        writable: true,
-        configurable: true,
-    });
-
     return conflicts;
 }
 
@@ -299,14 +291,6 @@ export function harmonizeRoutines(
     if (sleepItem) {
         result.push({ ...sleepItem, time: sleepTimeStr, duration: sleepItem.duration || 30 });
     }
-
-    const overflowInfo = computeScheduleOverflow(items, wakeTimeStr, sleepTimeStr);
-    Object.defineProperty(result, "overflowMinutes", {
-        value: overflowInfo.overflowMinutes,
-        enumerable: false,
-        writable: true,
-        configurable: true,
-    });
 
     return result;
 }
