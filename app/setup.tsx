@@ -28,12 +28,11 @@ import { Theme } from "../styles/shared";
 import { useTheme } from "../context/ThemeContext";
 import * as Haptics from "../utils/haptics";
 import { scheduleRoutineNotifications } from "../utils/notifications";
-import { getRoutineIcon, RoutineItem, timeToMinutes, parseTime } from "../utils/utils";
+import { getRoutineIcon, RoutineItem } from "../utils/utils";
 import { StepTime, InteractiveTimeCard, SkyBackground } from "../components/SetupTimeSteps";
 import { PokemonWelcome } from "../components/setup/PokemonWelcome";
 import { StepPick } from "../components/setup/stepPick/StepPick";
 import { TEMPLATES } from "../components/setup/stepPick/templates";
-import { ActivityTemplate } from "../components/setup/stepPick/types";
 import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 import { themeTokens } from "../constants/themeTokens";
 import { useSetupStore } from "../stores/setupStore";
@@ -570,24 +569,22 @@ export default function SetupScreen() {
         return () => sub.remove();
     }, [step]);
 
-    // Initial state with default wake/sleep times
-    const [wakeTime, setWakeTime] = useState("07:00 AM");
-    const [sleepTime, setSleepTime] = useState("10:30 PM");
-    const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
-    const [routines, setRoutines] = useState<DraftItem[]>([]);
-    const [customActivities, setCustomActivities] = useState<ActivityTemplate[]>([]);
+    // Setup draft state in setupStore
+    const wakeTime = useSetupStore((s) => s.wakeTime);
+    const sleepTime = useSetupStore((s) => s.sleepTime);
+    const selectedTasks = useSetupStore((s) => s.selectedTasks);
+    const routines = useSetupStore((s) => s.routines);
+    const customActivities = useSetupStore((s) => s.customActivities);
+
+    const setWakeTime = useSetupStore((s) => s.setWakeTime);
+    const setSleepTime = useSetupStore((s) => s.setSleepTime);
+    const setSelectedTasks = useSetupStore((s) => s.setSelectedTasks);
+    const setRoutines = useSetupStore((s) => s.setRoutines);
+    const addCustomActivity = useSetupStore((s) => s.addCustomActivity);
+    const toggleTask = useSetupStore((s) => s.toggleTask);
+    const resetDraft = useSetupStore((s) => s.resetDraft);
+
     const [skipModalVisible, setSkipModalVisible] = useState(false);
-
-    const addCustomActivity = (activity: ActivityTemplate) => {
-        setCustomActivities((prev) => [...prev, activity]);
-        setSelectedTasks((prev) => [...prev, activity.task]);
-    };
-
-    const toggleTask = (task: string) => {
-        setSelectedTasks((prev) =>
-            prev.includes(task) ? prev.filter((t) => t !== task) : [...prev, task]
-        );
-    };
 
     const saveAndExit = async (items: RoutineItem[]) => {
         setSaving(true);
@@ -595,6 +592,7 @@ export default function SetupScreen() {
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));
             await AsyncStorage.setItem(SETUP_KEY, "true");
             useSetupStore.getState().setIsSetupComplete(true);
+            resetDraft();
         } catch (e) {
             console.error("Failed to save setup data", e);
             Alert.alert("Setup Error", "Failed to save your routine. Please try again.");

@@ -58,7 +58,16 @@ export function StepPick({
 
     // --- Phase 1: Outcome Packs State ---
     const [expandedPackId, setExpandedPackId] = useState<string | null>(null);
-    const [packSelections, setPackSelections] = useState<Record<string, string[]>>({});
+
+    // Derive pack selections directly from selected tasks (survives step unmounts)
+    const packSelections = useMemo(() => {
+        const map: Record<string, string[]> = {};
+        const selectedLower = new Set(selected.map((s) => s.trim().toLowerCase()));
+        for (const pack of OUTCOME_PACKS) {
+            map[pack.id] = pack.habits.filter((h) => selectedLower.has(h.trim().toLowerCase()));
+        }
+        return map;
+    }, [selected]);
 
     // --- Phase 2: Refine / Library State ---
     const [activeCategory, setActiveCategory] = useState<CategoryKey>("morning");
@@ -114,12 +123,6 @@ export function StepPick({
         );
     }, [customActivities]);
 
-    // Unique habits across all packs in Phase 1
-    const uniquePacksHabits = useMemo(() => {
-        const allChecked = Object.values(packSelections).flat();
-        return Array.from(new Set(allChecked));
-    }, [packSelections]);
-
     // Accordion toggle in Phase 1 (expand/collapse preview without auto-selecting)
     const handleTogglePackExpand = (packId: string) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -135,70 +138,36 @@ export function StepPick({
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-        setPackSelections((prev) => {
-            const current = prev[packId] || [];
-            const isAllSelected = current.length === pack.habits.length;
-            const updated = isAllSelected ? [] : [...pack.habits];
-            return {
-                ...prev,
-                [packId]: updated,
-            };
-        });
+        const current = packSelections[packId] || [];
+        const isAllSelected = current.length === pack.habits.length;
+
+        if (isAllSelected) {
+            // Deselect all habits in this pack
+            const packHabitsLower = new Set(pack.habits.map((h) => h.trim().toLowerCase()));
+            if (onSetSelected) {
+                onSetSelected(selected.filter((s) => !packHabitsLower.has(s.trim().toLowerCase())));
+            } else {
+                pack.habits.forEach((h) => {
+                    if (selected.some((s) => s.toLowerCase() === h.toLowerCase())) {
+                        onToggle(h);
+                    }
+                });
+            }
+        } else {
+            // Select all habits in this pack
+            const existingLower = new Set(selected.map((s) => s.trim().toLowerCase()));
+            const missingHabits = pack.habits.filter((h) => !existingLower.has(h.trim().toLowerCase()));
+            if (onSetSelected) {
+                onSetSelected([...selected, ...missingHabits]);
+            } else {
+                missingHabits.forEach((h) => onToggle(h));
+            }
+        }
     };
 
     // Toggle single habit within an outcome pack
-    const handleToggleHabitInPack = (packId: string, habitName: string) => {
-        setPackSelections((prev) => {
-            const current = prev[packId] || [];
-            const exists = current.includes(habitName);
-            const updated = exists
-                ? current.filter((h) => h !== habitName)
-                : [...current, habitName];
-            return {
-                ...prev,
-                [packId]: updated,
-            };
-        });
-    };
-
-    // Phase 1 Continue
-    const handlePhase1Continue = () => {
-        if (uniquePacksHabits.length === 0) {
-            onNext();
-            return;
-        }
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-        const previousSelection = [...selected];
-        const newMergedSelection = Array.from(
-            new Set([...selected, ...uniquePacksHabits])
-        );
-
-        if (onSetSelected) {
-            onSetSelected(newMergedSelection);
-        } else {
-            uniquePacksHabits.forEach((task) => {
-                if (!selected.includes(task)) {
-                    onToggle(task);
-                }
-            });
-        }
-
-        const addedCount = newMergedSelection.length - previousSelection.length;
-        if (addedCount > 0) {
-            showToastMessage(
-                `Added ${addedCount} habit${addedCount > 1 ? "s" : ""} from starter packs`,
-                "Undo",
-                () => {
-                    if (onSetSelected) {
-                        onSetSelected(previousSelection);
-                    }
-                    showToastMessage("Selection restored");
-                }
-            );
-        }
-
-        onNext();
+    const handleToggleHabitInPack = (_packId: string, habitName: string) => {
+        onToggle(habitName);
     };
 
     // Filtered templates for Phase 2
@@ -468,11 +437,7 @@ export function StepPick({
                                     shadowColor: theme.colors.primary,
                                 },
                             ]}
-                            onPress={
-                                uniquePacksHabits.length > 0
-                                    ? handlePhase1Continue
-                                    : onNext
-                            }
+                            onPress={onNext}
                             accessibilityRole="button"
                             accessibilityLabel="Next Step"
                         >
