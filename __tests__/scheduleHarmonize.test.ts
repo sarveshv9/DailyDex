@@ -37,7 +37,9 @@ jest.mock("expo-router", () => ({
 import {
     DraftItem,
     computeRoutineConflicts,
+    computeScheduleOverflow,
     formatMinutesToTime,
+    formatOverflowMessage,
     harmonizeRoutines,
     parseToMinutes,
 } from "../app/setup";
@@ -186,6 +188,75 @@ describe("Schedule Harmonize & Overlap Resolution Logic", () => {
             expect(conflicts["2"]).toBeDefined();
             expect(conflicts["2"].type).toBe("outside_waking_hours");
             expect(conflicts["2"].message).toBe("Past bedtime");
+        });
+    });
+
+    describe("Schedule overflow detection & messaging", () => {
+        it("returns no overflow when total duration + breathers easily fits in waking window", () => {
+            const wakeTime = "07:00 AM";
+            const sleepTime = "10:30 PM"; // 15h 30m = 930m
+            const routines: DraftItem[] = [
+                { id: "w", task: "Wake Up", time: "07:00 AM", duration: 10 },
+                { id: "1", task: "Morning Stretch", time: "07:15 AM", duration: 15 },
+                { id: "2", task: "Breakfast", time: "08:00 AM", duration: 30 },
+                { id: "3", task: "Deep Work", time: "09:00 AM", duration: 60 },
+                { id: "s", task: "Sleep", time: "10:30 PM", duration: 30 },
+            ];
+
+            const overflow = computeScheduleOverflow(routines, wakeTime, sleepTime);
+            expect(overflow.isOverflowing).toBe(false);
+            expect(overflow.overflowMinutes).toBe(0);
+            expect(overflow.totalWakingMinutes).toBe(930);
+            // 10 + (15 + 30 + 60) + 3*5 = 130
+            expect(overflow.totalRequiredMinutes).toBe(130);
+        });
+
+        it("detects exact overflow and generates helpful user message when activities exceed day", () => {
+            const wakeTime = "08:00 AM";
+            const sleepTime = "10:00 AM"; // 2 hours = 120m
+            const overbooked: DraftItem[] = [
+                { id: "w", task: "Wake Up", time: "08:00 AM", duration: 10 },
+                { id: "1", task: "Deep Work", time: "08:15 AM", duration: 60 },
+                { id: "2", task: "Gym", time: "09:00 AM", duration: 45 },
+                { id: "3", task: "Breakfast", time: "09:30 AM", duration: 30 },
+                { id: "s", task: "Sleep", time: "10:00 AM", duration: 30 },
+            ];
+
+            // Required: 10 (wake) + (60 + 45 + 30) + (3 * 5 breathers) = 160 min.
+            // Waking window: 120 min.
+            // Overflow: 160 - 120 = 40 min.
+            const overflow = computeScheduleOverflow(overbooked, wakeTime, sleepTime);
+            expect(overflow.isOverflowing).toBe(true);
+            expect(overflow.overflowMinutes).toBe(40);
+            expect(overflow.totalWakingMinutes).toBe(120);
+            expect(overflow.totalRequiredMinutes).toBe(160);
+
+            const message = formatOverflowMessage(overflow.overflowMinutes);
+            expect(message).toBe(
+                "Schedule exceeds waking window by 40 min. Shorten task durations or remove an activity to fit your day."
+            );
+        });
+
+        it("attaches non-enumerable overflowMinutes to computeRoutineConflicts and harmonizeRoutines", () => {
+            const wakeTime = "08:00 AM";
+            const sleepTime = "10:00 AM"; // 120m
+            const overbooked: DraftItem[] = [
+                { id: "w", task: "Wake Up", time: "08:00 AM", duration: 10 },
+                { id: "1", task: "Deep Work", time: "08:15 AM", duration: 60 },
+                { id: "2", task: "Gym", time: "09:00 AM", duration: 45 },
+                { id: "3", task: "Breakfast", time: "09:30 AM", duration: 30 },
+                { id: "s", task: "Sleep", time: "10:00 AM", duration: 30 },
+            ];
+
+            const conflicts = computeRoutineConflicts(overbooked, wakeTime, sleepTime);
+            expect((conflicts as any).overflowMinutes).toBe(40);
+            // Must not pollute Object.keys with non-item metadata
+            for (const key of Object.keys(conflicts)) {
+                expect(["w", "1", "2", "3", "s"]).toContain(key);
+            }
+
+            const harmonized = harmonizeRoutines(overbooked, wakeTime, sleepTime);
+            expect((harmonized as any).overflowMinutes).toBe(40);
         });
     });
 });

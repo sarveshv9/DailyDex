@@ -13,6 +13,50 @@ export interface ScheduleConflict {
     details?: string;
 }
 
+export interface ScheduleOverflowInfo {
+    totalWakingMinutes: number;
+    totalRequiredMinutes: number;
+    overflowMinutes: number;
+    isOverflowing: boolean;
+}
+
+export function computeScheduleOverflow(
+    items: DraftItem[],
+    wakeTimeStr: string,
+    sleepTimeStr: string
+): ScheduleOverflowInfo {
+    const wakeMin = parseToMinutes(wakeTimeStr);
+    const sleepMin = parseToMinutes(sleepTimeStr);
+    const totalWakingMinutes = (sleepMin - wakeMin + 1440) % 1440 || 1440;
+
+    const wakeItem = items.find((i) => i.task.toLowerCase().trim() === "wake up");
+    const middleItems = items.filter(
+        (i) => i.task.toLowerCase().trim() !== "wake up" && i.task.toLowerCase().trim() !== "sleep"
+    );
+
+    const wakeDuration = wakeItem ? (wakeItem.duration || 10) : 0;
+    const middleDurations = middleItems.reduce((acc, item) => acc + (item.duration || 30), 0);
+    const breathers = middleItems.length * 5;
+
+    const totalRequiredMinutes =
+        middleItems.length > 0
+            ? wakeDuration + middleDurations + breathers
+            : wakeDuration;
+
+    const overflowMinutes = Math.max(0, totalRequiredMinutes - totalWakingMinutes);
+
+    return {
+        totalWakingMinutes,
+        totalRequiredMinutes,
+        overflowMinutes,
+        isOverflowing: overflowMinutes > 0,
+    };
+}
+
+export function formatOverflowMessage(overflowMinutes: number): string {
+    return `Schedule exceeds waking window by ${overflowMinutes} min. Shorten task durations or remove an activity to fit your day.`;
+}
+
 export function parseToMinutes(timeStr: string): number {
     const { hours, minutes, isValid } = parseTime(timeStr);
     if (!isValid) return 0;
@@ -126,6 +170,14 @@ export function computeRoutineConflicts(
             }
         }
     }
+
+    const overflowInfo = computeScheduleOverflow(routines, wakeTimeStr, sleepTimeStr);
+    Object.defineProperty(conflicts, "overflowMinutes", {
+        value: overflowInfo.overflowMinutes,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+    });
 
     return conflicts;
 }
@@ -247,6 +299,14 @@ export function harmonizeRoutines(
     if (sleepItem) {
         result.push({ ...sleepItem, time: sleepTimeStr, duration: sleepItem.duration || 30 });
     }
+
+    const overflowInfo = computeScheduleOverflow(items, wakeTimeStr, sleepTimeStr);
+    Object.defineProperty(result, "overflowMinutes", {
+        value: overflowInfo.overflowMinutes,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+    });
 
     return result;
 }

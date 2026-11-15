@@ -41,9 +41,12 @@ import { getCategoryColor, getSoftTint } from "../constants/categoryColors";
 import {
     DraftItem,
     ScheduleConflict,
+    ScheduleOverflowInfo,
     parseToMinutes,
     formatMinutesToTime,
     computeRoutineConflicts,
+    computeScheduleOverflow,
+    formatOverflowMessage,
     harmonizeRoutines,
     MergeRoutinesOptions,
     mergeRoutinesWithSelection,
@@ -52,9 +55,12 @@ import {
 export {
     DraftItem,
     ScheduleConflict,
+    ScheduleOverflowInfo,
     parseToMinutes,
     formatMinutesToTime,
     computeRoutineConflicts,
+    computeScheduleOverflow,
+    formatOverflowMessage,
     harmonizeRoutines,
     MergeRoutinesOptions,
     mergeRoutinesWithSelection,
@@ -152,6 +158,11 @@ function StepTimes({
         [conflicts]
     );
 
+    const overflowInfo = useMemo(
+        () => computeScheduleOverflow(routines, wakeTime, sleepTime),
+        [routines, wakeTime, sleepTime]
+    );
+
     const handleHarmonizeSchedule = useCallback(() => {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const harmonized = harmonizeRoutines(routines, wakeTime, sleepTime);
@@ -189,10 +200,35 @@ function StepTimes({
                     Review your daily timeline. Habits flow naturally from dawn to dusk.
                 </Text>
 
+                {/* Schedule Overflow Guidance Banner */}
+                {overflowInfo.isOverflowing && (
+                    <View
+                        style={styles.overflowBanner}
+                        accessibilityRole="alert"
+                        accessibilityLabel={formatOverflowMessage(overflowInfo.overflowMinutes)}
+                    >
+                        <View style={styles.overflowIconWrap}>
+                            <Ionicons
+                                name="warning-outline"
+                                size={18}
+                                color={theme.isDarkMode ? "#FB923C" : "#EA580C"}
+                            />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={styles.overflowTitle}>
+                                Schedule Exceeds Waking Window (+{overflowInfo.overflowMinutes}m)
+                            </Text>
+                            <Text style={styles.overflowSub}>
+                                {formatOverflowMessage(overflowInfo.overflowMinutes)}
+                            </Text>
+                        </View>
+                    </View>
+                )}
+
                 {/* Harmonize Schedule Banner (pinned so it never scrolls out of view) */}
                 {hasConflicts && (
                     <Pressable
-                        style={[styles.harmonizeBanner, { marginTop: 14, marginBottom: 4 }]}
+                        style={[styles.harmonizeBanner, { marginTop: overflowInfo.isOverflowing ? 8 : 14, marginBottom: 4 }]}
                         onPress={handleHarmonizeSchedule}
                         accessibilityRole="button"
                         accessibilityLabel="Harmonize schedule and resolve overlaps"
@@ -695,11 +731,11 @@ export default function SetupScreen() {
             if (updated?.task === "Sleep") setSleepTime(val);
             return next;
         });
-    }, []);
+    }, [setRoutines, setWakeTime, setSleepTime]);
 
     const updateAllRoutines = useCallback((updated: DraftItem[]) => {
         setRoutines(updated);
-    }, []);
+    }, [setRoutines]);
 
     const updateRoutineDesc = (id: string, val: string) => {
         setRoutines((prev) => prev.map((r) => (r.id === id ? { ...r, description: val } : r)));
@@ -1142,6 +1178,43 @@ const getStyles = (theme: Theme) =>
             fontSize: 12,
             fontFamily: theme.fonts.regular,
             color: theme.colors.textSecondary,
+            lineHeight: 16,
+        },
+
+        // ─── Schedule Overflow Banner ───────────
+        overflowBanner: {
+            flexDirection: "row",
+            alignItems: "flex-start",
+            backgroundColor: theme.isDarkMode ? "#2A1810" : "#FFF7ED",
+            borderRadius: 16,
+            borderWidth: 1.5,
+            borderColor: theme.isDarkMode ? "#9A3412" : "#FDBA74",
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            marginTop: 14,
+            marginBottom: 4,
+            gap: 10,
+        },
+        overflowIconWrap: {
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            backgroundColor: theme.isDarkMode ? "#431407" : "#FFEDD5",
+            alignItems: "center",
+            justifyContent: "center",
+            marginTop: 1,
+        },
+        overflowTitle: {
+            fontSize: 13.5,
+            fontFamily: theme.fonts.bold,
+            color: theme.isDarkMode ? "#FED7AA" : "#9A3412",
+            letterSpacing: -0.2,
+        },
+        overflowSub: {
+            fontSize: 11.5,
+            fontFamily: theme.fonts.regular,
+            color: theme.isDarkMode ? "#FDBA74" : "#C2410C",
+            marginTop: 2,
             lineHeight: 16,
         },
 
