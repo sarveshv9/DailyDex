@@ -136,10 +136,18 @@ interface MascotBadgeProps {
 }
 
 function MascotBadge({ mascot, isDarkMode, surfaceColor }: MascotBadgeProps) {
-    const [imageError, setImageError] = useState(false);
+    const [loadState, setLoadState] = useState<"artwork" | "sprite" | "fallback">("artwork");
     const artworkUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${mascot.id}.png`;
     const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${mascot.id}.png`;
     const imageSize = Math.round(mascot.size * 0.86);
+
+    const handleImageError = () => {
+        if (loadState === "artwork") {
+            setLoadState("sprite");
+        } else if (loadState === "sprite") {
+            setLoadState("fallback");
+        }
+    };
 
     return (
         <View
@@ -162,13 +170,46 @@ function MascotBadge({ mascot, isDarkMode, surfaceColor }: MascotBadgeProps) {
             ]}
             accessibilityLabel={`${mascot.name} mascot bubble`}
         >
-            <Image
-                source={{ uri: imageError ? spriteUrl : artworkUrl }}
-                style={{ width: imageSize, height: imageSize }}
-                resizeMode="contain"
-                onError={() => setImageError(true)}
-                accessibilityLabel={mascot.name}
-            />
+            {loadState === "fallback" ? (
+                <View
+                    style={[
+                        styles.fallbackContainer,
+                        {
+                            width: imageSize,
+                            height: imageSize,
+                            borderRadius: imageSize / 2,
+                            backgroundColor: mascot.borderColor + "22",
+                        },
+                    ]}
+                    accessibilityLabel={`${mascot.name} fallback badge`}
+                >
+                    <Ionicons
+                        name="sparkles"
+                        size={Math.round(imageSize * 0.35)}
+                        color={mascot.borderColor}
+                    />
+                    <Text
+                        style={[
+                            styles.fallbackInitial,
+                            {
+                                color: isDarkMode ? "#F8FAFC" : "#1E293B",
+                                fontSize: Math.max(11, Math.round(imageSize * 0.18)),
+                            },
+                        ]}
+                        numberOfLines={1}
+                    >
+                        {mascot.name}
+                    </Text>
+                </View>
+            ) : (
+                <Image
+                    source={{ uri: loadState === "artwork" ? artworkUrl : spriteUrl }}
+                    style={{ width: imageSize, height: imageSize }}
+                    resizeMode="contain"
+                    onError={handleImageError}
+                    accessibilityLabel={mascot.name}
+                />
+            )}
         </View>
     );
 }
@@ -520,6 +561,16 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.16,
         shadowRadius: 9,
         elevation: 6,
+    },
+    fallbackContainer: {
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 2,
+    },
+    fallbackInitial: {
+        fontFamily: themeTokens.fonts.family.bold,
+        fontWeight: "700",
+        letterSpacing: -0.2,
     },
     sparkle: {
         position: "absolute",

@@ -104,4 +104,41 @@ describe("PokemonWelcome Screen", () => {
             ])
         );
     });
+
+    it("falls back to sprite then offline badge if remote images fail to load (TECH-03)", () => {
+        let testRenderer: renderer.ReactTestRenderer;
+        act(() => {
+            testRenderer = renderer.create(
+                <ThemeProvider>
+                    <PokemonWelcome onStart={jest.fn()} onSkip={jest.fn()} />
+                </ThemeProvider>
+            );
+        });
+
+        const pikachuBubble = testRenderer!.root.findByProps({
+            accessibilityLabel: "Pikachu mascot bubble",
+        });
+
+        const image = pikachuBubble.findByType("Image" as any);
+        expect(image.props.source.uri).toContain("official-artwork/25.png");
+
+        // Simulate artwork network error -> switches to sprite
+        act(() => {
+            image.props.onError();
+        });
+
+        const spriteImage = pikachuBubble.findByType("Image" as any);
+        expect(spriteImage.props.source.uri).toContain("sprites/pokemon/25.png");
+
+        // Simulate sprite network error (offline) -> switches to fallback badge
+        act(() => {
+            spriteImage.props.onError();
+        });
+
+        expect(
+            testRenderer!.root.findByProps({
+                accessibilityLabel: "Pikachu fallback badge",
+            })
+        ).toBeTruthy();
+    });
 });
