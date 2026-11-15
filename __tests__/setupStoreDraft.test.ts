@@ -5,6 +5,8 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 
 import { useSetupStore } from "../stores/setupStore";
 import { OUTCOME_PACKS } from "../components/setup/stepPick/outcomeData";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 
 describe("SetupStore In-Memory Draft & Derived Pack Selections (Phase 2)", () => {
   beforeEach(() => {
@@ -86,5 +88,35 @@ describe("SetupStore In-Memory Draft & Derived Pack Selections (Phase 2)", () =>
     expect(state.selectedTasks).toEqual([]);
     expect(state.routines).toEqual([]);
     expect(state.customActivities).toEqual([]);
+  });
+
+  describe("checkSetup single source of truth", () => {
+    beforeEach(async () => {
+      await AsyncStorage.clear();
+      useSetupStore.setState({ isSetupComplete: null });
+    });
+
+    it("returns false and sets isSetupComplete(false) when both setup flag and routines are empty", async () => {
+      const isComplete = await useSetupStore.getState().checkSetup();
+      expect(isComplete).toBe(false);
+      expect(useSetupStore.getState().isSetupComplete).toBe(false);
+    });
+
+    it("returns true when SETUP_STORAGE_KEY is 'true'", async () => {
+      await AsyncStorage.setItem(SETUP_STORAGE_KEY, "true");
+      const isComplete = await useSetupStore.getState().checkSetup();
+      expect(isComplete).toBe(true);
+      expect(useSetupStore.getState().isSetupComplete).toBe(true);
+    });
+
+    it("returns true when ROUTINE_STORAGE_KEY has valid routines even if SETUP_STORAGE_KEY is missing", async () => {
+      await AsyncStorage.setItem(
+        ROUTINE_STORAGE_KEY,
+        JSON.stringify([{ id: "1", task: "Wake Up", time: "07:00 AM" }])
+      );
+      const isComplete = await useSetupStore.getState().checkSetup();
+      expect(isComplete).toBe(true);
+      expect(useSetupStore.getState().isSetupComplete).toBe(true);
+    });
   });
 });

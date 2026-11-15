@@ -13,7 +13,7 @@ import { AuthProvider, useAuth } from "../context/AuthContext";
 import { requestNotificationPermissions, scheduleRoutineNotifications } from "../utils/notifications";
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
+import { ROUTINE_STORAGE_KEY } from "../constants/storageKeys";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useThemeStore } from "../stores/themeStore";
@@ -129,17 +129,17 @@ function RootLayoutNav() {
     }
 
     if (!isSetupComplete && inTabsGroup) {
-      AsyncStorage.getItem(SETUP_STORAGE_KEY).then((setup) => {
-        if (setup === "true") {
-          useSetupStore.getState().setIsSetupComplete(true);
-        } else {
+      checkSetup()
+        .then((complete) => {
+          if (!complete) {
+            router.replace("/setup" as Href);
+          }
+        })
+        .catch(() => {
           router.replace("/setup" as Href);
-        }
-      }).catch(() => {
-        router.replace("/setup" as Href);
-      });
+        });
     }
-  }, [isAppReady, segments, isSetupComplete, router]);
+  }, [isAppReady, segments, isSetupComplete, router, checkSetup]);
 
   if (!isAppReady) {
     if (Platform.OS === "web") {

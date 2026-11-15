@@ -4,9 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from '../../utils/haptics';
-import { SETUP_STORAGE_KEY } from '../../constants/storageKeys';
+import { useSetupStore } from '../../stores/setupStore';
 
 export default function SignInScreen() {
   const { theme, isDarkMode } = useTheme();
@@ -15,8 +14,8 @@ export default function SignInScreen() {
   const handleGetStarted = async () => {
     await Haptics.impactAsync();
     try {
-      const setup = await AsyncStorage.getItem(SETUP_STORAGE_KEY);
-      if (setup === 'true') {
+      const isComplete = await useSetupStore.getState().checkSetup();
+      if (isComplete) {
         router.replace('/(tabs)');
       } else {
         router.replace('/setup');
