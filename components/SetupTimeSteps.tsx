@@ -1057,7 +1057,7 @@ const makeStyles = (theme: Theme) => {
             lineHeight: 16,
             fontFamily: fonts.bold,
             color: theme.colors.primaryText,
-            letterSpacing: 1.4,
+            letterSpacing: 1.2,
         },
         skip: { fontSize: themeTokens.fonts.size.sm, lineHeight: 18, fontFamily: fonts.medium },
         title: {

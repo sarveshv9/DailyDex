@@ -226,4 +226,44 @@ describe("StepTime Navigation Buttons", () => {
     });
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it("renders next and back buttons with unified 56px height and 22px border radius", () => {
+    let testRenderer: renderer.ReactTestRenderer;
+    act(() => {
+      testRenderer = renderer.create(
+        <ThemeProvider>
+          <StepTime
+            mode="day"
+            wakeTime="07:00 AM"
+            sleepTime="10:30 PM"
+            onUpdateWake={jest.fn()}
+            onUpdateSleep={jest.fn()}
+            onNext={jest.fn()}
+            onBack={jest.fn()}
+            onSkip={jest.fn()}
+            skyProgress={{ value: 0 } as any}
+          />
+        </ThemeProvider>
+      );
+    });
+
+    const root = testRenderer!.root;
+    const pressableNodes = root.findAll((node) => typeof node.props.onPress === "function");
+    const nextBtn = pressableNodes.find((node) => {
+      const textNodes = node.findAllByType("Text" as any);
+      return textNodes.some((t) => typeof t.props.children === "string" && t.props.children.includes("Next Step"));
+    });
+    const backBtn = pressableNodes.find((node) => {
+      const textNodes = node.findAllByType("Text" as any);
+      return textNodes.some((t) => typeof t.props.children === "string" && t.props.children.includes("Back"));
+    });
+
+    const flatNextStyle = Object.assign({}, ...[nextBtn?.props.style].flat().filter(Boolean));
+    const flatBackStyle = Object.assign({}, ...[backBtn?.props.style].flat().filter(Boolean));
+
+    expect(flatNextStyle.height).toBe(56);
+    expect(flatNextStyle.borderRadius).toBe(22);
+    expect(flatBackStyle.height).toBe(56);
+    expect(flatBackStyle.borderRadius).toBe(22);
+  });
 });

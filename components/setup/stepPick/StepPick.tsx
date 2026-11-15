@@ -844,7 +844,7 @@ const styles = StyleSheet.create({
     },
     header: {
         paddingHorizontal: 22,
-        paddingTop: 8,
+        paddingTop: Platform.OS === "android" ? 16 : 14,
         paddingBottom: 12,
     },
     headerTop: {
@@ -866,7 +866,7 @@ const styles = StyleSheet.create({
     },
     stepEyebrow: {
         fontSize: 12,
-        letterSpacing: 0.8,
+        letterSpacing: 1.2,
         textTransform: "uppercase",
     },
     skipBtn: {
@@ -876,7 +876,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     skipText: {
-        fontSize: 13,
+        fontSize: 14,
     },
     title: {
         fontSize: 26,

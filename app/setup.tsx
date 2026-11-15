@@ -252,7 +252,7 @@ function StepTimes({
             </View>
 
             <ScrollView
-                contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+                contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28 }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
@@ -1122,7 +1122,7 @@ const getStyles = (theme: Theme) =>
             lineHeight: 16,
             fontFamily: theme.fonts.bold,
             color: theme.colors.primary,
-            letterSpacing: 1.4,
+            letterSpacing: 1.2,
             textTransform: "uppercase",
         },
         skipBtn: {
@@ -1554,12 +1554,19 @@ const getStyles = (theme: Theme) =>
             paddingHorizontal: 20,
             paddingTop: 10,
             paddingBottom: 14,
-            backgroundColor: theme.colors.background,
+            backgroundColor: theme.colors.surface,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: theme.colors.divider,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 6,
+            elevation: 4,
         },
         backBtn: {
-            height: 48,
-            paddingHorizontal: 20,
-            borderRadius: 16,
+            height: 56,
+            paddingHorizontal: 24,
+            borderRadius: 22,
             backgroundColor: theme.colors.surface,
             borderWidth: 1,
             borderColor: theme.colors.border,
@@ -1569,40 +1576,50 @@ const getStyles = (theme: Theme) =>
             gap: 8,
         },
         backBtnText: {
-            fontSize: 15,
+            fontSize: 16,
             fontFamily: theme.fonts.bold,
             color: theme.colors.text,
         },
         nextBtn: {
             flex: 1,
-            height: 48,
-            borderRadius: 16,
+            height: 56,
+            borderRadius: 22,
             backgroundColor: theme.colors.primary,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
+            shadowColor: theme.colors.primary,
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.35,
+            shadowRadius: 12,
+            elevation: 6,
         },
         nextBtnText: {
-            fontSize: 15,
+            fontSize: 17,
             fontFamily: theme.fonts.bold,
             color: theme.colors.onPrimary,
         },
         saveBtn: {
             flex: 1,
-            height: 48,
-            borderRadius: 16,
+            height: 56,
+            borderRadius: 22,
             backgroundColor: theme.colors.primary,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
+            shadowColor: theme.colors.primary,
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.35,
+            shadowRadius: 12,
+            elevation: 6,
         },
         saveBtnDisabled: {
             opacity: 0.6,
         },
         saveBtnText: {
-            fontSize: 15,
+            fontSize: 17,
             fontFamily: theme.fonts.bold,
             color: theme.colors.onPrimary,
         },
