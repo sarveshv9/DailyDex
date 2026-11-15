@@ -212,6 +212,44 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
         expect(meditate).toBeDefined();
     });
 
+    it("re-harmonizes schedule when wake or sleep anchor time changes between visits to Step 5", () => {
+        const existingRoutines: DraftItem[] = [
+            { id: "draft-wake-up", task: "Wake Up", time: "07:00 AM", duration: 10 },
+            { id: "water-id", task: "Drink water", time: "07:15 AM", duration: 25, description: "Hydrate" },
+            { id: "read-id", task: "Read 20 pages", time: "09:30 PM", duration: 30, description: "Fiction book" },
+            { id: "draft-sleep", task: "Sleep", time: "10:30 PM", duration: 30 },
+        ];
+
+        // User navigated back to Step 1 & 2, changed Wake to 08:00 AM and Sleep to 09:30 PM
+        const result = mergeRoutinesWithSelection({
+            existingRoutines,
+            selectedTasks: ["Drink water", "Read 20 pages"],
+            allTemplates: TEMPLATES,
+            wakeTime: "08:00 AM",
+            sleepTime: "09:30 PM",
+        });
+
+        // Wake and sleep anchors updated
+        expect(result[0].time).toBe("08:00 AM");
+        expect(result[result.length - 1].time).toBe("09:30 PM");
+
+        // Drink water was at 07:15 AM (before new wake), now re-anchored after 08:00 AM
+        const water = result.find((r) => r.task === "Drink water")!;
+        expect(water.id).toBe("water-id");
+        expect(water.duration).toBe(25);
+        expect(water.description).toBe("Hydrate");
+        // Time must be >= 08:00 AM
+        expect(water.time).toBe("08:15 AM");
+
+        // Read 20 pages was at 09:30 PM (overlaps new bedtime), now relaxed before 09:30 PM
+        const read = result.find((r) => r.task === "Read 20 pages")!;
+        expect(read.id).toBe("read-id");
+        expect(read.duration).toBe(30);
+        expect(read.description).toBe("Fiction book");
+        // Must end before or at bedtime 09:30 PM
+        expect(read.time).toBe("08:55 PM");
+    });
+
     describe("removeItem with multiple instances (FUNC-03)", () => {
         it("retains task in selectedTasks when removing one of multiple instances, and removes it only on the last instance", () => {
             let routines: DraftItem[] = [
