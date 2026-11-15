@@ -259,7 +259,7 @@ function StepTimes({
                 {/* Notification Primer Card */}
                 <View style={styles.notificationPrimerCard}>
                     <View style={styles.notificationPrimerIconWrap}>
-                        <Ionicons name="notifications-outline" size={20} color={theme.colors.primary} />
+                        <Ionicons name="notifications-outline" size={18} color={theme.colors.primary} />
                     </View>
                     <View style={{ flex: 1 }}>
                         <Text style={styles.notificationPrimerTitle}>Mindful Chime Alerts</Text>
@@ -1114,8 +1114,8 @@ const getStyles = (theme: Theme) =>
             flexDirection: "row",
             justifyContent: "space-between",
             alignItems: "center",
-            minHeight: 34,
-            marginBottom: 10,
+            minHeight: 32,
+            marginBottom: 6,
         },
         stepEyebrow: {
             fontSize: themeTokens.fonts.size.xs,
@@ -1135,50 +1135,51 @@ const getStyles = (theme: Theme) =>
             color: theme.colors.textSecondary,
         },
         stepTitle: {
-            fontSize: themeTokens.fonts.size.display + 2,
+            fontSize: themeTokens.fonts.size.display,
             fontFamily: theme.fonts.bold,
             color: theme.colors.text,
-            lineHeight: 36,
-            marginBottom: 4,
+            lineHeight: 30,
+            marginBottom: 2,
         },
         stepSubtitle: {
-            fontSize: themeTokens.fonts.size.sm,
+            fontSize: 13,
             fontFamily: theme.fonts.regular,
             color: theme.colors.textSecondary,
-            lineHeight: 19,
+            lineHeight: 17,
         },
 
         // ─── Notification Primer Card (Step 4) ───
         notificationPrimerCard: {
             flexDirection: "row",
             alignItems: "center",
-            gap: 14,
+            gap: 12,
             backgroundColor: theme.colors.surface,
-            padding: 16,
-            borderRadius: 18,
+            paddingVertical: 10,
+            paddingHorizontal: 14,
+            borderRadius: 14,
             borderWidth: 1.5,
             borderColor: theme.colors.border,
-            marginBottom: 18,
+            marginBottom: 12,
         },
         notificationPrimerIconWrap: {
-            width: 42,
-            height: 42,
-            borderRadius: 13,
+            width: 34,
+            height: 34,
+            borderRadius: 10,
             backgroundColor: theme.colors.primarySoft,
             alignItems: "center",
             justifyContent: "center",
         },
         notificationPrimerTitle: {
-            fontSize: 14,
+            fontSize: 13,
             fontFamily: theme.fonts.bold,
             color: theme.colors.text,
-            marginBottom: 2,
+            marginBottom: 1,
         },
         notificationPrimerDesc: {
-            fontSize: 12,
+            fontSize: 11.5,
             fontFamily: theme.fonts.regular,
             color: theme.colors.textSecondary,
-            lineHeight: 16,
+            lineHeight: 15,
         },
 
         // ─── Schedule Overflow Banner ───────────
