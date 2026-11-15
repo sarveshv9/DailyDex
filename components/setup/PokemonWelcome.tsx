@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { themeTokens } from "../../constants/themeTokens";
+import { useTheme } from "../../context/ThemeContext";
 import * as Haptics from "../../utils/haptics";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -130,9 +131,11 @@ const POKEMON_MASCOTS: PokemonMascotConfig[] = [
 
 interface MascotBadgeProps {
     mascot: PokemonMascotConfig;
+    isDarkMode?: boolean;
+    surfaceColor?: string;
 }
 
-function MascotBadge({ mascot }: MascotBadgeProps) {
+function MascotBadge({ mascot, isDarkMode, surfaceColor }: MascotBadgeProps) {
     const [imageError, setImageError] = useState(false);
     const artworkUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${mascot.id}.png`;
     const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${mascot.id}.png`;
@@ -151,6 +154,10 @@ function MascotBadge({ mascot }: MascotBadgeProps) {
                     left: mascot.left,
                     right: mascot.right,
                     zIndex: mascot.zIndex || 2,
+                    backgroundColor: isDarkMode
+                        ? surfaceColor || "rgba(30, 41, 59, 0.95)"
+                        : "rgba(255, 255, 255, 0.95)",
+                    shadowColor: isDarkMode ? "#000000" : "#667085",
                 },
             ]}
             accessibilityLabel={`${mascot.name} mascot bubble`}
@@ -173,12 +180,25 @@ export function PokemonWelcome({
     onStart: () => void;
     onSkip: () => void;
 }) {
+    let themeObj: any = null;
+    let isDark = false;
+    try {
+        const themeCtx = useTheme();
+        themeObj = themeCtx.theme;
+        isDark = Boolean(themeCtx.isDarkMode);
+    } catch (e) {
+        console.error("useTheme failed in PokemonWelcome:", e);
+    }
+
+    const bgColor = isDark ? themeObj?.colors?.background || "#121214" : "#FFFFFF";
+    const surfaceColor = isDark ? themeObj?.colors?.surface || "rgba(30, 41, 59, 0.95)" : "rgba(255, 255, 255, 0.95)";
+
     // End-to-end paths extending beyond screen margins to guarantee zero gaps at edges
     const redPath = `M -20 -20 H ${SCREEN_WIDTH + 20} V ${ARC_START_Y} Q ${SCREEN_WIDTH / 2} ${ARC_CONTROL_Y} -20 ${ARC_START_Y} Z`;
     const blackArcPath = `M -20 ${ARC_START_Y} Q ${SCREEN_WIDTH / 2} ${ARC_CONTROL_Y} ${SCREEN_WIDTH + 20} ${ARC_START_Y}`;
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { backgroundColor: bgColor }]}>
             {/* 1:1 Pixel-Accurate SVG Background: No distortion, true circles, seamless edges */}
             <Svg
                 pointerEvents="none"
@@ -229,9 +249,9 @@ export function PokemonWelcome({
                     cx={SCREEN_WIDTH * 0.09}
                     cy={SCREEN_HEIGHT * 0.57}
                     r={42}
-                    fill="#EEF0F4"
+                    fill={isDark ? "rgba(255, 255, 255, 0.06)" : "#EEF0F4"}
                     fillOpacity={0.7}
-                    line="#FFF"
+                    line={isDark ? "rgba(255, 255, 255, 0.12)" : "#FFF"}
                     lineOpacity={0.65}
                     strokeWidth={8}
                     ringR={19}
@@ -242,9 +262,9 @@ export function PokemonWelcome({
                     cx={SCREEN_WIDTH * 0.90}
                     cy={SCREEN_HEIGHT * 0.63}
                     r={46}
-                    fill="#F5F5F8"
+                    fill={isDark ? "rgba(255, 255, 255, 0.06)" : "#F5F5F8"}
                     fillOpacity={0.75}
-                    line="#FFF"
+                    line={isDark ? "rgba(255, 255, 255, 0.12)" : "#FFF"}
                     lineOpacity={0.7}
                     strokeWidth={8}
                     ringR={21}
@@ -255,7 +275,7 @@ export function PokemonWelcome({
                     cx={SCREEN_WIDTH * 0.11}
                     cy={SCREEN_HEIGHT * 0.89}
                     r={36}
-                    fill="#EEF0F4"
+                    fill={isDark ? "rgba(255, 255, 255, 0.05)" : "#EEF0F4"}
                     fillOpacity={0.6}
                     detail={false}
                 />
@@ -265,7 +285,7 @@ export function PokemonWelcome({
                     cx={SCREEN_WIDTH * 0.91}
                     cy={SCREEN_HEIGHT * 0.91}
                     r={38}
-                    fill="#F5F5F8"
+                    fill={isDark ? "rgba(255, 255, 255, 0.05)" : "#F5F5F8"}
                     fillOpacity={0.6}
                     detail={false}
                 />
@@ -311,9 +331,27 @@ export function PokemonWelcome({
                     },
                 ]}
             >
-                <View style={styles.centerBallWhiteRing}>
-                    <View style={styles.centerBallCore}>
-                        <View style={styles.centerBallDot} />
+                <View
+                    style={[
+                        styles.centerBallWhiteRing,
+                        isDark && { backgroundColor: "#E2E8F0" },
+                    ]}
+                >
+                    <View
+                        style={[
+                            styles.centerBallCore,
+                            isDark && {
+                                backgroundColor: themeObj?.colors?.background || "#121214",
+                                borderColor: "#475569",
+                            },
+                        ]}
+                    >
+                        <View
+                            style={[
+                                styles.centerBallDot,
+                                isDark && { backgroundColor: "#64748B" },
+                            ]}
+                        />
                     </View>
                 </View>
             </View>
@@ -341,7 +379,12 @@ export function PokemonWelcome({
 
                     {/* 6 Scattered Big Pokémon Badges */}
                     {POKEMON_MASCOTS.map((mascot) => (
-                        <MascotBadge key={mascot.id} mascot={mascot} />
+                        <MascotBadge
+                            key={mascot.id}
+                            mascot={mascot}
+                            isDarkMode={isDark}
+                            surfaceColor={surfaceColor}
+                        />
                     ))}
                 </View>
             </View>

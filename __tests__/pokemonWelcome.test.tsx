@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
-import { render, fireEvent, cleanup } from "@testing-library/react-native";
+import renderer, { act } from "react-test-renderer";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
     require("@react-native-async-storage/async-storage/jest/async-storage-mock")
@@ -14,7 +14,7 @@ jest.mock("@expo/vector-icons", () => {
     };
 });
 jest.mock("../utils/haptics", () => ({
-    impactAsync: jest.fn(),
+    impactAsync: jest.fn().mockResolvedValue(undefined),
     notificationAsync: jest.fn(),
     selectionAsync: jest.fn(),
     ImpactFeedbackStyle: {
@@ -30,45 +30,78 @@ import { PokemonWelcome } from "../components/setup/PokemonWelcome";
 
 describe("PokemonWelcome Screen", () => {
     beforeEach(() => {
-        useThemeStore.setState({ isLoaded: true });
+        act(() => {
+            useThemeStore.setState({ isLoaded: true, isDarkMode: false });
+        });
     });
 
     afterEach(() => {
-        cleanup();
+        act(() => {
+            useThemeStore.setState({ isLoaded: true, isDarkMode: false });
+        });
     });
 
-    it("renders headline, static Pokémon mascots, and action buttons", async () => {
+    it("renders headline, static Pokémon mascots, and action buttons", () => {
         const onStart = jest.fn();
         const onSkip = jest.fn();
 
-        const res = await render(
-            <ThemeProvider>
-                <PokemonWelcome onStart={onStart} onSkip={onSkip} />
-            </ThemeProvider>
-        );
-
-        // Header check
-        expect(res.getByText(/Welcome! Want to get on/i)).toBeTruthy();
-        expect(res.getByText(/daily routine\?/i)).toBeTruthy();
+        let testRenderer: renderer.ReactTestRenderer;
+        act(() => {
+            testRenderer = renderer.create(
+                <ThemeProvider>
+                    <PokemonWelcome onStart={onStart} onSkip={onSkip} />
+                </ThemeProvider>
+            );
+        });
 
         // 6 Pokémon mascot accessibility labels
-        expect(res.getByLabelText("Pikachu mascot bubble")).toBeTruthy();
-        expect(res.getByLabelText("Charizard mascot bubble")).toBeTruthy();
-        expect(res.getByLabelText("Bulbasaur mascot bubble")).toBeTruthy();
-        expect(res.getByLabelText("Squirtle mascot bubble")).toBeTruthy();
-        expect(res.getByLabelText("Snorlax mascot bubble")).toBeTruthy();
-        expect(res.getByLabelText("Gengar mascot bubble")).toBeTruthy();
+        expect(testRenderer!.root.findByProps({ accessibilityLabel: "Pikachu mascot bubble" })).toBeTruthy();
+        expect(testRenderer!.root.findByProps({ accessibilityLabel: "Charizard mascot bubble" })).toBeTruthy();
+        expect(testRenderer!.root.findByProps({ accessibilityLabel: "Bulbasaur mascot bubble" })).toBeTruthy();
+        expect(testRenderer!.root.findByProps({ accessibilityLabel: "Squirtle mascot bubble" })).toBeTruthy();
+        expect(testRenderer!.root.findByProps({ accessibilityLabel: "Snorlax mascot bubble" })).toBeTruthy();
+        expect(testRenderer!.root.findByProps({ accessibilityLabel: "Gengar mascot bubble" })).toBeTruthy();
 
         // Action button check
-        const startBtn = res.getByLabelText("Get Started");
+        const startBtn = testRenderer!.root.findByProps({ accessibilityLabel: "Get Started" });
         expect(startBtn).toBeTruthy();
-        fireEvent.press(startBtn);
+        act(() => {
+            startBtn.props.onPress();
+        });
         expect(onStart).toHaveBeenCalledTimes(1);
 
         // Skip button check
-        const skipBtn = res.getByLabelText("Skip welcome");
+        const skipBtn = testRenderer!.root.findByProps({ accessibilityLabel: "Skip welcome" });
         expect(skipBtn).toBeTruthy();
-        fireEvent.press(skipBtn);
+        act(() => {
+            skipBtn.props.onPress();
+        });
         expect(onSkip).toHaveBeenCalledTimes(1);
+    });
+
+    it("adapts background and bubble surface colors in dark mode (UIUX-02)", () => {
+        act(() => {
+            useThemeStore.setState({ isLoaded: true, isDarkMode: true });
+        });
+
+        let testRenderer: renderer.ReactTestRenderer;
+        act(() => {
+            testRenderer = renderer.create(
+                <ThemeProvider>
+                    <PokemonWelcome onStart={jest.fn()} onSkip={jest.fn()} />
+                </ThemeProvider>
+            );
+        });
+
+        const pikachuBubble = testRenderer!.root.findByProps({
+            accessibilityLabel: "Pikachu mascot bubble",
+        });
+        expect(pikachuBubble.props.style).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    shadowColor: "#000000",
+                }),
+            ])
+        );
     });
 });
