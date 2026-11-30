@@ -6,7 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { ThemeProvider } from "../context/ThemeContext";
 
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AudioProvider } from "../context/AudioContext";
 import { AuthProvider, useAuth } from "../context/AuthContext";
@@ -142,13 +142,6 @@ function RootLayoutNav() {
   }, [isAppReady, segments, isSetupComplete, router, checkSetup]);
 
   if (!isAppReady) {
-    if (Platform.OS === "web") {
-      return (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#FF3B3B" style={styles.indicator} />
-        </View>
-      );
-    }
     return null;
   }
 
@@ -189,15 +182,5 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#ffffff",
-  },
-  indicator: {
-    width: 48,
-    height: 48,
   },
 });

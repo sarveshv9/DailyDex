@@ -9,16 +9,14 @@ export interface SetupPromptCardProps {
   onStartSetup: () => void;
   maxWidth: number;
   theme: Theme;
-  isDarkMode: boolean;
 }
 
 const SetupPromptCardComponent: React.FC<SetupPromptCardProps> = ({
   onStartSetup,
   maxWidth,
   theme,
-  isDarkMode,
 }) => {
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const styles = useMemo(() => getStyles(theme), [theme]);
 
   return (
     <View style={styles.container}>
@@ -70,7 +68,7 @@ const SetupPromptCardComponent: React.FC<SetupPromptCardProps> = ({
 
 export const SetupPromptCard = React.memo(SetupPromptCardComponent);
 
-const getStyles = (theme: Theme, isDarkMode: boolean) => {
+const getStyles = (theme: Theme) => {
   const shared = getSharedStyles(theme);
   return StyleSheet.create({
     container: {

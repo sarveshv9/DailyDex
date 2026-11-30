@@ -17,7 +17,6 @@ export interface AppSwitchProps {
     true: string;
   };
   thumbColor?: string;
-  ios_backgroundColor?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;

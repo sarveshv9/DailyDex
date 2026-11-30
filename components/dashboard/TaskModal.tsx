@@ -40,9 +40,7 @@ import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 interface TaskModalProps {
   visible: boolean;
   task: RoutineItem | null;
-  animatedStyle?: StyleProp<ViewStyle>;
   onClose: () => void;
-  onEdit?: () => void;
   onSaveTask?: (updatedTask: RoutineItem) => void;
   onDelete: () => void;
   onChainNextTask?: (endTime: string) => void;
@@ -788,18 +786,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.text,
       letterSpacing: -0.1,
     },
-    saveActionBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 7,
-      paddingHorizontal: 14,
-      borderRadius: 18,
-    },
-    saveActionText: {
-      color: theme.colors.onPrimary,
-      fontSize: 13,
-      fontFamily: theme.fonts.bold,
-    },
 
     /* ── Hero Row ── */
     heroRow: {
@@ -919,44 +905,6 @@ const getStyles = (theme: Theme) => {
       fontFamily: theme.fonts.bold,
       color: theme.colors.text,
     },
-    presetChipsRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 8,
-      justifyContent: "center",
-    },
-    durChip: {
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 14,
-      backgroundColor: theme.colors.surfaceMuted,
-      borderWidth: 1,
-      borderColor: "transparent",
-    },
-    durChipText: {
-      fontSize: 12,
-      fontFamily: theme.fonts.medium,
-      color: theme.colors.textSecondary,
-    },
-
-    /* Days of week row */
-    daysRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      paddingVertical: 4,
-    },
-    dayBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      borderWidth: 0,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    dayBtnText: {
-      fontSize: 13,
-      fontFamily: theme.fonts.bold,
-    },
     repeatPresetRow: {
       flexDirection: "row",
       gap: 8,
@@ -1017,41 +965,6 @@ const getStyles = (theme: Theme) => {
       ...shared.badgeText,
     },
 
-    /* Subtask Rows */
-    subtaskRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 8,
-    },
-    subtaskCheck: {
-      marginRight: 10,
-    },
-    subtaskInput: {
-      flex: 1,
-      fontSize: 15,
-      fontFamily: theme.fonts.medium,
-      padding: 0,
-      margin: 0,
-    },
-    subtaskDelete: {
-      padding: 4,
-    },
-    addSubtaskRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingTop: 10,
-      marginTop: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
-    },
-    subtaskAddBtn: {
-      width: 26,
-      height: 26,
-      borderRadius: 13,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-
     /* Notes Area */
     notesTextArea: {
       fontSize: 14,
@@ -1085,112 +998,6 @@ const getStyles = (theme: Theme) => {
     chainText: {
       fontSize: 14,
       fontFamily: theme.fonts.bold,
-    },
-    deletePillBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: 13,
-      paddingHorizontal: 16,
-      backgroundColor: theme.colors.dangerSoft,
-      borderRadius: 999,
-    },
-    deleteText: {
-      color: theme.colors.danger,
-      fontSize: 14,
-      fontFamily: theme.fonts.bold,
-    },
-
-    /* ── Icon Picker Modal Styles ── */
-    iconModalOverlay: {
-      flex: 1,
-      backgroundColor: theme.colors.scrim,
-      justifyContent: "center",
-      alignItems: "center",
-      padding: 20,
-    },
-    iconModalCard: {
-      width: "100%",
-      maxWidth: 360,
-      backgroundColor: theme.colors.surface,
-      borderRadius: 24,
-      padding: 18,
-      maxHeight: SCREEN_HEIGHT * 0.65,
-      borderWidth: 0,
-      ...Platform.select({
-        ios: {
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.15,
-          shadowRadius: 20,
-        },
-        android: { elevation: 0 },
-      }),
-    },
-    iconModalHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12,
-    },
-    iconModalTitle: {
-      fontSize: 17,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.text,
-    },
-    iconModalSub: {
-      fontSize: 12,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
-      marginTop: 2,
-    },
-    iconModalCloseBtn: {
-      padding: 4,
-    },
-    iconCatTabs: {
-      gap: 8,
-      paddingBottom: 12,
-    },
-    iconCatTab: {
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 16,
-      backgroundColor: theme.colors.surfaceMuted,
-    },
-    iconCatTabActive: {
-      backgroundColor: theme.colors.primary,
-    },
-    iconCatTabText: {
-      fontSize: 12,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.textSecondary,
-    },
-    iconGridScroll: {
-      maxHeight: 260,
-    },
-    iconGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 12,
-      paddingVertical: 6,
-    },
-    iconGridItem: {
-      width: "22%",
-      alignItems: "center",
-      gap: 6,
-    },
-    iconGridCircle: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    iconGridLabel: {
-      fontSize: 11,
-      fontFamily: theme.fonts.medium,
-      color: theme.colors.text,
-      textAlign: "center",
     },
   });
 };

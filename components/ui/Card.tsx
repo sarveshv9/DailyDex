@@ -100,10 +100,6 @@ const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => 
         padding: paddingValue,
         elevation: 0,
       },
-      pressed: {
-        opacity: 0.88,
-        transform: [{ scale: Platform.OS === "ios" ? 0.99 : 1 }],
-      },
     });
   }
 
@@ -133,10 +129,6 @@ const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => 
       borderRadius: theme.borderRadius.lg,
       padding: paddingValue,
       ...shadowStyle,
-    },
-    pressed: {
-      opacity: 0.88,
-      transform: [{ scale: Platform.OS === "ios" ? 0.99 : 1 }],
     },
   });
 };

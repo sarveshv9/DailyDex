@@ -28,10 +28,6 @@ import { MonthCalendarView } from './MonthCalendarView';
 /** Width reserved for the time-label column on the left and symmetric right margin */
 const TIME_AXIS_WIDTH = 26;
 
-/** Helper to compute column width dynamically based on screen width with symmetric margins */
-const getColWidth = (screenWidth: number) =>
-    (screenWidth - 2 * TIME_AXIS_WIDTH) / 7;
-
 /** Circle sizes — well-proportioned for 7-day week timeline */
 const CIRCLE_SEL = 28;
 const CIRCLE_OTHER = 22;
@@ -81,8 +77,6 @@ interface DayTimelineViewProps {
     selectedDate: Date | null;
     onSelectDate: (date: Date | null) => void;
     routineItems: RoutineItem[];
-    onPressPeek?: () => void;
-    scrollY?: Animated.Value;
     listAnim?: Animated.Value;
     isTaskModalOpen?: boolean;
     onPressTask?: (item: RoutineItem) => void;
@@ -94,7 +88,6 @@ const TimeAxisItem = memo<{
     num: string;
     ampm: string;
     topY: number;
-    circleHalf: number;
     theme: Theme;
 }>(({ num, ampm, topY, theme }) => (
     <View
@@ -502,7 +495,6 @@ const TimelinePage = memo<{
     todayKey: string;
     circleSel: number;
     circleOther: number;
-    COL_WIDTH: number;
     screenWidth: number;
     theme: Theme;
     isDarkMode: boolean;
@@ -515,7 +507,7 @@ const TimelinePage = memo<{
     listAnim?: Animated.Value;
 }>(({
     pageDates, allRoutines, selectedKey, todayKey,
-    circleSel, circleOther, COL_WIDTH, screenWidth, theme, isDarkMode, styles, handleSelectDate,
+    circleSel, circleOther, screenWidth, theme, isDarkMode, styles, handleSelectDate,
     startHour, totalMinutes, timeLabels, onPressTask, listAnim
 }) => {
     const badgesOpacity = useMemo(() => {
@@ -820,7 +812,6 @@ const TimelinePage = memo<{
                                     num={tl.num}
                                     ampm={tl.ampm}
                                     topY={tl.topY}
-                                    circleHalf={circleSel / 2}
                                     theme={theme}
                                 />
                             ))}
@@ -881,8 +872,7 @@ const TimelinePage = memo<{
         prev.startHour !== next.startHour ||
         prev.totalMinutes !== next.totalMinutes ||
         prev.circleSel !== next.circleSel ||
-        prev.circleOther !== next.circleOther ||
-        prev.COL_WIDTH !== next.COL_WIDTH) {
+        prev.circleOther !== next.circleOther) {
         return false;
     }
     const prevKeyInPage = prev.pageDates.some(d => formatDateKey(d) === prev.selectedKey);
@@ -903,8 +893,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
     selectedDate,
     onSelectDate,
     routineItems,
-    onPressPeek,
-    scrollY,
     listAnim,
     isTaskModalOpen = false,
     onPressTask,
@@ -923,7 +911,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
     }
 
     const [todayTrigger, setTodayTrigger] = React.useState(0);
-    const COL_WIDTH = getColWidth(SCREEN_WIDTH);
 
     const circleSel = CIRCLE_SEL;
     const circleOther = CIRCLE_OTHER;
@@ -1092,7 +1079,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             todayKey={todayKey}
             circleSel={circleSel}
             circleOther={circleOther}
-            COL_WIDTH={COL_WIDTH}
             screenWidth={SCREEN_WIDTH}
             theme={theme}
             isDarkMode={isDarkMode}
@@ -1104,7 +1090,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             onPressTask={onPressTask}
             listAnim={listAnim}
         />
-    ), [routineItems, selectedKey, todayKey, circleSel, circleOther, COL_WIDTH, SCREEN_WIDTH, theme, isDarkMode, styles, handleSelectDate, startHour, totalMinutes, timeLabels, onPressTask, listAnim]);
+    ), [routineItems, selectedKey, todayKey, circleSel, circleOther, SCREEN_WIDTH, theme, isDarkMode, styles, handleSelectDate, startHour, totalMinutes, timeLabels, onPressTask, listAnim]);
 
     const router = useRouter();
 
@@ -1350,31 +1336,6 @@ const getStyles = (theme: Theme) =>
             color: theme.colors.primary,
             letterSpacing: -0.4,
         },
-        headerDateInner: {
-            alignItems: 'flex-start',
-            gap: 1,
-        },
-        headerWeekday: {
-            fontFamily: theme.fonts.bold,
-            color: theme.colors.text,
-            lineHeight: 34,
-            letterSpacing: -0.4,
-        },
-        headerRest: {
-            fontFamily: theme.fonts.medium,
-            color: theme.colors.textSecondary,
-            letterSpacing: 0.1,
-            marginTop: 1,
-        },
-        headerArrowContainer: {
-            width: 22,
-            height: 22,
-            borderRadius: 11,
-            backgroundColor: theme.colors.primarySoft,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginRight: 10,
-        },
         viewToggleBtn: {
             width: 40,
             height: 40,
@@ -1487,13 +1448,6 @@ const getStyles = (theme: Theme) =>
             borderWidth: 1,
             borderColor: theme.colors.background,
         },
-        todayIndicatorDot: {
-            width: 4,
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: theme.colors.primary,
-            marginTop: 2,
-        },
 
         /* Body row = time axis + columns */
         bodyRow: {
@@ -1511,95 +1465,5 @@ const getStyles = (theme: Theme) =>
         /* Day column */
         column: {
             position: 'relative',
-        },
-
-        /* ── Peek card ── */
-        peekWrapper: {
-            paddingBottom: 20,
-            paddingHorizontal: 16,
-        },
-        peekDivider: {
-            height: StyleSheet.hairlineWidth,
-            backgroundColor: theme.colors.divider,
-            marginBottom: 12,
-            marginHorizontal: 4,
-        },
-        peekCard: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            backgroundColor: theme.colors.surface,
-            borderRadius: 20,
-            borderWidth: 0,
-            overflow: 'hidden',
-            ...Platform.select({
-                ios: {
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.08,
-                    shadowRadius: 6,
-                },
-                android: { elevation: 0 },
-            }),
-        },
-        peekAccentBar: {
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3.5,
-            borderTopLeftRadius: 20,
-            borderBottomLeftRadius: 20,
-        },
-        peekCircle: {
-            width: 42,
-            height: 42,
-            borderRadius: 21,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 0,
-            marginRight: 13,
-        },
-        peekText: { flex: 1 },
-        peekTimeRow: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: 3,
-            gap: 4,
-        },
-        peekTime: {
-            fontSize: 11.5,
-            fontFamily: theme.fonts.medium,
-            color: theme.colors.textSecondary,
-            letterSpacing: 0.2,
-        },
-        peekBadge: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 6,
-            paddingVertical: 1.5,
-            borderRadius: 6,
-            marginLeft: 4,
-        },
-        peekBadgeText: {
-            fontSize: 10,
-            fontFamily: theme.fonts.bold,
-            letterSpacing: 0.2,
-        },
-        peekTitle: {
-            fontSize: 16,
-            fontFamily: theme.fonts.bold,
-            color: theme.colors.text,
-            letterSpacing: -0.2,
-        },
-        peekChevronCircle: {
-            width: 28,
-            height: 28,
-            borderRadius: 14,
-            backgroundColor: `${theme.colors.text}08`,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginLeft: 8,
         },
     });

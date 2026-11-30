@@ -688,7 +688,6 @@ function HomeScreen() {
           onStartSetup={handleStartSetup}
           maxWidth={CARD_MAX_WIDTH}
           theme={theme}
-          isDarkMode={isDarkMode}
         />
       </SafeAreaView>
     );
@@ -762,7 +761,6 @@ function HomeScreen() {
         visible={modalVisible}
         task={selectedTask}
         onClose={handleCloseModal}
-        onEdit={() => {}}
         onSaveTask={handleSaveTask}
         onDelete={handleDeleteTask}
       />

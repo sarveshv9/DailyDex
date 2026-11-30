@@ -39,8 +39,8 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
   handleSaveProfile,
   onOpenEditModal,
 }: ProfileCardProps<T>) {
-  const { theme, isDarkMode } = useTheme();
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const { theme } = useTheme();
+  const styles = useMemo(() => getStyles(theme), [theme]);
 
   const avatarInitial = userProfile.name?.trim()
     ? userProfile.name.trim().charAt(0).toUpperCase()
@@ -213,7 +213,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
     );
 };
 
-const getStyles = (theme: Theme, isDark: boolean) => {
+const getStyles = (theme: Theme) => {
   const shared = getSharedStyles(theme);
   return StyleSheet.create({
     cardContainer: {

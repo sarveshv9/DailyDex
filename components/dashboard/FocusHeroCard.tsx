@@ -211,11 +211,9 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
           >
             <Animated.View style={[styles.primaryButton, ctaAnimatedStyle]}>
               <Text style={styles.primaryButtonText}>
-                {hasActiveTask
+                {hasActiveTask || hasNextTask
                   ? "View Daily Flow"
-                  : hasNextTask
-                    ? "View Daily Flow"
-                    : "View Routine Timeline"}
+                  : "View Routine Timeline"}
               </Text>
               <Ionicons
                 name="arrow-forward"

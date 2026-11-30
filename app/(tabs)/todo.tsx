@@ -51,7 +51,7 @@ export interface Task {
 }
 
 export type TaskCategory = Task["category"];
-export type FilterTab = "all" | "today" | "later";
+type FilterTab = "all" | "today" | "later";
 
 const STORAGE_KEY = TASKS_STORAGE_KEY;
 
@@ -1279,9 +1279,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: 48,
       height: 48,
     },
-    mainScrollView: {
-      flex: 1,
-    },
     scrollContent: {
       paddingBottom: 110,
     },
@@ -1334,48 +1331,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 8,
       marginBottom: 16,
     },
-    filterTabButton: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      borderRadius: 16,
-      backgroundColor: theme.colors.surfaceMuted,
-      borderWidth: 0,
-    },
-    filterTabButtonActive: {
-      backgroundColor: activeTint,
-    },
-    filterTabLabel: {
-      fontFamily: theme.fonts.medium,
-      fontSize: themeTokens.fonts.size.xs,
-      color: theme.colors.textSecondary,
-    },
-    filterTabLabelActive: {
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
-    },
-    filterTabBadge: {
-      paddingHorizontal: 6,
-      paddingVertical: 1,
-      borderRadius: 10,
-      backgroundColor: theme.colors.surfaceMuted,
-      borderWidth: 0,
-    },
-    filterTabBadgeActive: {
-      backgroundColor: theme.colors.primary,
-    },
-    filterTabBadgeText: {
-      fontFamily: theme.fonts.bold,
-      fontSize: themeTokens.fonts.size.xs,
-      color: theme.colors.textSecondary,
-    },
-    filterTabBadgeTextActive: {
-      color: theme.colors.onPrimary,
-    },
 
     /* Quick-Add Bar */
     quickAddBar: {
@@ -1410,10 +1365,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
 
     /* Task List Section & FlashList wrappers */
-    tasksListSection: {
-      paddingHorizontal: 20,
-      gap: 10,
-    },
     taskCardWrapper: {
       paddingHorizontal: 20,
     },
@@ -1564,54 +1515,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       justifyContent: "center",
       paddingVertical: 48,
       paddingHorizontal: 24,
-    },
-    emptyIconCircle: {
-      width: 76,
-      height: 76,
-      borderRadius: 38,
-      backgroundColor: activeTint,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 16,
-    },
-    emptyTitle: {
-      fontFamily: theme.fonts.bold,
-      fontSize: themeTokens.fonts.size.xl,
-      color: theme.colors.text,
-      marginBottom: 6,
-    },
-    emptySubtitle: {
-      fontFamily: theme.fonts.regular,
-      fontSize: themeTokens.fonts.size.sm,
-      color: theme.colors.textSecondary,
-      textAlign: "center",
-      lineHeight: 20,
-      marginBottom: 24,
-      maxWidth: 280,
-    },
-    emptyCtaButton: {
-      height: 56,
-      paddingHorizontal: 28,
-      borderRadius: 22,
-      backgroundColor: theme.colors.primary,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      ...Platform.select({
-        ios: {
-          shadowColor: theme.colors.primary,
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: isDarkMode ? 0.45 : 0.3,
-          shadowRadius: 12,
-        },
-        android: { elevation: 0 },
-      }),
-    },
-    emptyCtaButtonText: {
-      fontFamily: theme.fonts.bold,
-      fontSize: themeTokens.fonts.size.md,
-      color: theme.colors.onPrimary,
     },
 
     /* Modal Styling */

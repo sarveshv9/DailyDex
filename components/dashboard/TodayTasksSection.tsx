@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState, useCallback, useRef } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import {
   Keyboard,
   Platform,
@@ -350,11 +350,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     emptyTitle: {
       fontSize: 13,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
-    },
-    emptySubtitle: {
-      fontSize: themeTokens.fonts.size.xs,
       fontFamily: theme.fonts.regular,
       color: theme.colors.textSecondary,
     },

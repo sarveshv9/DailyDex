@@ -20,7 +20,6 @@ export interface FocusSetupControlsProps {
   durationOptions: DurationOption[];
   onStartFreeTimer: () => void;
   onStartPomodoro: () => void;
-  onStartDebugTimer?: () => void;
   theme: Theme;
   isDarkMode: boolean;
 }
@@ -33,7 +32,6 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
   durationOptions,
   onStartFreeTimer,
   onStartPomodoro,
-  onStartDebugTimer,
   theme,
   isDarkMode,
 }) => {
@@ -128,19 +126,6 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
               Begin Focus Session ({Math.round(selectedDuration / 60)}m)
             </Text>
           </Pressable>
-
-          {(process.env.EXPO_PUBLIC_E2E === "1" ||
-            process.env.EXPO_PUBLIC_E2E === "true") && onStartDebugTimer ? (
-            <Pressable
-              testID="focus-start-debug-20s-btn"
-              onPress={onStartDebugTimer}
-              style={{ marginTop: 8, padding: 8, alignItems: "center" }}
-            >
-              <Text style={{ fontSize: themeTokens.fonts.size.xs, color: theme.colors.textSecondary }}>
-                [E2E] Start 20s Test Timer
-              </Text>
-            </Pressable>
-          ) : null}
         </>
       ) : (
         <>

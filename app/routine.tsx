@@ -186,12 +186,6 @@ export default function RoutineScreen() {
     }).start(() => setListOpen(false));
   }, [listAnim]);
 
-  const toggleList = useCallback(() => {
-    if (listOpen) closeList();
-    else openList();
-  }, [listOpen, openList, closeList]);
-
-  const [scrollY] = useState(() => new Animated.Value(0));
   // Horizontal pager offset — starts at 0 (center panel)
   const [pagerX] = useState(() => new Animated.Value(0));
   const pagerTranslateX = useMemo(
@@ -362,13 +356,12 @@ export default function RoutineScreen() {
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
-      scrollY.setValue(y);
       if (y < -60 && listOpen) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         closeList();
       }
     },
-    [scrollY, listOpen, closeList]
+    [listOpen, closeList]
   );
 
   /* -------------------- Data Fetching -------------------- */
@@ -489,45 +482,6 @@ export default function RoutineScreen() {
     setEditingId(null);
     setFormData({ time: "", task: "", description: "", daysOfWeek: [], date: "", subtasks: [] });
   }, []);
-
-  const handleSaveAndAddAnother = useCallback(() => {
-    const { time, task, description, daysOfWeek, duration, date, subtasks, imageKey } = formData;
-    if (!time.trim() || !task.trim()) {
-      Alert.alert("Missing Information", "Please enter a task name and time.");
-      return;
-    }
-
-    const finalDays = (daysOfWeek || []).sort();
-    const finalDate = (finalDays.length > 0) ? undefined : date;
-
-    const newItem: RoutineItem = {
-      id: Date.now().toString(),
-      time: time.trim(),
-      task: task.trim(),
-      description: description.trim(),
-      imageKey: (imageKey && imageKey !== "breathe") ? imageKey : guessRoutineIconKey(task.trim()),
-      insertionOrder: nextInsertionOrder,
-      daysOfWeek: finalDays,
-      date: finalDate,
-      duration: duration || 30,
-      subtasks: subtasks || [],
-    };
-
-    saveRoutines([...allRoutines, newItem]);
-    setNextInsertionOrder(prev => prev + 1);
-
-    const nextTime = addMinutesToTime(time.trim(), duration || 30);
-    setFormData({
-      time: nextTime,
-      task: "",
-      description: "",
-      daysOfWeek: finalDays,
-      date: finalDate,
-      duration: duration || 30,
-      subtasks: [],
-      imageKey: "breathe",
-    });
-  }, [formData, nextInsertionOrder, allRoutines, saveRoutines]);
 
   const handleBatchSave = useCallback((newItems: RoutineItem[]) => {
     if (!newItems || newItems.length === 0) return;
@@ -705,13 +659,6 @@ export default function RoutineScreen() {
     });
   }, [selectedTask, closeModal, allRoutines, saveRoutines, requestConfirm, selectedDate]);
 
-  const handleEditFromModal = useCallback(() => {
-    if (selectedTask) {
-      closeModal();
-      setTimeout(() => openForm(selectedTask), 300);
-    }
-  }, [selectedTask, closeModal, openForm]);
-
   const handleSaveFromModal = useCallback((updatedTask: RoutineItem) => {
     const originalTask = allRoutines.find(i => i.id === updatedTask.id);
     if (!originalTask) return;
@@ -836,8 +783,6 @@ export default function RoutineScreen() {
           selectedDate={selectedDate}
           onSelectDate={handleDateSelect}
           routineItems={allRoutines}
-          onPressPeek={toggleList}
-          scrollY={scrollY}
           listAnim={listAnim}
           isTaskModalOpen={listOpen || modalVisible || formVisible}
           onPressTask={handleTimelineTaskPress}
@@ -947,7 +892,6 @@ export default function RoutineScreen() {
         visible={modalVisible}
         task={selectedTask}
         onClose={closeModal}
-        onEdit={handleEditFromModal}
         onSaveTask={handleSaveFromModal}
         onDelete={handleDelete}
         onChainNextTask={(endTime) => openForm(undefined, endTime)}
@@ -959,11 +903,9 @@ export default function RoutineScreen() {
         formData={formData}
         onUpdateField={updateFormField}
         onSave={handleSave}
-        onSaveAndAddAnother={handleSaveAndAddAnother}
         onBatchSave={handleBatchSave}
         onSaveInstance={handleSaveInstance}
         onClose={closeForm}
-        existingRoutines={allRoutines}
         selectedDate={selectedDate || undefined}
       />
 

@@ -22,8 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import * as Haptics from '../../utils/haptics';
 
-export { MaterialTopTabs };
-
 function CustomTabBar({
   state,
   descriptors,
@@ -64,9 +62,6 @@ function CustomTabBar({
     inputRange: state.routes.map((_: TabRoute, i: number) => i),
     outputRange: state.routes.map((_: TabRoute, i: number) => i * tabWidth),
   });
-
-  // Reference to track gesture translation
-  const [gestureTranslationX] = React.useState(() => new Animated.Value(0));
 
   // Scale animation for each tab for tactile touch and focus micro-bounce
   const [tabScales] = React.useState(() =>
@@ -121,11 +116,6 @@ function CustomTabBar({
     }
   };
 
-  const onGestureEvent = Animated.event(
-    [{ nativeEvent: { translationX: gestureTranslationX } }],
-    { useNativeDriver: false }
-  );
-
   const onHandlerStateChange = (event: PanGestureHandlerStateChangeEvent) => {
     if (event.nativeEvent.state === GestureState.END) {
       const { translationX, velocityX } = event.nativeEvent;
@@ -155,7 +145,6 @@ function CustomTabBar({
   return (
     <View style={[styles.tabBarContainer, { bottom: bottomOffset }]}>
       <PanGestureHandler
-        onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
         activeOffsetX={[-15, 15]}
         failOffsetY={[-25, 25]}

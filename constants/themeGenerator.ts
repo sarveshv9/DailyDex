@@ -244,9 +244,3 @@ export function createTheme(
   themeCache.set(cacheKey, theme);
   return theme;
 }
-
-/** Clear generator cache (e.g. for testing) */
-export function _clearThemeCache(): void {
-  themeCache.clear();
-  warnedAccents.clear();
-}

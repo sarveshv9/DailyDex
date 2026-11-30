@@ -231,10 +231,6 @@ const getStyles = (theme: Theme, variant: ButtonVariant, size: ButtonSize) => {
     rightIcon: {
       marginLeft: theme.spacing.xs,
     },
-    pressed: {
-      opacity: 0.82,
-      transform: [{ scale: Platform.OS === "ios" ? 0.98 : 1 }],
-    },
     disabled: {
       opacity: 0.45,
       ...Platform.select({

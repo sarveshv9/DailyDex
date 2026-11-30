@@ -18,7 +18,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isPlaying, setIsPlaying] = useState(false);
 
   const soundRef = useRef<AudioPlayer | null>(null);
-  const selectedSongRef = useRef(selectedSong);
 
   // Set audio mode on mount
   useEffect(() => {
@@ -80,7 +79,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setSelectedSong = useCallback((id: number) => {
     _setSelectedSong(id);
-    selectedSongRef.current = id;
 
     if (id === 0) {
       stopSound();

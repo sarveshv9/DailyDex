@@ -147,7 +147,6 @@ const DayDetail = React.memo(DayDetailComponent);
 
 interface CalendarCellProps {
     date: Date | null;
-    cellIdx: number;
     isToday: boolean;
     isSelected: boolean;
     isWeekend: boolean;
@@ -414,7 +413,6 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
                                 <CalendarCell
                                     key={dateStr}
                                     date={date}
-                                    cellIdx={cellIdx}
                                     isToday={dateStr === todayStr}
                                     isSelected={dateStr === selectedStr}
                                     isWeekend={cellIdx === 0 || cellIdx === 6}

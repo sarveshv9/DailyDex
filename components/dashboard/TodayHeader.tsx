@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
 import { ProgressRing } from "./ProgressRing";
 
@@ -59,7 +58,7 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
   const formattedDate = useMemo(() => formatDate(currentTime), [currentTime]);
   const formattedTime = useMemo(() => formatTime(currentTime), [currentTime]);
 
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const styles = useMemo(() => getStyles(theme), [theme]);
 
   return (
     <Animated.View entering={FadeIn.duration(500)} style={styles.heroBanner}>
@@ -111,7 +110,7 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
 
 export const TodayHeader = React.memo(TodayHeaderComponent);
 
-const getStyles = (theme: Theme, isDarkMode: boolean) =>
+const getStyles = (theme: Theme) =>
   StyleSheet.create({
     heroBanner: {
       paddingHorizontal: 20,

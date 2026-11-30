@@ -39,8 +39,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
       (pomodoroPhase === "work" && pomodoroSession > 1))
   );
 
-  const isRestPhase = pomodoroPhase === "shortBreak" || pomodoroPhase === "longBreak";
-
   // Dynamic content based on session type
   let iconName: keyof typeof Ionicons.glyphMap = "checkmark-circle";
   let title = "Session Accomplished";

@@ -23,9 +23,7 @@ import * as Haptics from '../../utils/haptics';
 import { RoutineItem, ICON_MAP, formatDuration, isWakeupOrSleep } from '../../utils/utils';
 import { themeTokens } from '../../constants/themeTokens';
 
-import { CATEGORY_COLORS, getCategoryColor, getSoftTint } from '../../constants/categoryColors';
-
-export const TASK_COLORS: Record<string, string> = CATEGORY_COLORS;
+import { getCategoryColor, getSoftTint } from '../../constants/categoryColors';
 
 export interface TimelineEventCardProps {
   item: RoutineItem;
@@ -50,7 +48,7 @@ const getCachedStyles = (theme: Theme, isDarkMode: boolean) => {
   const key = `${isDarkMode ? 'dark' : 'light'}-${theme.colors.primary}-${theme.colors.background}`;
   let styles = stylesCache.get(key);
   if (!styles) {
-    styles = getStyles(theme, isDarkMode);
+    styles = getStyles(theme);
     stylesCache.set(key, styles);
   }
   return styles;
@@ -291,7 +289,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 export const TimelineEventCard = React.memo(TimelineEventCardComponent);
 
 /* ---------- Styles ---------- */
-const getStyles = (theme: Theme, isDarkMode: boolean) => {
+const getStyles = (theme: Theme) => {
   return StyleSheet.create({
     container: {
       width: '100%',
@@ -458,7 +456,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
 
 const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?: boolean }> = ({ isFirst, isLast }) => {
   const { theme, isDarkMode } = useTheme();
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const styles = useMemo(() => getStyles(theme), [theme]);
 
   const [pulseAnim] = useState(() => new Animated.Value(0.35));
 

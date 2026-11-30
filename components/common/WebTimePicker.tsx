@@ -6,7 +6,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { ChevronDown, ChevronUp, Clock, Plus, Minus } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Clock } from "lucide-react-native";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { useTheme } from "../../context/ThemeContext";
 import * as Haptics from "../../utils/haptics";
@@ -225,157 +225,6 @@ export const WebTimePicker: React.FC<WebTimePickerProps> = ({
   );
 };
 
-/* ------------------------------------------------------------------ */
-/*  WEB DURATION PICKER                                               */
-/* ------------------------------------------------------------------ */
-
-interface WebDurationPickerProps {
-  value: number; // minutes
-  onChange: (minutes: number) => void;
-}
-
-const DURATION_PRESETS = [
-  { label: "15m", value: 15 },
-  { label: "25m", value: 25 },
-  { label: "30m", value: 30 },
-  { label: "45m", value: 45 },
-  { label: "1h", value: 60 },
-  { label: "1.5h", value: 90 },
-  { label: "2h", value: 120 },
-];
-
-export const WebDurationPicker: React.FC<WebDurationPickerProps> = ({
-  value,
-  onChange,
-}) => {
-  const { theme } = useTheme();
-  const styles = useMemo(() => getStyles(theme), [theme]);
-
-  const hours = Math.floor(Math.max(0, value) / 60);
-  const mins = Math.max(0, value) % 60;
-
-  const updateHours = (delta: number) => {
-    Haptics.selectionAsync();
-    const newH = Math.max(0, Math.min(23, hours + delta));
-    onChange(newH * 60 + mins);
-  };
-
-  const updateMinutes = (delta: number) => {
-    Haptics.selectionAsync();
-    let newM = mins + delta;
-    let newH = hours;
-    if (newM >= 60) {
-      newM = 0;
-      newH = Math.min(23, newH + 1);
-    } else if (newM < 0) {
-      if (newH > 0) {
-        newM = 55;
-        newH = newH - 1;
-      } else {
-        newM = 0;
-      }
-    }
-    onChange(newH * 60 + newM);
-  };
-
-  const formattedSummary = useMemo(() => {
-    if (hours > 0 && mins > 0) return `${hours} hr ${mins} min`;
-    if (hours > 0) return `${hours} hr${hours > 1 ? "s" : ""}`;
-    return `${mins} min${mins !== 1 ? "s" : ""}`;
-  }, [hours, mins]);
-
-  return (
-    <View style={styles.container}>
-      {/* Duration Stepper Card */}
-      <View style={styles.clockCard}>
-        {/* Hours Control */}
-        <View style={styles.digitGroup}>
-          <Pressable
-            onPress={() => updateHours(1)}
-            style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperPressed]}
-          >
-            <Plus size={16} color={theme.colors.textSecondary} strokeWidth={2.5} />
-          </Pressable>
-          <View style={styles.digitTile}>
-            <Text style={styles.digitText}>{hours}</Text>
-            <Text style={styles.subUnit}>HR</Text>
-          </View>
-          <Pressable
-            onPress={() => updateHours(-1)}
-            style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperPressed]}
-          >
-            <Minus size={16} color={theme.colors.textSecondary} strokeWidth={2.5} />
-          </Pressable>
-        </View>
-
-        <View style={styles.colonContainer}>
-          <Text style={[styles.colonText, { color: theme.colors.primary }]}>:</Text>
-        </View>
-
-        {/* Minutes Control */}
-        <View style={styles.digitGroup}>
-          <Pressable
-            onPress={() => updateMinutes(5)}
-            style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperPressed]}
-          >
-            <Plus size={16} color={theme.colors.textSecondary} strokeWidth={2.5} />
-          </Pressable>
-          <View style={styles.digitTile}>
-            <Text style={styles.digitText}>{String(mins).padStart(2, "0")}</Text>
-            <Text style={styles.subUnit}>MIN</Text>
-          </View>
-          <Pressable
-            onPress={() => updateMinutes(-5)}
-            style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperPressed]}
-          >
-            <Minus size={16} color={theme.colors.textSecondary} strokeWidth={2.5} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Summary Badge */}
-      <View style={[styles.summaryBadge, { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.border }]}>
-        <Clock size={12} color={theme.colors.primaryText} strokeWidth={2} />
-        <Text style={[styles.summaryText, { color: theme.colors.primaryText }]}>
-          Total: {formattedSummary}
-        </Text>
-      </View>
-
-      {/* Quick Presets */}
-      <View style={styles.presetWrap}>
-        {DURATION_PRESETS.map((p) => {
-          const isSelected = value === p.value;
-          return (
-            <Pressable
-              key={p.value}
-              onPress={() => {
-                Haptics.selectionAsync();
-                onChange(p.value);
-              }}
-              style={[
-                styles.presetChip,
-                isSelected && [
-                  styles.presetChipActive,
-                  { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
-                ],
-              ]}
-            >
-              <Text
-                style={[
-                  styles.presetChipText,
-                  isSelected && styles.presetChipTextActive,
-                ]}
-              >
-                {p.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-};
-
 const getStyles = (theme: Theme) => {
   const shared = getSharedStyles(theme);
   return StyleSheet.create({
@@ -433,13 +282,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.text,
       letterSpacing: 1,
       textAlign: "center",
-    },
-    subUnit: {
-      fontSize: 9,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.textSecondary,
-      letterSpacing: 0.5,
-      marginTop: -2,
     },
     colonContainer: {
       paddingBottom: 2,
@@ -511,57 +353,5 @@ const getStyles = (theme: Theme) => {
       ...shared.chipText,
       color: theme.colors.text,
     },
-    summaryBadge: {
-      ...shared.badge,
-      gap: 6,
-      paddingHorizontal: 12,
-      paddingVertical: 5,
-      borderRadius: 999,
-      borderWidth: 1,
-      marginTop: 10,
-    },
-    summaryText: {
-      ...shared.badgeText,
-      fontSize: 12,
-    },
-    presetWrap: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "center",
-      gap: 6,
-      marginTop: 10,
-    },
-    presetChip: {
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: theme.borderRadius.sm,
-      backgroundColor: theme.colors.surfaceMuted,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-    },
-    presetChipActive: {
-      ...Platform.select({
-        ios: {
-          shadowColor: "#000000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.15,
-          shadowRadius: 4,
-        },
-        web: {
-          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
-        },
-      }),
-    },
-    presetChipText: {
-      fontSize: 12,
-      fontFamily: theme.fonts.medium,
-      color: theme.colors.textSecondary,
-    },
-    presetChipTextActive: {
-      color: theme.colors.onPrimary,
-      fontFamily: theme.fonts.bold,
-    },
   });
 };
-
-export default WebTimePicker;

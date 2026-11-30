@@ -26,13 +26,11 @@ const RADIUS = (DIAL_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export interface CircularTimerDialProps {
-  isCurrentTimer: boolean;
   selectedDuration: number;
   selectedMode: "Free" | "Pomodoro";
 }
 
 export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
-  isCurrentTimer,
   selectedDuration,
   selectedMode,
 }) => {

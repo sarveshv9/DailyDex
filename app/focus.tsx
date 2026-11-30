@@ -28,7 +28,7 @@ import * as Haptics from "../utils/haptics";
 
 export default function FocusScreen() {
   const { theme, isDarkMode } = useTheme();
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const styles = useMemo(() => getStyles(theme), [theme]);
   const router = useRouter();
   const params = useLocalSearchParams();
 
@@ -237,7 +237,6 @@ export default function FocusScreen() {
 
         {/* Luminous Circular Timer Dial (Leaf component - ticks at 1Hz without re-rendering FocusScreen) */}
         <CircularTimerDial
-          isCurrentTimer={isCurrentTimer}
           selectedDuration={selectedDuration}
           selectedMode={selectedMode}
         />
@@ -262,7 +261,6 @@ export default function FocusScreen() {
             durationOptions={durationOptions}
             onStartFreeTimer={startNewTimer}
             onStartPomodoro={startNewPomodoro}
-            onStartDebugTimer={() => startTimer(paramTaskId, paramTaskName, 20)}
             theme={theme}
             isDarkMode={isDarkMode}
           />
@@ -319,7 +317,7 @@ export default function FocusScreen() {
   );
 }
 
-const getStyles = (theme: Theme, isDarkMode: boolean) =>
+const getStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       flex: 1,

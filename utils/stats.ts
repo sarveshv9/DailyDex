@@ -3,9 +3,7 @@ import { STATS_STORAGE_KEY } from "../constants/storageKeys";
 import { getDateString } from "./utils";
 
 import type { DailyStats, UserStats } from "../types/stats";
-
-export { STATS_STORAGE_KEY };
-export type { DailyStats, UserStats };
+export type { UserStats };
 
 const DEFAULT_STATS: UserStats = {
     totalFocusMinutes: 0,
@@ -22,72 +20,6 @@ const getYesterdayString = () => {
     const d = new Date();
     d.setDate(d.getDate() - 1);
     return getDateString(d);
-};
-
-export const getWeeklyData = (stats: UserStats) => {
-    const data = [];
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dateStr = getDateString(d);
-        const dayOfWeek = d.toLocaleDateString('en-US', { weekday: 'short' });
-
-        const dayStats = stats.history[dateStr] || { tasks: 0, focusMinutes: 0 };
-        data.push({
-            dateStr,
-            dayOfWeek,
-            tasks: dayStats.tasks,
-            focusMinutes: dayStats.focusMinutes,
-        });
-    }
-    return data;
-};
-
-export const getMonthlyData = (stats: UserStats) => {
-    const data = [];
-    for (let i = 29; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dateStr = getDateString(d);
-        const dayOfWeek = d.getDate().toString();
-
-        const dayStats = stats.history[dateStr] || { tasks: 0, focusMinutes: 0 };
-        data.push({
-            dateStr,
-            dayOfWeek,
-            tasks: dayStats.tasks,
-            focusMinutes: dayStats.focusMinutes,
-        });
-    }
-    return data;
-};
-
-export const getYearlyData = (stats: UserStats) => {
-    const data = [];
-    const now = new Date();
-    for (let i = 11; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const monthLabel = d.toLocaleDateString('en-US', { month: 'short' });
-        
-        let tasks = 0;
-        let focusMinutes = 0;
-        
-        Object.keys(stats.history).forEach(dateStr => {
-            if (dateStr.startsWith(monthKey)) {
-                tasks += stats.history[dateStr].tasks;
-                focusMinutes += stats.history[dateStr].focusMinutes;
-            }
-        });
-        
-        data.push({
-            dateStr: monthKey,
-            dayOfWeek: monthLabel,
-            tasks,
-            focusMinutes,
-        });
-    }
-    return data;
 };
 
 export const loadStats = async (): Promise<UserStats> => {

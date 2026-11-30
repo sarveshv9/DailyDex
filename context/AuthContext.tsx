@@ -8,7 +8,6 @@ export type { UserProfile };
 
 type AuthContextType = {
   user: UserProfile | null;
-  session: any | null;
   initialized: boolean;
   signOut: () => Promise<void>;
   updateUser: (profile: Partial<UserProfile>) => Promise<void>;
@@ -16,7 +15,6 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
-  session: null,
   initialized: true,
   signOut: async () => {},
   updateUser: async () => {},
@@ -67,7 +65,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const value = {
     user,
-    session: user ? { user } : null,
     initialized,
     signOut,
     updateUser,

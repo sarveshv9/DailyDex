@@ -854,16 +854,6 @@ const styles = StyleSheet.create({
         marginBottom: 8,
         minHeight: 32,
     },
-    backLink: {
-        flexDirection: "row",
-        alignItems: "center",
-        minHeight: 44,
-        paddingRight: 10,
-    },
-    backLinkText: {
-        fontSize: 14,
-        marginLeft: 2,
-    },
     stepEyebrow: {
         fontSize: 12,
         letterSpacing: 1.2,

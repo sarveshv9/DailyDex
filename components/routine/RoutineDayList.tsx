@@ -29,8 +29,6 @@ export interface RoutineDayListProps {
   pageItems: RoutineTimelineEntry[];
   isLoading: boolean;
   isCenterPage: boolean;
-  refreshing?: boolean;
-  onRefresh?: () => void;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onPullDownToClose?: () => void;
   onPressTask?: (item: RoutineItem) => void;
@@ -44,8 +42,6 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
   pageItems,
   isLoading,
   isCenterPage,
-  refreshing = false,
-  onRefresh,
   onScroll,
   onPullDownToClose,
   onPressTask,

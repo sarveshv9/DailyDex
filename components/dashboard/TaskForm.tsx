@@ -43,11 +43,9 @@ export interface TaskFormProps {
   initialItem?: RoutineItem;
   onUpdateField: (field: keyof FormData, value: FormData[keyof FormData]) => void;
   onSave: () => void;
-  onSaveAndAddAnother?: () => void;
   onBatchSave?: (items: RoutineItem[]) => void;
   onSaveInstance?: () => void;
   onClose: () => void;
-  existingRoutines?: RoutineItem[];
   selectedDate?: Date;
 }
 
@@ -60,7 +58,7 @@ interface StackedTask {
   daysOfWeek?: number[];
   notes?: string;
   subtasks?: SubTask[];
-  activePicker?: "none" | "time" | "duration" | "repeat" | "details";
+  activePicker?: "none" | "time" | "duration" | "repeat";
 }
 
 /* ─────────────────────────────── Constants ──────────────────────────── */
@@ -1216,98 +1214,6 @@ const getStyles = (theme: Theme) => {
       fontSize: 14,
       fontFamily: theme.fonts.bold,
       color: theme.colors.primaryText,
-    },
-
-    /* ── Icon Picker Modal ── */
-    iconModalOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.55)",
-      justifyContent: "center",
-      alignItems: "center",
-      padding: 20,
-    },
-    iconModalCard: {
-      width: "100%",
-      maxWidth: 360,
-      backgroundColor: theme.colors.surface,
-      borderRadius: 24,
-      padding: 18,
-      maxHeight: SCREEN_HEIGHT * 0.65,
-      ...Platform.select({
-        ios: {
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.25,
-          shadowRadius: 20,
-        },
-        android: { elevation: 0 },
-      }),
-    },
-    iconModalHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12,
-    },
-    iconModalTitle: {
-      fontSize: 17,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.text,
-    },
-    iconModalSub: {
-      fontSize: 12,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
-      marginTop: 2,
-    },
-    iconModalCloseBtn: {
-      padding: 4,
-    },
-    iconCatTabs: {
-      gap: 8,
-      paddingBottom: 12,
-    },
-    iconCatTab: {
-      paddingVertical: 6,
-      paddingHorizontal: 12,
-      borderRadius: 16,
-      backgroundColor: theme.colors.surfaceMuted,
-    },
-    iconCatTabActive: {
-      backgroundColor: theme.colors.primary,
-    },
-    iconCatTabText: {
-      fontSize: 12,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.textSecondary,
-    },
-    iconGridScroll: {
-      maxHeight: 260,
-    },
-    iconGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 12,
-      paddingVertical: 6,
-    },
-    iconGridItem: {
-      width: "22%",
-      alignItems: "center",
-      gap: 6,
-    },
-    iconGridCircle: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: theme.colors.primarySoft,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    iconGridLabel: {
-      fontSize: 11,
-      fontFamily: theme.fonts.medium,
-      color: theme.colors.text,
-      textAlign: "center",
     },
   });
 };
