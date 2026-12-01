@@ -1,5 +1,6 @@
 // components/profile/ProfileCard.tsx
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useMemo } from "react";
 import {
   Image,
@@ -57,165 +58,307 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
     }
   };
 
-  return (
-    <View style={styles.cardContainer}>
-      {/* Top Action Affordance */}
-        <Pressable
-          style={({ pressed }) => [
-            styles.editButton,
-            pressed && { opacity: 0.75, transform: [{ scale: 0.92 }] },
-          ]}
-          onPress={handleToggleEdit}
-          accessibilityRole="button"
-          accessibilityLabel="Edit profile"
-          hitSlop={8}
-        >
-          <Ionicons
-            name={isEditingProfile ? "checkmark" : "pencil-outline"}
-            size={18}
-            color={theme.colors.primaryText}
-          />
-        </Pressable>
+  const gradientColors: [string, string] = useMemo(
+    () => [theme.colors.primarySoft, theme.colors.surface],
+    [theme.colors.primarySoft, theme.colors.surface]
+  );
 
-        {/* Squircle Avatar with Luminous Subtle Glow Ring */}
-        <View style={styles.avatarWrapper}>
-          <View style={styles.avatarGlowRing}>
-            <View style={styles.avatar}>
+  const isUnset = !userProfile.name?.trim() && !isEditingProfile;
+
+  if (isUnset) {
+    return (
+      <Pressable
+        onPress={handleToggleEdit}
+        style={({ pressed }) => [
+          styles.compactCard,
+          pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Set up your profile details"
+      >
+        <LinearGradient
+          colors={gradientColors}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.2, y: 0.95 }}
+          style={styles.compactCardInner}
+        >
+          <View style={styles.compactAvatar}>
+            <Ionicons
+              name="person-add-outline"
+              size={20}
+              color={theme.colors.primaryText}
+            />
+          </View>
+
+          <View style={styles.compactTextContainer}>
+            <Text style={styles.compactTitle} numberOfLines={1}>
+              Set Up Profile
+            </Text>
+            <Text style={styles.compactSubtitle} numberOfLines={1}>
+              Add your name, photo & bio
+            </Text>
+          </View>
+
+          <View style={styles.compactActionPill}>
+            <Text style={styles.compactActionText}>Set Up</Text>
+            <Ionicons
+              name="chevron-forward"
+              size={14}
+              color={theme.colors.primaryText}
+            />
+          </View>
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+
+  if (!isEditingProfile) {
+    return (
+      <Pressable
+        onPress={handleToggleEdit}
+        style={({ pressed }) => [
+          styles.compactCard,
+          pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Edit profile"
+      >
+        <LinearGradient
+          colors={gradientColors}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.2, y: 0.95 }}
+          style={styles.compactCardInner}
+        >
+          <View style={styles.compactAvatarRing}>
+            <View style={styles.compactAvatar}>
               {userProfile.avatar?.startsWith("http") ? (
                 <Image
                   source={{ uri: userProfile.avatar }}
-                  style={styles.avatarImage}
+                  style={styles.compactAvatarImage}
                   resizeMode="cover"
                 />
-              ) : userProfile.name?.trim() ? (
-                <Text style={styles.avatarText}>{avatarInitial}</Text>
               ) : (
-                <Ionicons name="person-add-outline" size={28} color={theme.colors.onPrimary} />
+                <Text style={styles.compactAvatarText}>{avatarInitial}</Text>
               )}
             </View>
           </View>
+
+          <View style={styles.compactTextContainer}>
+            <Text style={styles.compactUserName} numberOfLines={1}>
+              {userProfile.name.trim()}
+            </Text>
+            {userProfile.email ? (
+              <Text style={styles.compactSubtitle} numberOfLines={1}>
+                {userProfile.email}
+              </Text>
+            ) : null}
+            {userProfile.bio ? (
+              <Text style={styles.compactUserBio} numberOfLines={2}>
+                &ldquo;{userProfile.bio.trim()}&rdquo;
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.compactEditButton}>
+            <Ionicons
+              name="pencil-outline"
+              size={16}
+              color={theme.colors.primaryText}
+            />
+          </View>
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={styles.cardContainer}>
+      {/* Top Action Affordance */}
+      <Pressable
+        style={({ pressed }) => [
+          styles.editButton,
+          pressed && { opacity: 0.75, transform: [{ scale: 0.92 }] },
+        ]}
+        onPress={handleToggleEdit}
+        accessibilityRole="button"
+        accessibilityLabel="Edit profile"
+        hitSlop={8}
+      >
+        <Ionicons
+          name="checkmark"
+          size={18}
+          color={theme.colors.primaryText}
+        />
+      </Pressable>
+
+      {/* Edit Mode Content */}
+      <View style={styles.editModeContainer}>
+        <Text style={styles.inputSectionLabel}>Quick Edit</Text>
+
+        <View style={styles.inputWrapper}>
+          <Ionicons
+            name="person-outline"
+            size={18}
+            color={theme.colors.primary}
+            style={styles.inputIcon}
+          />
+          <TextInput
+            style={styles.input}
+            value={userProfile.name}
+            placeholder="Full Name"
+            placeholderTextColor={theme.colors.textSecondary + "70"}
+            onChangeText={(text) =>
+              setUserProfile((prev) => ({ ...prev, name: text }))
+            }
+          />
         </View>
 
-        {/* View / Edit Mode Content */}
-        {isEditingProfile ? (
-          <View style={styles.editModeContainer}>
-            <Text style={styles.inputSectionLabel}>Quick Edit</Text>
+        <View style={styles.inputWrapper}>
+          <Ionicons
+            name="mail-outline"
+            size={18}
+            color={theme.colors.primary}
+            style={styles.inputIcon}
+          />
+          <TextInput
+            style={styles.input}
+            value={userProfile.email}
+            placeholder="Email Address"
+            placeholderTextColor={theme.colors.textSecondary + "70"}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            onChangeText={(text) =>
+              setUserProfile((prev) => ({ ...prev, email: text }))
+            }
+          />
+        </View>
 
-            <View style={styles.inputWrapper}>
-              <Ionicons
-                name="person-outline"
-                size={18}
-                color={theme.colors.primary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                value={userProfile.name}
-                placeholder="Full Name"
-                placeholderTextColor={theme.colors.textSecondary + "70"}
-                onChangeText={(text) =>
-                  setUserProfile((prev) => ({ ...prev, name: text }))
-                }
-              />
-            </View>
+        <View style={[styles.inputWrapper, { alignItems: "flex-start", paddingTop: 12 }]}>
+          <Ionicons
+            name="document-text-outline"
+            size={18}
+            color={theme.colors.primary}
+            style={[styles.inputIcon, { marginTop: 2 }]}
+          />
+          <TextInput
+            style={[styles.input, styles.bioInput]}
+            value={userProfile.bio}
+            placeholder="Mindful bio or daily intention..."
+            placeholderTextColor={theme.colors.textSecondary + "70"}
+            onChangeText={(text) =>
+              setUserProfile((prev) => ({ ...prev, bio: text }))
+            }
+            multiline
+          />
+        </View>
 
-            <View style={styles.inputWrapper}>
-              <Ionicons
-                name="mail-outline"
-                size={18}
-                color={theme.colors.primary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                value={userProfile.email}
-                placeholder="Email Address"
-                placeholderTextColor={theme.colors.textSecondary + "70"}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                onChangeText={(text) =>
-                  setUserProfile((prev) => ({ ...prev, email: text }))
-                }
-              />
-            </View>
-
-            <View style={[styles.inputWrapper, { alignItems: "flex-start", paddingTop: 12 }]}>
-              <Ionicons
-                name="document-text-outline"
-                size={18}
-                color={theme.colors.primary}
-                style={[styles.inputIcon, { marginTop: 2 }]}
-              />
-              <TextInput
-                style={[styles.input, styles.bioInput]}
-                value={userProfile.bio}
-                placeholder="Mindful bio or daily intention..."
-                placeholderTextColor={theme.colors.textSecondary + "70"}
-                onChangeText={(text) =>
-                  setUserProfile((prev) => ({ ...prev, bio: text }))
-                }
-                multiline
-              />
-            </View>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.saveButton,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-              ]}
-              onPress={handleSaveProfile}
-            >
-              <Ionicons name="checkmark-circle-outline" size={20} color={theme.colors.onPrimary} />
-              <Text style={styles.saveButtonText}>Save Changes</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.viewModeContainer}>
-            {userProfile.name?.trim() ? (
-              <>
-                <Text style={styles.userName} numberOfLines={1}>
-                  {userProfile.name.trim()}
-                </Text>
-
-                {userProfile.email ? (
-                  <Text style={styles.userEmail} numberOfLines={1}>
-                    {userProfile.email}
-                  </Text>
-                ) : null}
-
-                {userProfile.bio ? (
-                  <Text style={styles.userBio} numberOfLines={3}>
-                    &ldquo;{userProfile.bio.trim()}&rdquo;
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <Pressable
-                onPress={handleToggleEdit}
-                style={styles.promptWrapper}
-                accessibilityRole="button"
-                accessibilityLabel="Set up your profile details"
-              >
-                <Text style={styles.promptTitle}>Set Up Your Profile</Text>
-                <Text style={styles.promptSubtitle}>
-                  Add your name, photo and bio to personalize your mindful journey
-                </Text>
-
-                <View style={styles.promptButton}>
-                  <Ionicons name="create-outline" size={15} color={theme.colors.primaryText} />
-                  <Text style={styles.promptButtonText}>Fill Profile Details</Text>
-                </View>
-              </Pressable>
-            )}
-          </View>
-        )}
+        <Pressable
+          style={({ pressed }) => [
+            styles.saveButton,
+            pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+          ]}
+          onPress={handleSaveProfile}
+        >
+          <Ionicons name="checkmark-circle-outline" size={20} color={theme.colors.onPrimary} />
+          <Text style={styles.saveButtonText}>Save Changes</Text>
+        </Pressable>
       </View>
-    );
+    </View>
+  );
 };
 
 const getStyles = (theme: Theme) => {
   const shared = getSharedStyles(theme);
   return StyleSheet.create({
+    compactCard: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: 24,
+      overflow: "hidden",
+    },
+    compactCardInner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingHorizontal: 20,
+      paddingVertical: 20,
+    },
+    compactAvatarRing: {
+      padding: 3,
+      borderRadius: 21,
+      backgroundColor: theme.colors.primarySoft,
+      borderWidth: 2,
+      borderColor: theme.colors.primary,
+    },
+    compactAvatar: {
+      width: 56,
+      height: 56,
+      borderRadius: 18,
+      backgroundColor: theme.colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    compactAvatarImage: {
+      width: "100%",
+      height: "100%",
+    },
+    compactAvatarText: {
+      fontSize: 24,
+      color: theme.colors.primaryText,
+      fontFamily: theme.fonts.bold,
+    },
+    compactTextContainer: {
+      flex: 1,
+      minWidth: 0,
+    },
+    compactTitle: {
+      fontSize: 17,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.text,
+      letterSpacing: -0.3,
+    },
+    compactUserName: {
+      fontSize: 19,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.text,
+      letterSpacing: -0.3,
+    },
+    compactSubtitle: {
+      fontSize: 13,
+      fontFamily: theme.fonts.regular,
+      color: theme.colors.textSecondary,
+      marginTop: 2,
+    },
+    compactUserBio: {
+      fontSize: 13,
+      fontFamily: theme.fonts.regular,
+      color: theme.colors.textSecondary,
+      marginTop: 4,
+      lineHeight: 18,
+      opacity: 0.85,
+    },
+    compactEditButton: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: theme.colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    compactActionPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 999,
+      backgroundColor: theme.colors.primarySoft,
+    },
+    compactActionText: {
+      fontFamily: theme.fonts.bold,
+      fontSize: 12,
+      color: theme.colors.primaryText,
+    },
     cardContainer: {
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
@@ -240,102 +383,6 @@ const getStyles = (theme: Theme) => {
       alignItems: "center",
       justifyContent: "center",
       zIndex: 10,
-    },
-    avatarWrapper: {
-      alignItems: "center",
-      marginBottom: theme.spacing.md,
-      zIndex: 5,
-    },
-    avatarGlowRing: {
-      padding: 4,
-      borderRadius: 36,
-      backgroundColor: theme.colors.primarySoft,
-      borderWidth: 2,
-      borderColor: theme.colors.primary,
-    },
-    avatar: {
-      width: 88,
-      height: 88,
-      borderRadius: 30,
-      backgroundColor: theme.colors.primary,
-      justifyContent: "center",
-      alignItems: "center",
-      overflow: "hidden",
-    },
-    avatarImage: {
-      width: "100%",
-      height: "100%",
-      borderRadius: 30,
-    },
-    avatarText: {
-      fontSize: 38,
-      color: theme.colors.onPrimary,
-      fontFamily: theme.fonts.bold,
-    },
-    viewModeContainer: {
-      alignItems: "center",
-      width: "100%",
-      paddingHorizontal: theme.spacing.sm,
-    },
-    userName: {
-      fontSize: 24,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.text,
-      letterSpacing: -0.4,
-      marginBottom: 2,
-      textAlign: "center",
-    },
-    userEmail: {
-      fontSize: 14,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
-      marginBottom: 10,
-      textAlign: "center",
-    },
-    userBio: {
-      textAlign: "center",
-      fontSize: 14,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
-      lineHeight: 20,
-      maxWidth: 280,
-      opacity: 0.85,
-    },
-    promptWrapper: {
-      alignItems: "center",
-      width: "100%",
-    },
-    promptTitle: {
-      fontSize: 20,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.text,
-      letterSpacing: -0.4,
-      marginBottom: 4,
-      textAlign: "center",
-    },
-    promptSubtitle: {
-      fontSize: 13,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
-      textAlign: "center",
-      lineHeight: 18,
-      maxWidth: 280,
-      marginBottom: 12,
-    },
-    promptButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 999,
-      backgroundColor: theme.colors.primarySoft,
-      borderWidth: 0,
-    },
-    promptButtonText: {
-      fontFamily: theme.fonts.bold,
-      fontSize: 13,
-      color: theme.colors.primaryText,
     },
     editModeContainer: {
       width: "100%",

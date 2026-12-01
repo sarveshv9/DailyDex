@@ -52,92 +52,91 @@ const SettingItem = React.memo<SettingItemProps>(
     };
 
     return (
-      <Pressable
-        style={({ pressed }) => [
-          styles.settingItem,
-          !isLast && {
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: theme.colors.divider,
-          },
-          pressed && {
-            backgroundColor: theme.colors.surfaceMuted,
-            opacity: 0.85,
-          },
-        ]}
-        onPress={handlePress}
-        accessibilityRole="button"
-        accessibilityLabel={text}
-      >
-        <View style={styles.settingItemLeft}>
-          <View
-            style={[
-              styles.iconContainer,
-              {
-                backgroundColor: isDestructive
-                  ? theme.colors.dangerSoft
-                  : theme.colors.primarySoft,
-              },
-            ]}
-          >
-            <Ionicons name={iconName} size={20} color={iconColor} />
-          </View>
-
-          <View style={styles.textContainer}>
-            <Text
+      <>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingItem,
+            pressed && {
+              backgroundColor: theme.colors.surfaceMuted,
+              opacity: 0.85,
+            },
+          ]}
+          onPress={handlePress}
+          accessibilityRole="button"
+          accessibilityLabel={text}
+        >
+          <View style={styles.settingItemLeft}>
+            <View
               style={[
-                styles.settingText,
+                styles.iconContainer,
                 {
-                  color: isDestructive ? theme.colors.danger : theme.colors.text,
-                  fontFamily: theme.fonts.medium,
+                  backgroundColor: isDestructive
+                    ? theme.colors.dangerSoft
+                    : theme.colors.primarySoft,
                 },
               ]}
-              numberOfLines={1}
             >
-              {text}
-            </Text>
-            {subtext ? (
+              <Ionicons name={iconName} size={20} color={iconColor} />
+            </View>
+
+            <View style={styles.textContainer}>
               <Text
                 style={[
-                  styles.settingSubtext,
+                  styles.settingText,
                   {
-                    color: theme.colors.textSecondary,
-                    fontFamily: theme.fonts.regular,
+                    color: isDestructive ? theme.colors.danger : theme.colors.text,
+                    fontFamily: theme.fonts.medium,
                   },
                 ]}
                 numberOfLines={1}
               >
-                {subtext}
+                {text}
               </Text>
-            ) : null}
+              {subtext ? (
+                <Text
+                  style={[
+                    styles.settingSubtext,
+                    {
+                      color: theme.colors.textSecondary,
+                      fontFamily: theme.fonts.regular,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {subtext}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
 
-        <View style={styles.settingItemRight}>
-          {rightBadge ? (
-            <View
-              style={[
-                styles.badge,
-                { backgroundColor: theme.colors.primarySoft },
-              ]}
-            >
-              <Text
+          <View style={styles.settingItemRight}>
+            {rightBadge ? (
+              <View
                 style={[
-                  styles.badgeText,
-                  { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                  styles.badge,
+                  { backgroundColor: theme.colors.primarySoft },
                 ]}
               >
-                {rightBadge}
-              </Text>
-            </View>
-          ) : (
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={theme.colors.textSecondary}
-            />
-          )}
-        </View>
-      </Pressable>
+                <Text
+                  style={[
+                    styles.badgeText,
+                    { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                  ]}
+                >
+                  {rightBadge}
+                </Text>
+              </View>
+            ) : (
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={theme.colors.textSecondary}
+              />
+            )}
+          </View>
+        </Pressable>
+        {!isLast && <View style={styles.rowDivider} />}
+      </>
     );
   }
 );
@@ -166,62 +165,57 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
   }) => {
     const styles = React.useMemo(() => getStyles(theme), [theme]);
     return (
-      <View
-        style={[
-          styles.settingItem,
-          !isLast && {
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: theme.colors.divider,
-          },
-        ]}
-      >
-        <View style={styles.settingItemLeft}>
-          <View
-            style={[
-              styles.iconContainer,
-              { backgroundColor: theme.colors.primarySoft },
-            ]}
-          >
-            <Ionicons name={iconName} size={20} color={theme.colors.primaryText} />
-          </View>
-
-          <View style={styles.textContainer}>
-            <Text
+      <>
+        <View style={styles.settingItem}>
+          <View style={styles.settingItemLeft}>
+            <View
               style={[
-                styles.settingText,
-                { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                styles.iconContainer,
+                { backgroundColor: theme.colors.primarySoft },
               ]}
-              numberOfLines={1}
             >
-              {text}
-            </Text>
-            {subtext ? (
+              <Ionicons name={iconName} size={20} color={theme.colors.primaryText} />
+            </View>
+
+            <View style={styles.textContainer}>
               <Text
                 style={[
-                  styles.settingSubtext,
-                  {
-                    color: theme.colors.textSecondary,
-                    fontFamily: theme.fonts.regular,
-                  },
+                  styles.settingText,
+                  { color: theme.colors.text, fontFamily: theme.fonts.medium },
                 ]}
                 numberOfLines={1}
               >
-                {subtext}
+                {text}
               </Text>
-            ) : null}
+              {subtext ? (
+                <Text
+                  style={[
+                    styles.settingSubtext,
+                    {
+                      color: theme.colors.textSecondary,
+                      fontFamily: theme.fonts.regular,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {subtext}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
 
-        <AppSwitch
-          value={value}
-          onValueChange={onValueChange}
-          trackColor={{
-            false: theme.isDarkMode ? "#3F3F46" : "#D4D4D8",
-            true: theme.colors.primary,
-          }}
-          thumbColor="#FFFFFF"
-        />
-      </View>
+          <AppSwitch
+            value={value}
+            onValueChange={onValueChange}
+            trackColor={{
+              false: theme.isDarkMode ? "#3F3F46" : "#D4D4D8",
+              true: theme.colors.primary,
+            }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+        {!isLast && <View style={styles.rowDivider} />}
+      </>
     );
   }
 );
@@ -298,9 +292,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           text="Haptic Feedback"
           subtext="Tactile vibrations on tap"
           value={settings.hapticsEnabled}
-          onValueChange={(val) => {
+          onValueChange={async (val) => {
+            await setHapticsEnabled(val);
             if (val) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setHapticsEnabled(val);
           }}
           isLast
         />
@@ -444,6 +438,11 @@ const getStyles = (theme: Theme) => {
     },
     settingItem: {
       ...shared.settingItem,
+    },
+    rowDivider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.divider,
+      marginHorizontal: 16,
     },
     settingItemLeft: {
       flexDirection: "row",

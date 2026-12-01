@@ -1,8 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { Alert, Linking, Platform } from "react-native";
 import { create } from "zustand";
 import { ROUTINE_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../constants/storageKeys";
-import { cancelAllRoutineNotifications, scheduleRoutineNotifications } from "../utils/notifications";
+import {
+  cancelAllRoutineNotifications,
+  requestNotificationPermissions,
+  scheduleRoutineNotifications,
+} from "../utils/notifications";
 import type { UserSettings } from "../types/user";
 
 export type Settings = UserSettings;
@@ -109,24 +113,58 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     };
 
     set({ settings: newSettings });
-    AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(newSettings)).catch((e) =>
-      console.error("Failed to save settings local", e)
-    );
+    try {
+      await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(newSettings));
+    } catch (e) {
+      console.error("Failed to save settings local", e);
+    }
 
     if (key === "taskReminders") {
       if (!nextVal) {
-        cancelAllRoutineNotifications();
+        await cancelAllRoutineNotifications();
       } else {
-        AsyncStorage.getItem(ROUTINE_STORAGE_KEY)
-          .then((data) => {
-            if (data) {
-              try {
-                const routines = JSON.parse(data);
-                scheduleRoutineNotifications(routines);
-              } catch {}
+        if (Platform.OS !== "web") {
+          const granted = await requestNotificationPermissions();
+          if (!granted) {
+            const revertedNotifications = {
+              ...newNotifications,
+              taskReminders: false,
+            };
+            userChangedSettings = {
+              ...userChangedSettings,
+              notifications: {
+                ...(userChangedSettings.notifications || {}),
+                taskReminders: false,
+              },
+            };
+            const revertedSettings: Settings = {
+              ...newSettings,
+              notifications: revertedNotifications,
+            };
+            set({ settings: revertedSettings });
+            AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(revertedSettings)).catch(
+              () => {}
+            );
+            Alert.alert(
+              "Notifications Disabled",
+              "Please enable notification permissions in your device settings to receive task start alarms.",
+              [
+                { text: "Cancel", style: "cancel" },
+                { text: "Open Settings", onPress: () => Linking.openSettings() },
+              ]
+            );
+            return;
+          }
+        }
+        try {
+          const data = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);
+          if (data) {
+            const routines = JSON.parse(data);
+            if (Array.isArray(routines)) {
+              await scheduleRoutineNotifications(routines);
             }
-          })
-          .catch(() => {});
+          }
+        } catch {}
       }
     }
   },
