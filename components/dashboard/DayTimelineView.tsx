@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { memo, useCallback, useMemo, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Animated,
     FlatList,
@@ -21,7 +20,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { Theme } from '../../styles/shared';
 import * as Haptics from '../../utils/haptics';
 import { getRoutineItemsForDate, ICON_MAP, isWakeupOrSleep, RoutineItem, timeToMinutes } from '../../utils/utils';
-import { MonthCalendarView } from './MonthCalendarView';
+import { AgendaView } from './AgendaView';
+import { CollapsibleDateHeader } from './CollapsibleDateHeader';
 
 /* ─────────────────────────────── Config ─────────────────────────────── */
 
@@ -33,8 +33,6 @@ const CIRCLE_SEL = 28;
 const CIRCLE_OTHER = 22;
 
 export const TASK_COLORS: Record<string, string> = CATEGORY_COLORS;
-
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /* ─────────────────────────────── Helpers ────────────────────────────── */
 
@@ -277,7 +275,19 @@ const TimelineColumn = memo<TimelineColumnProps>(({
     const spineColor = isSelected ? primaryColor : theme.colors.border;
 
     return (
-        <View style={[styles.column, { flex: 1, opacity: isSelected ? 1 : 0.45, height: dynamicBodyHeight }]}>
+        <View
+            style={[
+                styles.column,
+                {
+                    flex: 1,
+                    opacity: isSelected ? 1 : 0.45,
+                    height: dynamicBodyHeight,
+                    borderLeftWidth: StyleSheet.hairlineWidth,
+                    borderLeftColor: `${theme.colors.text}18`,
+                    backgroundColor: isSelected ? `${primaryColor}08` : 'transparent',
+                },
+            ]}
+        >
             {/* Segmented spine lines */}
             {spineSegments.map(seg => (
                 <View
@@ -499,25 +509,19 @@ const TimelinePage = memo<{
     theme: Theme;
     isDarkMode: boolean;
     styles: ReturnType<typeof getStyles>;
-    handleSelectDate: (date: Date) => void;
     startHour: number;
     totalMinutes: number;
     timeLabels: { hour: number; num: string; ampm: string }[];
+    nowTimelineMinute: number;
     onPressTask?: (item: RoutineItem) => void;
     listAnim?: Animated.Value;
 }>(({
     pageDates, allRoutines, selectedKey, todayKey,
-    circleSel, circleOther, screenWidth, theme, isDarkMode, styles, handleSelectDate,
-    startHour, totalMinutes, timeLabels, onPressTask, listAnim
+    circleSel, circleOther, screenWidth, theme, isDarkMode, styles,
+    startHour, totalMinutes, timeLabels, nowTimelineMinute, onPressTask, listAnim
 }) => {
-    const badgesOpacity = useMemo(() => {
-        if (!listAnim) return new Animated.Value(0);
-        return listAnim.interpolate({
-            inputRange: [0, 0.35, 1],
-            outputRange: [0, 0, 1],
-            extrapolate: 'clamp',
-        });
-    }, [listAnim]);
+    const verticalScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+    const hasAutoScrolledNow = useRef(false);
 
     const timelineOpacity = useMemo(() => {
         if (!listAnim) return new Animated.Value(1);
@@ -680,127 +684,32 @@ const TimelinePage = memo<{
         return { cumY: cY, dynamicBodyHeight: cY[totalMinutes] + TOP_TIMELINE_PAD, timeAxisPositions: positions };
     }, [pageDates, allRoutines, circleSel, startHour, totalMinutes, timeLabels]);
 
+    const hasTodayInPage = pageDates.some(d => formatDateKey(d) === todayKey);
+    const clampedNowMin = Math.max(0, Math.min(totalMinutes, Math.floor(nowTimelineMinute)));
+    const showNowLine = hasTodayInPage && nowTimelineMinute >= 0 && nowTimelineMinute <= totalMinutes;
+    const nowLineY = showNowLine ? (cumY[clampedNowMin] ?? 0) : 0;
+
     return (
         <View style={{ width: screenWidth, flex: 1 }}>
-            {/* Pinned Day header row */}
-            <View style={styles.dayHeaderRow}>
-                {/* Spacer for time axis */}
-                <View style={{ width: TIME_AXIS_WIDTH }} />
-                {pageDates.map(date => {
-                    const key = formatDateKey(date);
-                    const dayIndex = date.getDay();
-                    const isSelected = Boolean(selectedKey && key === selectedKey);
-                    const isToday = key === todayKey;
-                    const dayTasks = getRoutineItemsForDate(allRoutines, date)
-                        .sort((a, b) => getTimelineMinute(a.time, startHour) - getTimelineMinute(b.time, startHour));
-
-                    const dayBadges = (() => {
-                        if (dayTasks.length === 0) return [];
-                        const wakeup = dayTasks.find(t => t.imageKey === 'wakeup' || t.task?.toLowerCase().includes('wake'));
-                        const sleep = dayTasks.find(t => t.imageKey === 'sleep' || t.task?.toLowerCase().includes('sleep'));
-                        const middle = dayTasks.filter(t => t !== wakeup && t !== sleep);
-                        const result: RoutineItem[] = [];
-                        if (wakeup) result.push(wakeup);
-                        const middleSlots = isSelected ? 2 : 1;
-                        result.push(...middle.slice(0, middleSlots));
-                        if (sleep && !result.includes(sleep)) {
-                            result.push(sleep);
-                        }
-                        return result;
-                    })();
-
-                    return (
-                        <Pressable
-                            key={key}
-                            style={[styles.dayHeaderCell, { flex: 1 }]}
-                            onPress={() => handleSelectDate(date)}
-                        >
-                            <View style={{ height: 18, justifyContent: 'center' }}>
-                                <Text style={[
-                                    styles.dayLabel,
-                                    isSelected && styles.dayLabelSelected,
-                                    isToday && !isSelected && { color: theme.colors.primary },
-                                ]}>
-                                    {DAY_LABELS[dayIndex]}
-                                </Text>
-                            </View>
-                            {/* Date badge */}
-                            <View style={styles.dateBadgeWrapper}>
-                                <View style={[
-                                    styles.dateBadge,
-                                    isSelected && styles.dateBadgeSelected,
-                                    isToday && !isSelected && styles.dateBadgeToday,
-                                ]}>
-                                    {isSelected ? (
-                                        <LinearGradient
-                                            colors={[theme.colors.primary, theme.colors.primary]}
-                                            style={styles.dateBadgeGradient}
-                                            start={{ x: 0.2, y: 0 }}
-                                            end={{ x: 0.8, y: 1 }}
-                                        >
-                                            <Text style={styles.dateNumSelected}>
-                                                {date.getDate()}
-                                            </Text>
-                                        </LinearGradient>
-                                    ) : (
-                                        <Text style={[
-                                            styles.dateNum,
-                                            isToday && styles.dateNumToday,
-                                        ]}>
-                                            {date.getDate()}
-                                        </Text>
-                                    )}
-                                </View>
-                            </View>
-
-                            {/* Overlapping task icon badges for this day (only when task modal is up) */}
-                            {dayBadges.length > 0 ? (
-                                <Animated.View
-                                    style={[
-                                        styles.taskBadgesRow,
-                                        {
-                                            opacity: badgesOpacity,
-                                            height: 16,
-                                            overflow: 'hidden',
-                                        },
-                                    ]}
-                                >
-                                    {dayBadges.map((task, bIdx) => {
-                                        const badgeColor = getCategoryColor(task.imageKey, isDarkMode) ?? theme.colors.primary;
-                                        const iconName = ICON_MAP[task.imageKey ?? ''] ?? 'ellipse-outline';
-                                        return (
-                                            <View
-                                                key={`${task.id}-${bIdx}`}
-                                                style={[
-                                                    styles.taskBadgeDot,
-                                                    {
-                                                        backgroundColor: badgeColor,
-                                                        marginLeft: bIdx === 0 ? 0 : -3.5,
-                                                        zIndex: 10 + bIdx,
-                                                    },
-                                                ]}
-                                            >
-                                                <Ionicons name={iconName} size={7} color="#FFFFFF" />
-                                            </View>
-                                        );
-                                    })}
-                                </Animated.View>
-                            ) : (
-                                <View style={[styles.taskBadgesPlaceholder, { height: 16 }]} />
-                            )}
-                        </Pressable>
-                    );
-                })}
-                {/* Right spacer for symmetry */}
-                <View style={{ width: TIME_AXIS_WIDTH }} />
-            </View>
-
             {/* Vertically scrollable timeline body (hidden when task modal is up so it doesn't peek through rounded corners) */}
             <Animated.View style={{ flex: 1, opacity: timelineOpacity }}>
                 <ScrollView
+                    ref={verticalScrollRef}
                     style={{ flex: 1 }}
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{ paddingBottom: 110 }}
+                    contentContainerStyle={{ paddingBottom: 110, paddingTop: 6 }}
+                    onLayout={() => {
+                        if (hasAutoScrolledNow.current) return;
+                        hasAutoScrolledNow.current = true;
+                        const default8AmMin = Math.max(0, Math.min(totalMinutes, (8 - startHour) * 60));
+                        const targetY = showNowLine ? nowLineY : (cumY[default8AmMin] ?? 0);
+                        if (targetY > 120) {
+                            verticalScrollRef.current?.scrollTo({
+                                y: Math.max(0, targetY - 120),
+                                animated: false,
+                            });
+                        }
+                    }}
                 >
                     {/* Body row — time axis + columns */}
                     <View style={styles.bodyRow}>
@@ -831,6 +740,40 @@ const TimelinePage = memo<{
                                 }}
                             />
                         ))}
+
+                        {/* ── Live current-time indicator line ── */}
+                        {showNowLine && (
+                            <View
+                                pointerEvents="none"
+                                testID="current-time-line"
+                                style={{
+                                    position: 'absolute',
+                                    top: nowLineY,
+                                    left: TIME_AXIS_WIDTH - 3,
+                                    right: TIME_AXIS_WIDTH,
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    zIndex: 25,
+                                }}
+                            >
+                                <View
+                                    style={{
+                                        width: 7,
+                                        height: 7,
+                                        borderRadius: 3.5,
+                                        backgroundColor: theme.colors.primary,
+                                    }}
+                                />
+                                <View
+                                    style={{
+                                        flex: 1,
+                                        height: 1.5,
+                                        backgroundColor: theme.colors.primary,
+                                        opacity: 0.85,
+                                    }}
+                                />
+                            </View>
+                        )}
 
                         {/* ── 7 day columns (Week timeline) ── */}
                         {pageDates.map(date => {
@@ -872,7 +815,8 @@ const TimelinePage = memo<{
         prev.startHour !== next.startHour ||
         prev.totalMinutes !== next.totalMinutes ||
         prev.circleSel !== next.circleSel ||
-        prev.circleOther !== next.circleOther) {
+        prev.circleOther !== next.circleOther ||
+        Math.floor(prev.nowTimelineMinute) !== Math.floor(next.nowTimelineMinute)) {
         return false;
     }
     const prevKeyInPage = prev.pageDates.some(d => formatDateKey(d) === prev.selectedKey);
@@ -901,22 +845,37 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
     const { width: SCREEN_WIDTH } = useWindowDimensions();
     const styles = useMemo(() => getCachedStyles(theme), [theme]);
 
-    const [viewMode, setViewMode] = React.useState<'week' | 'month'>('week');
-    const [prevModalOpen, setPrevModalOpen] = React.useState(isTaskModalOpen);
+    const [viewMode, setViewMode] = useState<'agenda' | 'timeline'>('agenda');
+    const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
+    const [agendaScrollToken, setAgendaScrollToken] = useState(0);
+    const [headerMonthAnchor, setHeaderMonthAnchor] = useState<Date | null>(null);
+    const [prevModalOpen, setPrevModalOpen] = useState(isTaskModalOpen);
     if (isTaskModalOpen !== prevModalOpen) {
         setPrevModalOpen(isTaskModalOpen);
-        if (isTaskModalOpen && viewMode === 'month') {
-            setViewMode('week');
+        if (isTaskModalOpen && isHeaderExpanded) {
+            setIsHeaderExpanded(false);
         }
     }
 
-    const [todayTrigger, setTodayTrigger] = React.useState(0);
+    // Live clock for current-time indicator line (updates every 60s)
+    const [nowClock, setNowClock] = useState(() => new Date());
+    useEffect(() => {
+        const timer = setInterval(() => setNowClock(new Date()), 60_000);
+        return () => clearInterval(timer);
+    }, []);
 
     const circleSel = CIRCLE_SEL;
     const circleOther = CIRCLE_OTHER;
 
-    const handleSelectDate = useCallback((date: Date) => {
+    const handleSelectDateFromHeader = useCallback((date: Date) => {
         Haptics.selectionAsync();
+        setHeaderMonthAnchor(date);
+        onSelectDate(date);
+        setAgendaScrollToken(t => t + 1);
+    }, [onSelectDate]);
+
+    const handleScrollActiveDateFromAgenda = useCallback((date: Date) => {
+        setHeaderMonthAnchor(date);
         onSelectDate(date);
     }, [onSelectDate]);
 
@@ -991,7 +950,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
         return idx !== -1 ? idx : initialPageIndex;
     }, [pages, selectedDate, initialPageIndex]);
 
-    const [visiblePageIndex, setVisiblePageIndex] = React.useState<number>(initialTargetIndex);
     const visiblePageIndexRef = useRef<number>(initialTargetIndex);
 
     const flatListRef = useRef<FlatList>(null);
@@ -1006,7 +964,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
         scrollSnapTimer.current = setTimeout(() => {
             const pageIndex = Math.round(offsetX / SCREEN_WIDTH);
             visiblePageIndexRef.current = pageIndex;
-            setVisiblePageIndex(pageIndex);
             flatListRef.current?.scrollToOffset({
                 offset: pageIndex * SCREEN_WIDTH,
                 animated: true,
@@ -1033,7 +990,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
         const offsetX = e.nativeEvent.contentOffset.x;
         const pageIndex = Math.round(offsetX / SCREEN_WIDTH);
         visiblePageIndexRef.current = pageIndex;
-        setVisiblePageIndex(pageIndex);
         const page = pages[pageIndex];
         if (page && page.length > 0) {
             const selectedStr = selectedDate ? formatDateKey(selectedDate) : '';
@@ -1050,9 +1006,9 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
         }
     }, [SCREEN_WIDTH, pages, selectedDate, today, onSelectDate]);
 
-    // Sync scroll when viewMode changes and guarantee positioning on mount / navigation transition
-    React.useEffect(() => {
-        if (viewMode === 'month') return;
+    // Sync timeline horizontal scroll when viewMode is 'timeline' or selectedDate changes
+    useEffect(() => {
+        if (viewMode !== 'timeline') return;
         if (!selectedDate) return;
 
         const dateStr = formatDateKey(selectedDate);
@@ -1061,7 +1017,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
 
         if (indexToScroll === visiblePageIndexRef.current) return;
         visiblePageIndexRef.current = indexToScroll;
-        setVisiblePageIndex(indexToScroll);
 
         if (flatListRef.current && SCREEN_WIDTH > 0) {
             flatListRef.current.scrollToOffset({
@@ -1070,6 +1025,12 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             });
         }
     }, [viewMode, selectedDate, SCREEN_WIDTH, pages, initialPageIndex]);
+
+    const nowTimelineMinute = useMemo(() => {
+        const hh = String(nowClock.getHours()).padStart(2, '0');
+        const mm = String(nowClock.getMinutes()).padStart(2, '0');
+        return getTimelineMinute(`${hh}:${mm}`, startHour);
+    }, [nowClock, startHour]);
 
     const renderPage = useCallback(({ item: pageDates }: { item: Date[] }) => (
         <TimelinePage
@@ -1083,16 +1044,35 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             theme={theme}
             isDarkMode={isDarkMode}
             styles={styles}
-            handleSelectDate={handleSelectDate}
             startHour={startHour}
             totalMinutes={totalMinutes}
             timeLabels={timeLabels}
+            nowTimelineMinute={nowTimelineMinute}
             onPressTask={onPressTask}
             listAnim={listAnim}
         />
-    ), [routineItems, selectedKey, todayKey, circleSel, circleOther, SCREEN_WIDTH, theme, isDarkMode, styles, handleSelectDate, startHour, totalMinutes, timeLabels, onPressTask, listAnim]);
+    ), [routineItems, selectedKey, todayKey, circleSel, circleOther, SCREEN_WIDTH, theme, isDarkMode, styles, startHour, totalMinutes, timeLabels, nowTimelineMinute, onPressTask, listAnim]);
 
     const router = useRouter();
+    const displayAnchor = headerMonthAnchor || selectedDate || today;
+    const isTodaySelected = selectedKey === todayKey;
+
+    const handleJumpToToday = useCallback(() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        setHeaderMonthAnchor(today);
+        onSelectDate(today);
+        setAgendaScrollToken(t => t + 1);
+        if (viewMode === 'timeline' && flatListRef.current) {
+            const dateStr = formatDateKey(today);
+            const targetIndex = pages.findIndex(page => page.some(d => formatDateKey(d) === dateStr));
+            const indexToScroll = targetIndex !== -1 ? targetIndex : initialPageIndex;
+            visiblePageIndexRef.current = indexToScroll;
+            flatListRef.current.scrollToOffset({
+                offset: indexToScroll * SCREEN_WIDTH,
+                animated: true,
+            });
+        }
+    }, [today, onSelectDate, viewMode, pages, initialPageIndex, SCREEN_WIDTH]);
 
     return (
         <View style={styles.outer} testID="day-timeline-view">
@@ -1114,112 +1094,130 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                     )}
                 </Pressable>
 
+                {/* Month/Year Dropdown Trigger (expands/collapses Week Strip <-> Month Grid) */}
                 <Pressable
                     style={styles.headerDateBlock}
                     onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        handleSelectDate(today);
-                        setTodayTrigger(Date.now());
-                        if (viewMode !== 'month' && flatListRef.current) {
-                            const dateStr = formatDateKey(today);
-                            const targetIndex = pages.findIndex(page => page.some(d => formatDateKey(d) === dateStr));
-                            const indexToScroll = targetIndex !== -1 ? targetIndex : initialPageIndex;
-                            setVisiblePageIndex(indexToScroll);
-                            flatListRef.current.scrollToOffset({
-                                offset: indexToScroll * SCREEN_WIDTH,
-                                animated: true,
-                            });
-                        }
+                        setIsHeaderExpanded(prev => !prev);
                     }}
+                    testID="month-drawer-toggle"
+                    accessibilityRole="button"
+                    accessibilityLabel={isHeaderExpanded ? 'Collapse month calendar' : 'Expand month calendar'}
                 >
-                    {({ pressed }) => {
-                        const currentVisiblePage = pages[visiblePageIndex] || pages[initialPageIndex];
-                        const currentMonthDate = currentVisiblePage?.[3] || today;
-                        const isSelectedInVisibleWeek = Boolean(selectedDate && currentVisiblePage?.some(d => formatDateKey(d) === selectedKey));
-                        return (
-                            <View style={[styles.headerDateRow, pressed && { opacity: 0.6 }]}>
-                                {selectedDate && isSelectedInVisibleWeek ? (
-                                    <>
-                                        <Text style={styles.headerDayMonthText}>
-                                            {selectedDate.getDate()} {selectedDate.toLocaleDateString('en-US', { month: 'long' })}{' '}
-                                        </Text>
-                                        <Text style={styles.headerYearText}>
-                                            {selectedDate.getFullYear()}
-                                        </Text>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Text style={styles.headerDayMonthText}>
-                                            {currentMonthDate.toLocaleDateString('en-US', { month: 'long' })}{' '}
-                                        </Text>
-                                        <Text style={styles.headerYearText}>
-                                            {currentMonthDate.getFullYear()}
-                                        </Text>
-                                    </>
-                                )}
-                                <Ionicons name="chevron-forward" size={18} color={theme.colors.primary} style={{ marginLeft: 2 }} />
-                            </View>
-                        );
-                    }}
+                    {({ pressed }) => (
+                        <View style={[styles.headerDateRow, pressed && { opacity: 0.6 }]}>
+                            <Text style={styles.headerDayMonthText}>
+                                {displayAnchor.toLocaleDateString('en-US', { month: 'long' })}{' '}
+                            </Text>
+                            <Text style={styles.headerYearText}>
+                                {displayAnchor.getFullYear()}
+                            </Text>
+                            <Ionicons
+                                name={isHeaderExpanded ? 'chevron-up' : 'chevron-down'}
+                                size={16}
+                                color={theme.colors.primary}
+                                style={{ marginLeft: 4 }}
+                            />
+                        </View>
+                    )}
                 </Pressable>
 
-                {/* ── View-mode toggle (calendar-outline = week, calendar = month) ── */}
-                <Pressable
-                    onPress={() => {
-                        if (isTaskModalOpen) return;
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        setViewMode(prev => prev === 'week' ? 'month' : 'week');
-                    }}
-                    disabled={isTaskModalOpen}
-                    style={({ pressed }) => [
-                        styles.viewToggleBtn,
-                        isTaskModalOpen && { opacity: 0.35, borderColor: 'transparent' },
-                        pressed && !isTaskModalOpen && { opacity: 0.6, transform: [{ scale: 0.94 }] },
-                    ]}
-                    testID="view-toggle-btn"
-                    accessibilityLabel={viewMode === 'week' ? 'Switch to month calendar' : 'Switch to week timeline'}
-                    accessibilityState={{ disabled: isTaskModalOpen }}
-                >
-                    <AnimatedReanimated.View
-                        key={viewMode}
-                        entering={FadeIn.duration(160)}
+                {/* Right actions: Today pill + Agenda/Timeline view toggle */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    {!isTodaySelected && (
+                        <Pressable
+                            onPress={handleJumpToToday}
+                            style={({ pressed }) => [
+                                {
+                                    paddingHorizontal: 10,
+                                    paddingVertical: 6,
+                                    borderRadius: 14,
+                                    backgroundColor: theme.colors.primarySoft,
+                                },
+                                pressed && { opacity: 0.7 },
+                            ]}
+                            testID="today-jump-btn"
+                            accessibilityLabel="Jump to today"
+                        >
+                            <Text style={{ fontSize: 12, fontFamily: theme.fonts.bold, color: theme.colors.primaryText }}>
+                                Today
+                            </Text>
+                        </Pressable>
+                    )}
+
+                    <Pressable
+                        onPress={() => {
+                            if (isTaskModalOpen) return;
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            setViewMode(prev => prev === 'agenda' ? 'timeline' : 'agenda');
+                        }}
+                        disabled={isTaskModalOpen}
+                        style={({ pressed }) => [
+                            styles.viewToggleBtn,
+                            isTaskModalOpen && { opacity: 0.35, borderColor: 'transparent' },
+                            pressed && !isTaskModalOpen && { opacity: 0.6, transform: [{ scale: 0.94 }] },
+                        ]}
+                        testID="view-toggle-btn"
+                        accessibilityLabel={viewMode === 'agenda' ? 'Switch to week time-grid' : 'Switch to agenda list'}
+                        accessibilityState={{ disabled: isTaskModalOpen }}
                     >
-                        <Ionicons
-                            name={viewMode === 'week' ? 'calendar-outline' : 'calendar'}
-                            size={20}
-                            color={isTaskModalOpen ? theme.colors.textSecondary : theme.colors.primary}
-                        />
-                    </AnimatedReanimated.View>
-                </Pressable>
+                        <AnimatedReanimated.View
+                            key={viewMode}
+                            entering={FadeIn.duration(160)}
+                        >
+                            <Ionicons
+                                name={viewMode === 'agenda' ? 'grid-outline' : 'list-outline'}
+                                size={20}
+                                color={isTaskModalOpen ? theme.colors.textSecondary : theme.colors.primary}
+                            />
+                        </AnimatedReanimated.View>
+                    </Pressable>
+                </View>
             </View>
 
-            {/* ── Month Calendar View (kept mounted to eliminate unmount/mount latency) ── */}
+            {/* ── Collapsible Week Strip <-> Month Grid Header ── */}
+            <CollapsibleDateHeader
+                selectedDate={selectedDate}
+                today={today}
+                routineItems={routineItems}
+                isExpanded={isHeaderExpanded}
+                onToggleExpanded={setIsHeaderExpanded}
+                onSelectDate={handleSelectDateFromHeader}
+                onVisibleMonthChange={setHeaderMonthAnchor}
+                horizontalPadding={viewMode === 'timeline' ? TIME_AXIS_WIDTH : 16}
+                theme={theme}
+            />
+
+            {/* ── Teams-Style Synced Agenda View ── */}
             <View
                 style={[
                     styles.viewModeContainer,
-                    viewMode !== 'month' && { display: 'none' },
+                    viewMode !== 'agenda' && { display: 'none' },
                 ]}
-                pointerEvents={viewMode === 'month' ? 'auto' : 'none'}
+                pointerEvents={viewMode === 'agenda' ? 'auto' : 'none'}
             >
-                <MonthCalendarView
-                    currentDate={selectedDate || today}
+                <AgendaView
+                    selectedDate={selectedDate}
+                    today={today}
                     routineItems={routineItems}
-                    todayTrigger={todayTrigger}
-                    onSelectDate={(date) => {
-                        handleSelectDate(date);
-                        setViewMode('week');
+                    scrollToken={agendaScrollToken}
+                    onScrollActiveDate={handleScrollActiveDateFromAgenda}
+                    onPressTask={onPressTask}
+                    onCollapseHeader={() => {
+                        if (isHeaderExpanded) setIsHeaderExpanded(false);
                     }}
                     theme={theme}
                 />
             </View>
 
-            {/* ── Week Timeline View (kept mounted to preserve virtualized scroll position and eliminate re-mount lag) ── */}
+            {/* ── Week Time-Grid View (kept mounted to preserve virtualized scroll position) ── */}
             <View
                 style={[
                     styles.timelineWrapper,
-                    viewMode !== 'week' && { display: 'none' },
+                    viewMode !== 'timeline' && { display: 'none' },
                 ]}
-                pointerEvents={viewMode === 'week' ? 'auto' : 'none'}
+                pointerEvents={viewMode === 'timeline' ? 'auto' : 'none'}
             >
                 <FlatList
                     ref={flatListRef}
@@ -1261,11 +1259,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                         }, 60);
                     }}
                     onMomentumScrollEnd={handleMomentumScrollEnd}
-                        {...(Platform.OS === 'web' ? {
-                            onScroll: handleWebScrollSnap,
-                            scrollEventThrottle: 16,
-                        } : {})}
-                    />
+                    {...(Platform.OS === 'web' ? {
+                        onScroll: handleWebScrollSnap,
+                        scrollEventThrottle: 16,
+                    } : {})}
+                />
             </View>
         </View>
     );

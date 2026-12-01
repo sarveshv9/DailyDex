@@ -301,7 +301,7 @@ export default function RoutineScreen() {
     [openList]
   );
 
-  const overlayTop = insets.top + 148;
+  const overlayTop = insets.top + 128;
 
   const listTranslateY = listAnim.interpolate({
     inputRange: [0, 1],
