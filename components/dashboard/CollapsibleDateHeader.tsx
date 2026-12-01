@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
     FlatList,
     NativeScrollEvent,
@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from '../../utils/haptics';
 import { Theme } from '../../styles/shared';
-import { RoutineItem, getRoutineItemsForDate } from '../../utils/utils';
+import { RoutineItem } from '../../utils/utils';
 import {
     DAY_HEADERS,
     buildMonthGrid,
@@ -30,8 +30,21 @@ import {
 
 export const WEEK_STRIP_HEIGHT = 54;
 export const MONTH_GRID_HEIGHT = 276;
-const RANGE_WEEKS = 52;
-const RANGE_MONTHS = 24;
+const RANGE_WEEKS = 260;
+const RANGE_MONTHS = 60;
+const EMPTY_DOTS: string[] = [];
+
+interface DayCellData {
+    date: Date;
+    key: string;
+    dayNum: number;
+    dow: number;
+    isWeekend: boolean;
+    label: string;
+}
+
+const weekKeyExtractor = (_: DayCellData[], i: number) => `wk-${i}`;
+const monthKeyExtractor = (m: MonthPageData) => `mo-${m.year}-${m.month}`;
 
 interface CollapsibleDateHeaderProps {
     selectedDate: Date | null;
@@ -48,12 +61,12 @@ interface CollapsibleDateHeaderProps {
 /* ───────────────────────────── WeekStripPage ──────────────────────────── */
 
 interface WeekPageProps {
-    dates: Date[];
+    dates: DayCellData[];
     width: number;
     horizontalPadding: number;
     selectedKey: string;
     todayKey: string;
-    dotsMap: Map<string, string[]>;
+    getDotsForDate: (dateKey: string, dow: number) => string[];
     theme: Theme;
     onSelectDate: (date: Date) => void;
 }
@@ -64,25 +77,23 @@ const WeekStripPage = memo<WeekPageProps>(({
     horizontalPadding,
     selectedKey,
     todayKey,
-    dotsMap,
+    getDotsForDate,
     theme,
     onSelectDate,
 }) => (
     <View style={[styles.weekPage, { width, paddingHorizontal: horizontalPadding }]}>
-        {dates.map((date, idx) => {
-            const key = fmtDateKey(date);
-            const isSelected = key === selectedKey;
-            const isToday = key === todayKey;
-            const isWeekend = idx === 0 || idx === 6;
-            const dots = dotsMap.get(key) ?? [];
+        {dates.map((cell) => {
+            const isSelected = cell.key === selectedKey;
+            const isToday = cell.key === todayKey;
+            const dots = getDotsForDate(cell.key, cell.dow);
 
             return (
                 <Pressable
-                    key={key}
-                    onPress={() => onSelectDate(date)}
+                    key={cell.key}
+                    onPress={() => onSelectDate(cell.date)}
                     style={styles.dayCell}
                     accessibilityRole="button"
-                    accessibilityLabel={date.toDateString()}
+                    accessibilityLabel={cell.label}
                     accessibilityState={{ selected: isSelected }}
                 >
                     <View
@@ -106,17 +117,17 @@ const WeekStripPage = memo<WeekPageProps>(({
                                         ? '#FFFFFF'
                                         : isToday
                                             ? theme.colors.primaryText
-                                            : isWeekend
+                                            : cell.isWeekend
                                                 ? theme.colors.textSecondary
                                                 : theme.colors.text,
                                 },
                             ]}
                         >
-                            {date.getDate()}
+                            {cell.dayNum}
                         </Text>
                     </View>
                     <View style={styles.dotsRow}>
-                        {dots.slice(0, 3).map((c, i) => (
+                        {dots.map((c, i) => (
                             <View
                                 key={i}
                                 style={[
@@ -139,7 +150,7 @@ interface MonthPageData {
     year: number;
     month: number;
     anchor: Date;
-    weeks: (Date | null)[][];
+    weeks: (DayCellData | null)[][];
 }
 
 interface MonthGridPageProps {
@@ -148,7 +159,7 @@ interface MonthGridPageProps {
     horizontalPadding: number;
     selectedKey: string;
     todayKey: string;
-    routineItems: RoutineItem[];
+    getDotsForDate: (dateKey: string, dow: number) => string[];
     theme: Theme;
     onSelectDate: (date: Date) => void;
 }
@@ -159,100 +170,78 @@ const MonthGridPage = memo<MonthGridPageProps>(({
     horizontalPadding,
     selectedKey,
     todayKey,
-    routineItems,
+    getDotsForDate,
     theme,
     onSelectDate,
-}) => {
-    const dotsMap = useMemo(() => {
-        const map = new Map<string, string[]>();
-        for (const week of page.weeks) {
-            for (const date of week) {
-                if (!date) continue;
-                const key = fmtDateKey(date);
-                const items = getRoutineItemsForDate(routineItems, date);
-                if (items.length > 0) {
-                    map.set(
-                        key,
-                        items.slice(0, 3).map((it, i) => getTaskColor(it, i, theme.isDarkMode))
-                    );
-                }
-            }
-        }
-        return map;
-    }, [page.weeks, routineItems, theme.isDarkMode]);
+}) => (
+    <View style={[styles.monthPage, { width, paddingHorizontal: horizontalPadding }]}>
+        {page.weeks.map((week, wIdx) => (
+            <View key={wIdx} style={styles.monthRow}>
+                {week.map((cell, cIdx) => {
+                    if (!cell) {
+                        return <View key={cIdx} style={styles.monthCell} />;
+                    }
+                    const isSelected = cell.key === selectedKey;
+                    const isToday = cell.key === todayKey;
+                    const dots = getDotsForDate(cell.key, cell.dow);
 
-    return (
-        <View style={[styles.monthPage, { width, paddingHorizontal: horizontalPadding }]}>
-            {page.weeks.map((week, wIdx) => (
-                <View key={wIdx} style={styles.monthRow}>
-                    {week.map((date, cIdx) => {
-                        if (!date) {
-                            return <View key={cIdx} style={styles.monthCell} />;
-                        }
-                        const key = fmtDateKey(date);
-                        const isSelected = key === selectedKey;
-                        const isToday = key === todayKey;
-                        const isWeekend = cIdx === 0 || cIdx === 6;
-                        const dots = dotsMap.get(key) ?? [];
-
-                        return (
-                            <Pressable
-                                key={key}
-                                onPress={() => onSelectDate(date)}
-                                style={styles.monthCell}
-                                accessibilityRole="button"
-                                accessibilityLabel={date.toDateString()}
-                                accessibilityState={{ selected: isSelected }}
+                    return (
+                        <Pressable
+                            key={cell.key}
+                            onPress={() => onSelectDate(cell.date)}
+                            style={styles.monthCell}
+                            accessibilityRole="button"
+                            accessibilityLabel={cell.label}
+                            accessibilityState={{ selected: isSelected }}
+                        >
+                            <View
+                                style={[
+                                    styles.monthDayCircle,
+                                    isToday && !isSelected && {
+                                        borderWidth: 1.5,
+                                        borderColor: theme.colors.primary,
+                                    },
+                                    isSelected && {
+                                        backgroundColor: theme.colors.primary,
+                                    },
+                                ]}
                             >
-                                <View
+                                <Text
                                     style={[
-                                        styles.monthDayCircle,
-                                        isToday && !isSelected && {
-                                            borderWidth: 1.5,
-                                            borderColor: theme.colors.primary,
-                                        },
-                                        isSelected && {
-                                            backgroundColor: theme.colors.primary,
+                                        styles.dayNum,
+                                        {
+                                            fontFamily: isSelected || isToday ? theme.fonts.bold : theme.fonts.medium,
+                                            color: isSelected
+                                                ? '#FFFFFF'
+                                                : isToday
+                                                    ? theme.colors.primaryText
+                                                    : cell.isWeekend
+                                                        ? theme.colors.textSecondary
+                                                        : theme.colors.text,
                                         },
                                     ]}
                                 >
-                                    <Text
+                                    {cell.dayNum}
+                                </Text>
+                            </View>
+                            <View style={styles.dotsRow}>
+                                {dots.map((c, i) => (
+                                    <View
+                                        key={i}
                                         style={[
-                                            styles.dayNum,
-                                            {
-                                                fontFamily: isSelected || isToday ? theme.fonts.bold : theme.fonts.medium,
-                                                color: isSelected
-                                                    ? '#FFFFFF'
-                                                    : isToday
-                                                        ? theme.colors.primaryText
-                                                        : isWeekend
-                                                            ? theme.colors.textSecondary
-                                                            : theme.colors.text,
-                                            },
+                                            styles.dot,
+                                            { backgroundColor: isSelected ? theme.colors.primary : c },
                                         ]}
-                                    >
-                                        {date.getDate()}
-                                    </Text>
-                                </View>
-                                <View style={styles.dotsRow}>
-                                    {dots.map((c, i) => (
-                                        <View
-                                            key={i}
-                                            style={[
-                                                styles.dot,
-                                                { backgroundColor: isSelected ? theme.colors.primary : c },
-                                            ]}
-                                        />
-                                    ))}
-                                </View>
-                            </Pressable>
-                        );
-                    })}
-                </View>
-            ))}
-        </View>
-    );
-});
+                                    />
+                                ))}
+                            </View>
+                        </Pressable>
+                    );
+                })}
+            </View>
+        ))}
+    </View>
+));
 MonthGridPage.displayName = 'MonthGridPage';
 
 /* ───────────────────────── CollapsibleDateHeader ──────────────────────── */
@@ -273,22 +262,38 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
     const activeDate = selectedDate ?? today;
     const selectedKey = fmtDateKey(activeDate);
 
-    // Build week pages
-    const { weekPages, initialWeekIdx } = useMemo(() => {
-        const list: Date[][] = [];
+    // Build week pages with precomputed cell metadata & O(1) date->week lookup
+    const { weekPages, initialWeekIdx, dateToWeekIdx } = useMemo(() => {
+        const list: DayCellData[][] = [];
+        const weekIdxMap = new Map<string, number>();
         let todayIdx = 0;
         for (let i = -RANGE_WEEKS; i <= RANGE_WEEKS; i++) {
             const anchor = new Date(today);
             anchor.setDate(anchor.getDate() + i * 7);
-            list.push(getWeekDates(anchor));
-            if (i === 0) todayIdx = list.length - 1;
+            const rawWeek = getWeekDates(anchor);
+            const pageIdx = list.length;
+            const cells: DayCellData[] = rawWeek.map((d, idx) => {
+                const key = fmtDateKey(d);
+                weekIdxMap.set(key, pageIdx);
+                return {
+                    date: d,
+                    key,
+                    dayNum: d.getDate(),
+                    dow: d.getDay(),
+                    isWeekend: idx === 0 || idx === 6,
+                    label: d.toDateString(),
+                };
+            });
+            list.push(cells);
+            if (i === 0) todayIdx = pageIdx;
         }
-        return { weekPages: list, initialWeekIdx: todayIdx };
+        return { weekPages: list, initialWeekIdx: todayIdx, dateToWeekIdx: weekIdxMap };
     }, [today]);
 
-    // Build month pages
-    const { monthPages, initialMonthIdx } = useMemo(() => {
+    // Build month pages with precomputed cell metadata & O(1) year-month->month lookup
+    const { monthPages, initialMonthIdx, yearMonthToIdx } = useMemo(() => {
         const list: MonthPageData[] = [];
+        const ymMap = new Map<string, number>();
         let todayIdx = 0;
         const baseYear = today.getFullYear();
         const baseMonth = today.getMonth();
@@ -296,69 +301,138 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
             const d = new Date(baseYear, baseMonth + i, 1);
             const y = d.getFullYear();
             const m = d.getMonth();
-            list.push({ year: y, month: m, anchor: d, weeks: buildMonthGrid(y, m) });
-            if (i === 0) todayIdx = list.length - 1;
+            const rawWeeks = buildMonthGrid(y, m);
+            const weeks: (DayCellData | null)[][] = rawWeeks.map((week) =>
+                week.map((cellDate, cIdx) => {
+                    if (!cellDate) return null;
+                    return {
+                        date: cellDate,
+                        key: fmtDateKey(cellDate),
+                        dayNum: cellDate.getDate(),
+                        dow: cellDate.getDay(),
+                        isWeekend: cIdx === 0 || cIdx === 6,
+                        label: cellDate.toDateString(),
+                    };
+                })
+            );
+            const pageIdx = list.length;
+            ymMap.set(`${y}-${m}`, pageIdx);
+            list.push({ year: y, month: m, anchor: d, weeks });
+            if (i === 0) todayIdx = pageIdx;
         }
-        return { monthPages: list, initialMonthIdx: todayIdx };
+        return { monthPages: list, initialMonthIdx: todayIdx, yearMonthToIdx: ymMap };
     }, [today]);
 
-    // Precompute dots for the visible week + neighbors
-    const [visibleWeekIdx, setVisibleWeekIdx] = useState(initialWeekIdx);
-    const [visibleMonthIdx, setVisibleMonthIdx] = useState(initialMonthIdx);
     const visibleWeekIdxRef = useRef(initialWeekIdx);
     const visibleMonthIdxRef = useRef(initialMonthIdx);
-    visibleWeekIdxRef.current = visibleWeekIdx;
-    visibleMonthIdxRef.current = visibleMonthIdx;
-    const weekListRef = useRef<FlatList<Date[]>>(null);
+    const weekListRef = useRef<FlatList<DayCellData[]>>(null);
     const monthListRef = useRef<FlatList<MonthPageData>>(null);
     const webWeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const webMonthTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const weekDotsMap = useMemo(() => {
-        const map = new Map<string, string[]>();
-        const start = Math.max(0, visibleWeekIdx - 1);
-        const end = Math.min(weekPages.length - 1, visibleWeekIdx + 1);
-        for (let idx = start; idx <= end; idx++) {
-            for (const date of weekPages[idx]) {
-                const key = fmtDateKey(date);
-                if (map.has(key)) continue;
-                const items = getRoutineItemsForDate(routineItems, date);
-                if (items.length > 0) {
-                    map.set(
-                        key,
-                        items.slice(0, 3).map((it, i) => getTaskColor(it, i, theme.isDarkMode))
-                    );
+    // Pre-index routineItems once in O(M) and memoize dot lookups per dateKey
+    const getDotsForDate = useMemo(() => {
+        const byDow: RoutineItem[][] = [[], [], [], [], [], [], []];
+        const byDate = new Map<string, RoutineItem[]>();
+
+        for (let i = 0; i < routineItems.length; i++) {
+            const item = routineItems[i];
+            if (item.daysOfWeek) {
+                for (let j = 0; j < item.daysOfWeek.length; j++) {
+                    const dow = item.daysOfWeek[j];
+                    if (dow >= 0 && dow <= 6) {
+                        byDow[dow].push(item);
+                    }
                 }
             }
+            if (item.date) {
+                let list = byDate.get(item.date);
+                if (!list) {
+                    list = [];
+                    byDate.set(item.date, list);
+                }
+                list.push(item);
+            }
         }
-        return map;
-    }, [weekPages, visibleWeekIdx, routineItems, theme.isDarkMode]);
 
-    // Sync week strip when selectedDate changes externally
+        const dotsCache = new Map<string, string[]>();
+        const isDark = theme.isDarkMode;
+
+        return (dateKey: string, dow: number): string[] => {
+            const cached = dotsCache.get(dateKey);
+            if (cached !== undefined) return cached;
+
+            const dowItems = byDow[dow];
+            const dateItems = byDate.get(dateKey);
+
+            if (dowItems.length === 0 && (!dateItems || dateItems.length === 0)) {
+                dotsCache.set(dateKey, EMPTY_DOTS);
+                return EMPTY_DOTS;
+            }
+
+            const groupMap = new Map<string, RoutineItem[]>();
+            const addItem = (it: RoutineItem) => {
+                const key = it.parentId || (it.daysOfWeek && it.daysOfWeek.length > 0 ? it.id : `${it.task.toLowerCase().trim()}_${it.time}`);
+                let group = groupMap.get(key);
+                if (!group) {
+                    group = [];
+                    groupMap.set(key, group);
+                }
+                group.push(it);
+            };
+
+            for (let i = 0; i < dowItems.length; i++) {
+                const it = dowItems[i];
+                if (it.date !== dateKey) {
+                    addItem(it);
+                }
+            }
+            if (dateItems) {
+                for (let i = 0; i < dateItems.length; i++) {
+                    addItem(dateItems[i]);
+                }
+            }
+
+            const resolved: RoutineItem[] = [];
+            groupMap.forEach((group) => {
+                const oneOff = group.find(i => i.date === dateKey);
+                if (oneOff) {
+                    if (!oneOff.isSkipped) resolved.push(oneOff);
+                } else {
+                    for (let i = 0; i < group.length; i++) {
+                        resolved.push(group[i]);
+                    }
+                }
+            });
+
+            const dots = resolved.length > 0
+                ? resolved.slice(0, 3).map((it, i) => getTaskColor(it, i, isDark))
+                : EMPTY_DOTS;
+            dotsCache.set(dateKey, dots);
+            return dots;
+        };
+    }, [routineItems, theme.isDarkMode]);
+
+    // Sync week strip & month grid when selectedDate changes externally (O(1) lookups)
     useEffect(() => {
-        const key = fmtDateKey(activeDate);
-        const targetWeek = weekPages.findIndex(w => w.some(d => fmtDateKey(d) === key));
-        if (targetWeek !== -1 && targetWeek !== visibleWeekIdxRef.current) {
+        const targetWeek = dateToWeekIdx.get(selectedKey);
+        if (targetWeek !== undefined && targetWeek !== visibleWeekIdxRef.current) {
             visibleWeekIdxRef.current = targetWeek;
-            setVisibleWeekIdx(targetWeek);
             weekListRef.current?.scrollToOffset({
                 offset: targetWeek * SCREEN_WIDTH,
                 animated: true,
             });
         }
 
-        const targetMonth = monthPages.findIndex(
-            m => m.year === activeDate.getFullYear() && m.month === activeDate.getMonth()
-        );
-        if (targetMonth !== -1 && targetMonth !== visibleMonthIdxRef.current) {
+        const targetMonth = yearMonthToIdx.get(`${activeDate.getFullYear()}-${activeDate.getMonth()}`);
+        if (targetMonth !== undefined && targetMonth !== visibleMonthIdxRef.current) {
             visibleMonthIdxRef.current = targetMonth;
-            setVisibleMonthIdx(targetMonth);
             monthListRef.current?.scrollToOffset({
                 offset: targetMonth * SCREEN_WIDTH,
                 animated: false,
             });
         }
-    }, [activeDate, SCREEN_WIDTH, weekPages, monthPages]);
+    }, [activeDate, selectedKey, SCREEN_WIDTH, dateToWeekIdx, yearMonthToIdx]);
 
     // Animated height for Week <-> Month drawer
     const containerHeight = useSharedValue(isExpanded ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT);
@@ -423,14 +497,14 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
     const handleWeekMomentumEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
         if (SCREEN_WIDTH <= 0) return;
         const idx = Math.max(0, Math.min(weekPages.length - 1, Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH)));
-        setVisibleWeekIdx(idx);
+        visibleWeekIdxRef.current = idx;
         const page = weekPages[idx];
         if (page) {
-            const anchor = page[3] ?? page[0];
+            const anchor = page[3]?.date ?? page[0].date;
             onVisibleMonthChange?.(anchor);
-            if (!page.some(d => fmtDateKey(d) === selectedKey)) {
-                const todayInPage = page.find(d => fmtDateKey(d) === todayKey);
-                onSelectDate(normalizeDay(todayInPage ?? page[0]));
+            if (!page.some(d => d.key === selectedKey)) {
+                const todayInPage = page.find(d => d.key === todayKey);
+                onSelectDate(normalizeDay((todayInPage ?? page[0]).date));
             }
         }
     }, [SCREEN_WIDTH, weekPages, selectedKey, todayKey, onSelectDate, onVisibleMonthChange]);
@@ -442,10 +516,10 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         webWeekTimer.current = setTimeout(() => {
             const idx = Math.max(0, Math.min(weekPages.length - 1, Math.round(offsetX / SCREEN_WIDTH)));
             weekListRef.current?.scrollToOffset({ offset: idx * SCREEN_WIDTH, animated: true });
-            setVisibleWeekIdx(idx);
+            visibleWeekIdxRef.current = idx;
             const page = weekPages[idx];
             if (page) {
-                onVisibleMonthChange?.(page[3] ?? page[0]);
+                onVisibleMonthChange?.(page[3]?.date ?? page[0].date);
             }
         }, 140);
     }, [SCREEN_WIDTH, weekPages, onVisibleMonthChange]);
@@ -453,7 +527,7 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
     const handleMonthMomentumEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
         if (SCREEN_WIDTH <= 0) return;
         const idx = Math.max(0, Math.min(monthPages.length - 1, Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH)));
-        setVisibleMonthIdx(idx);
+        visibleMonthIdxRef.current = idx;
         const page = monthPages[idx];
         if (page) {
             onVisibleMonthChange?.(page.anchor);
@@ -467,7 +541,7 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         webMonthTimer.current = setTimeout(() => {
             const idx = Math.max(0, Math.min(monthPages.length - 1, Math.round(offsetX / SCREEN_WIDTH)));
             monthListRef.current?.scrollToOffset({ offset: idx * SCREEN_WIDTH, animated: true });
-            setVisibleMonthIdx(idx);
+            visibleMonthIdxRef.current = idx;
             const page = monthPages[idx];
             if (page) {
                 onVisibleMonthChange?.(page.anchor);
@@ -480,31 +554,40 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         onSelectDate(normalizeDay(date));
     }, [onSelectDate]);
 
-    const renderWeekItem = useCallback(({ item }: { item: Date[] }) => (
+    const getPageItemLayout = useCallback((_: unknown, idx: number) => ({
+        length: SCREEN_WIDTH,
+        offset: SCREEN_WIDTH * idx,
+        index: idx,
+    }), [SCREEN_WIDTH]);
+
+    // Keep MonthGridPage insulated from selectedKey churn during agenda scroll while collapsed
+    const monthSelectedKey = isExpanded ? selectedKey : '';
+
+    const renderWeekItem = useCallback(({ item }: { item: DayCellData[] }) => (
         <WeekStripPage
             dates={item}
             width={SCREEN_WIDTH}
             horizontalPadding={horizontalPadding}
             selectedKey={selectedKey}
             todayKey={todayKey}
-            dotsMap={weekDotsMap}
+            getDotsForDate={getDotsForDate}
             theme={theme}
             onSelectDate={handleCellPress}
         />
-    ), [SCREEN_WIDTH, horizontalPadding, selectedKey, todayKey, weekDotsMap, theme, handleCellPress]);
+    ), [SCREEN_WIDTH, horizontalPadding, selectedKey, todayKey, getDotsForDate, theme, handleCellPress]);
 
     const renderMonthItem = useCallback(({ item }: { item: MonthPageData }) => (
         <MonthGridPage
             page={item}
             width={SCREEN_WIDTH}
             horizontalPadding={horizontalPadding}
-            selectedKey={selectedKey}
+            selectedKey={monthSelectedKey}
             todayKey={todayKey}
-            routineItems={routineItems}
+            getDotsForDate={getDotsForDate}
             theme={theme}
             onSelectDate={handleCellPress}
         />
-    ), [SCREEN_WIDTH, horizontalPadding, selectedKey, todayKey, routineItems, theme, handleCellPress]);
+    ), [SCREEN_WIDTH, horizontalPadding, monthSelectedKey, todayKey, getDotsForDate, theme, handleCellPress]);
 
     return (
         <View
@@ -544,16 +627,12 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                         ref={weekListRef}
                         data={weekPages}
                         renderItem={renderWeekItem}
-                        keyExtractor={(_, i) => `wk-${i}`}
+                        keyExtractor={weekKeyExtractor}
                         horizontal
                         pagingEnabled={Platform.OS !== 'web'}
                         showsHorizontalScrollIndicator={false}
                         initialScrollIndex={initialWeekIdx}
-                        getItemLayout={(_, idx) => ({
-                            length: SCREEN_WIDTH,
-                            offset: SCREEN_WIDTH * idx,
-                            index: idx,
-                        })}
+                        getItemLayout={getPageItemLayout}
                         initialNumToRender={3}
                         windowSize={3}
                         maxToRenderPerBatch={2}
@@ -573,16 +652,12 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                         ref={monthListRef}
                         data={monthPages}
                         renderItem={renderMonthItem}
-                        keyExtractor={(m) => `mo-${m.year}-${m.month}`}
+                        keyExtractor={monthKeyExtractor}
                         horizontal
                         pagingEnabled={Platform.OS !== 'web'}
                         showsHorizontalScrollIndicator={false}
                         initialScrollIndex={initialMonthIdx}
-                        getItemLayout={(_, idx) => ({
-                            length: SCREEN_WIDTH,
-                            offset: SCREEN_WIDTH * idx,
-                            index: idx,
-                        })}
+                        getItemLayout={getPageItemLayout}
                         initialNumToRender={2}
                         windowSize={3}
                         maxToRenderPerBatch={2}

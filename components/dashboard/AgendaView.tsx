@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     FlatList,
+    LayoutChangeEvent,
     Platform,
     Pressable,
     StyleSheet,
@@ -22,7 +23,6 @@ import * as Haptics from '../../utils/haptics';
 import {
     ICON_MAP,
     RoutineItem,
-    getRoutineItemsForDate,
     timeToMinutes,
 } from '../../utils/utils';
 import {
@@ -34,7 +34,34 @@ import {
     normalizeDay,
 } from './calendarUtils';
 
-const AGENDA_DAYS_RADIUS = 60;
+const INITIAL_RADIUS = 60;
+const CHUNK_DAYS = 60;
+const EDGE_LOAD_THRESHOLD = 15;
+const MS_PER_DAY = 86_400_000;
+const MAINTAIN_VISIBLE_CONTENT_POSITION = { minIndexForVisible: 0 };
+const STAGGER_STEP_MS = 38;
+const MAX_STAGGER_ITEMS = 8;
+const ESTIMATED_ROW_HEIGHT = 58;
+const ESTIMATED_EMPTY_HEIGHT = 48;
+const SECTION_HEADER_HEIGHT = 58;
+const SECTION_FOOTER_HEIGHT = 12;
+
+const GRADIENT_START = { x: 0.05, y: 0 };
+const HEADER_GRADIENT_END = { x: 0.78, y: 1 };
+
+const blendCache = new Map<string, string>();
+function cachedBlendOpaque(fg: string, bg: string, alpha: number): string {
+    const key = `${fg}|${bg}|${alpha}`;
+    let res = blendCache.get(key);
+    if (!res) {
+        res = blendOpaque(fg, bg, alpha);
+        if (blendCache.size > 256) blendCache.clear();
+        blendCache.set(key, res);
+    }
+    return res;
+}
+
+const keyExtractor = (item: AgendaSection) => item.dateKey;
 
 interface AgendaRowItem {
     kind: 'task' | 'empty';
@@ -43,19 +70,29 @@ interface AgendaRowItem {
     item?: RoutineItem;
     indexInDay: number;
     totalInDay: number;
-}
-
-interface AgendaDayBodyItem {
-    key: string;
-    dateKey: string;
-    rows: AgendaRowItem[];
+    startMinutes: number;
+    timeLabel: string;
+    duration: number;
+    label: string;
+    iconName: keyof typeof Ionicons.glyphMap;
 }
 
 interface AgendaSection {
     date: Date;
     dateKey: string;
     taskCount: number;
-    data: AgendaDayBodyItem[];
+    rows: AgendaRowItem[];
+}
+
+interface AgendaThemePalette {
+    todayHeaderColors: [string, string];
+    defaultHeaderBg: string;
+    todayPillBg: string;
+    defaultPillBg: string;
+    emptyRowBg: string;
+    defaultCardBorder: string;
+    defaultIconBg: string;
+    defaultIconBorder: string;
 }
 
 interface AgendaViewProps {
@@ -69,8 +106,12 @@ interface AgendaViewProps {
     theme: Theme;
 }
 
-const DayHeaderChevron = memo<{ isCollapsed: boolean; color: string }>(({ isCollapsed, color }) => {
-    const rotation = useSharedValue(isCollapsed ? -90 : 0);
+const AnimatedDayHeaderChevron = memo<{
+    isCollapsed: boolean;
+    initialCollapsed: boolean;
+    color: string;
+}>(({ isCollapsed, initialCollapsed, color }) => {
+    const rotation = useSharedValue(initialCollapsed ? -90 : 0);
 
     useEffect(() => {
         rotation.value = withTiming(isCollapsed ? -90 : 0, { duration: 180 });
@@ -91,19 +132,164 @@ const DayHeaderChevron = memo<{ isCollapsed: boolean; color: string }>(({ isColl
         </Animated.View>
     );
 });
+AnimatedDayHeaderChevron.displayName = 'AnimatedDayHeaderChevron';
+
+const DayHeaderChevron = memo<{
+    isCollapsed: boolean;
+    isAnimating: boolean;
+    isClosing: boolean;
+    color: string;
+}>(({ isCollapsed, isAnimating, isClosing, color }) => {
+    // Fast static path during normal scrolling: zero Reanimated shared values or worklets
+    if (!isAnimating) {
+        return (
+            <View style={isCollapsed ? styles.chevronCollapsed : undefined}>
+                <Ionicons
+                    name="chevron-down"
+                    size={16}
+                    color={color}
+                    style={{ opacity: 0.65 }}
+                />
+            </View>
+        );
+    }
+
+    return (
+        <AnimatedDayHeaderChevron
+            isCollapsed={isCollapsed}
+            initialCollapsed={!isClosing}
+            color={color}
+        />
+    );
+});
 DayHeaderChevron.displayName = 'DayHeaderChevron';
 
-const STAGGER_STEP_MS = 38;
-const MAX_STAGGER_ITEMS = 8;
-
-const AgendaEventRow = memo<{
+interface EventRowContentProps {
     row: AgendaRowItem;
     isToday: boolean;
+    nowMinutes: number;
+    theme: Theme;
+    palette: AgendaThemePalette;
+    onPressTask?: (item: RoutineItem) => void;
+}
+
+const AgendaEventRowContent = memo<EventRowContentProps>(({
+    row,
+    isToday,
+    nowMinutes,
+    theme,
+    palette,
+    onPressTask,
+}) => {
+    if (row.kind === 'empty' || !row.item) {
+        return (
+            <View
+                style={[
+                    styles.emptyRow,
+                    {
+                        backgroundColor: palette.emptyRowBg,
+                        borderColor: theme.colors.border,
+                    },
+                ]}
+            >
+                <Ionicons
+                    name="calendar-clear-outline"
+                    size={13}
+                    color={theme.colors.textSecondary}
+                    style={{ opacity: 0.45 }}
+                />
+                <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
+                    No tasks scheduled
+                </Text>
+            </View>
+        );
+    }
+
+    const item = row.item;
+    const color = getTaskColor(item, row.indexInDay, theme.isDarkMode);
+    const isHappeningNow =
+        isToday &&
+        Boolean(item.time) &&
+        nowMinutes >= row.startMinutes &&
+        nowMinutes < row.startMinutes + row.duration;
+
+    const rowBg = cachedBlendOpaque(
+        color,
+        theme.colors.surface,
+        isHappeningNow
+            ? (theme.isDarkMode ? 0.20 : 0.12)
+            : (theme.isDarkMode ? 0.08 : 0.045)
+    );
+
+    return (
+        <Pressable
+            onPress={() => {
+                Haptics.selectionAsync();
+                onPressTask?.(item);
+            }}
+            style={({ pressed }) => [
+                styles.eventCard,
+                {
+                    backgroundColor: rowBg,
+                    borderColor: isHappeningNow ? `${color}66` : palette.defaultCardBorder,
+                    borderWidth: 1,
+                },
+                pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`${row.label} at ${row.timeLabel}`}
+            testID={`agenda-task-${row.dateKey}-${item.id ?? row.indexInDay}`}
+        >
+            <View style={styles.eventCardInner}>
+                <View style={styles.contentCol}>
+                    <View style={styles.titleRow}>
+                        <View
+                            style={[
+                                styles.iconPill,
+                                {
+                                    backgroundColor: palette.defaultIconBg,
+                                    borderColor: `${color}35`,
+                                    borderWidth: 1,
+                                },
+                            ]}
+                        >
+                            <Ionicons name={row.iconName} size={17} color={color} />
+                        </View>
+                        <Text
+                            style={[styles.titleText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}
+                            numberOfLines={1}
+                        >
+                            {row.label}
+                        </Text>
+                    </View>
+                    {isHappeningNow && (
+                        <View style={[styles.nowPill, { backgroundColor: color }]}>
+                            <Text style={styles.nowPillText}>NOW</Text>
+                        </View>
+                    )}
+                </View>
+
+                <View style={styles.timeCol}>
+                    <Text style={[styles.timeText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                        {row.timeLabel}
+                    </Text>
+                    <Text style={[styles.durationText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
+                        {row.duration}m
+                    </Text>
+                </View>
+
+                <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} style={{ opacity: 0.5 }} />
+            </View>
+        </Pressable>
+    );
+});
+AgendaEventRowContent.displayName = 'AgendaEventRowContent';
+
+const AnimatedAgendaEventRow = memo<EventRowContentProps & {
     isClosing: boolean;
     shouldStaggerEnter: boolean;
-    theme: Theme;
-    onPressTask?: (item: RoutineItem) => void;
-}>(({ row, isToday, isClosing, shouldStaggerEnter, theme, onPressTask }) => {
+}>(({ isClosing, shouldStaggerEnter, ...contentProps }) => {
+    const { row } = contentProps;
     const progress = useSharedValue(shouldStaggerEnter ? 0 : 1);
 
     useEffect(() => {
@@ -127,156 +313,36 @@ const AgendaEventRow = memo<{
         ],
     }));
 
-    if (row.kind === 'empty' || !row.item) {
-        return (
-            <Animated.View
-                style={[
-                    staggerStyle,
-                    styles.emptyRow,
-                    {
-                        backgroundColor: blendOpaque(theme.colors.surface, theme.colors.background, 0.55),
-                        borderColor: theme.colors.border,
-                    },
-                ]}
-            >
-                <Ionicons
-                    name="calendar-clear-outline"
-                    size={13}
-                    color={theme.colors.textSecondary}
-                    style={{ opacity: 0.45 }}
-                />
-                <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
-                    No tasks scheduled
-                </Text>
-            </Animated.View>
-        );
-    }
-
-    const item = row.item;
-    const color = getTaskColor(item, row.indexInDay, theme.isDarkMode);
-    const iconName = ICON_MAP[item.imageKey ?? ''] ?? 'ellipse-outline';
-    const label = item.task ?? item.imageKey?.replace(/_/g, ' ') ?? 'Task';
-    const duration = item.duration ?? 30;
-
-    // Check if task is currently happening (only for today)
-    let isHappeningNow = false;
-    if (isToday && item.time) {
-        const now = new Date();
-        const nowMin = now.getHours() * 60 + now.getMinutes();
-        const startMin = timeToMinutes(item.time);
-        isHappeningNow = nowMin >= startMin && nowMin < startMin + duration;
-    }
-
-    const gradientStart = blendOpaque(
-        color,
-        theme.colors.surface,
-        isHappeningNow
-            ? (theme.isDarkMode ? 0.22 : 0.14)
-            : (theme.isDarkMode ? 0.14 : 0.085)
-    );
-    const gradientEnd = theme.colors.surface;
-
     return (
         <Animated.View style={staggerStyle}>
-            <Pressable
-                onPress={() => {
-                    Haptics.selectionAsync();
-                    onPressTask?.(item);
-                }}
-                style={({ pressed }) => [
-                    styles.eventCard,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderColor: isHappeningNow
-                            ? `${color}66`
-                            : (theme.isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)'),
-                        borderWidth: 1,
-                    },
-                    pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={`${label} at ${fmtTime12h(item.time)}`}
-                testID={`agenda-task-${row.dateKey}-${item.id ?? row.indexInDay}`}
-            >
-                <LinearGradient
-                    colors={[gradientStart, gradientEnd]}
-                    start={{ x: 0.05, y: 0 }}
-                    end={{ x: 0.72, y: 1 }}
-                    style={styles.eventCardInner}
-                >
-                    {/* Task icon (very left of pill) + name */}
-                    <View style={styles.contentCol}>
-                        <View style={styles.titleRow}>
-                            <View
-                                style={[
-                                    styles.iconPill,
-                                    {
-                                        backgroundColor: theme.isDarkMode
-                                            ? 'rgba(255, 255, 255, 0.12)'
-                                            : 'rgba(255, 255, 255, 0.88)',
-                                        borderColor: `${color}35`,
-                                        borderWidth: 1,
-                                    },
-                                ]}
-                            >
-                                <Ionicons name={iconName} size={17} color={color} />
-                            </View>
-                            <Text
-                                style={[styles.titleText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}
-                                numberOfLines={1}
-                            >
-                                {label}
-                            </Text>
-                        </View>
-                        {isHappeningNow && (
-                            <View style={[styles.nowPill, { backgroundColor: color }]}>
-                                <Text style={styles.nowPillText}>NOW</Text>
-                            </View>
-                        )}
-                    </View>
-
-                    {/* Time + duration on the right */}
-                    <View style={styles.timeCol}>
-                        <Text style={[styles.timeText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                            {fmtTime12h(item.time)}
-                        </Text>
-                        <Text style={[styles.durationText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
-                            {duration}m
-                        </Text>
-                    </View>
-
-                    <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} style={{ opacity: 0.5 }} />
-                </LinearGradient>
-            </Pressable>
+            <AgendaEventRowContent {...contentProps} />
         </Animated.View>
     );
 });
-AgendaEventRow.displayName = 'AgendaEventRow';
+AnimatedAgendaEventRow.displayName = 'AnimatedAgendaEventRow';
 
-const ESTIMATED_ROW_HEIGHT = 58;
-const ESTIMATED_EMPTY_HEIGHT = 48;
-
-const AgendaDayBody = memo<{
-    dayBody: AgendaDayBodyItem;
+const AnimatedAgendaDayBody = memo<{
+    rows: AgendaRowItem[];
     isToday: boolean;
+    nowMinutes: number;
     isClosing: boolean;
     shouldStaggerEnter: boolean;
     theme: Theme;
+    palette: AgendaThemePalette;
     onPressTask?: (item: RoutineItem) => void;
-}>(({ dayBody, isToday, isClosing, shouldStaggerEnter, theme, onPressTask }) => {
-    const isEmpty = dayBody.rows.length === 1 && dayBody.rows[0].kind === 'empty';
+}>(({ rows, isToday, nowMinutes, isClosing, shouldStaggerEnter, theme, palette, onPressTask }) => {
+    const isEmpty = rows.length === 1 && rows[0].kind === 'empty';
     const estimatedHeight = isEmpty
         ? ESTIMATED_EMPTY_HEIGHT
-        : dayBody.rows.length * ESTIMATED_ROW_HEIGHT;
+        : rows.length * ESTIMATED_ROW_HEIGHT;
 
     const [measuredHeight, setMeasuredHeight] = useState<number>(estimatedHeight);
     const [isAnimatingHeight, setIsAnimatingHeight] = useState<boolean>(
         shouldStaggerEnter || isClosing
     );
 
-    const effectiveCount = Math.max(1, Math.min(dayBody.rows.length, MAX_STAGGER_ITEMS));
+    const effectiveCount = Math.max(1, Math.min(rows.length, MAX_STAGGER_ITEMS));
     const animDuration = (effectiveCount - 1) * STAGGER_STEP_MS + 180;
-
     const containerHeight = useSharedValue(shouldStaggerEnter ? 0 : estimatedHeight);
 
     useEffect(() => {
@@ -324,14 +390,16 @@ const AgendaDayBody = memo<{
                     }
                 }}
             >
-                {dayBody.rows.map((row) => (
-                    <AgendaEventRow
+                {rows.map((row) => (
+                    <AnimatedAgendaEventRow
                         key={row.key}
                         row={row}
                         isToday={isToday}
+                        nowMinutes={nowMinutes}
                         isClosing={isClosing}
                         shouldStaggerEnter={shouldStaggerEnter}
                         theme={theme}
+                        palette={palette}
                         onPressTask={onPressTask}
                     />
                 ))}
@@ -339,7 +407,397 @@ const AgendaDayBody = memo<{
         </Animated.View>
     );
 });
+AnimatedAgendaDayBody.displayName = 'AnimatedAgendaDayBody';
+
+const AgendaDayBody = memo<{
+    rows: AgendaRowItem[];
+    isToday: boolean;
+    nowMinutes: number;
+    isClosing: boolean;
+    shouldStaggerEnter: boolean;
+    theme: Theme;
+    palette: AgendaThemePalette;
+    onPressTask?: (item: RoutineItem) => void;
+}>(({ rows, isToday, nowMinutes, isClosing, shouldStaggerEnter, theme, palette, onPressTask }) => {
+    // Fast static path during normal scrolling: zero Reanimated hooks or onLayout state updates
+    if (!isClosing && !shouldStaggerEnter) {
+        return (
+            <View>
+                {rows.map((row) => (
+                    <AgendaEventRowContent
+                        key={row.key}
+                        row={row}
+                        isToday={isToday}
+                        nowMinutes={nowMinutes}
+                        theme={theme}
+                        palette={palette}
+                        onPressTask={onPressTask}
+                    />
+                ))}
+            </View>
+        );
+    }
+
+    return (
+        <AnimatedAgendaDayBody
+            rows={rows}
+            isToday={isToday}
+            nowMinutes={nowMinutes}
+            isClosing={isClosing}
+            shouldStaggerEnter={shouldStaggerEnter}
+            theme={theme}
+            palette={palette}
+            onPressTask={onPressTask}
+        />
+    );
+});
 AgendaDayBody.displayName = 'AgendaDayBody';
+
+const AgendaSectionHeader = memo<{
+    section: AgendaSection;
+    isToday: boolean;
+    isCollapsed: boolean;
+    isAnimating: boolean;
+    isClosing: boolean;
+    theme: Theme;
+    palette: AgendaThemePalette;
+    onToggleCollapse: (dateKey: string, taskCount: number) => void;
+}>(({ section, isToday, isCollapsed, isAnimating, isClosing, theme, palette, onToggleCollapse }) => {
+    const d = section.date;
+    const pillBadgeBg = isToday ? palette.todayPillBg : palette.defaultPillBg;
+
+    const headerInner = (
+        <>
+            <View style={styles.sectionHeaderLeft}>
+                <View
+                    style={[
+                        styles.dayNumPill,
+                        isToday
+                            ? { backgroundColor: theme.colors.primary }
+                            : {
+                                backgroundColor: palette.defaultIconBg,
+                                borderColor: palette.defaultIconBorder,
+                                borderWidth: 1,
+                            },
+                    ]}
+                >
+                    <Text
+                        style={[
+                            styles.dayNumPillText,
+                            {
+                                color: isToday ? '#FFFFFF' : theme.colors.text,
+                                fontFamily: theme.fonts.bold,
+                            },
+                        ]}
+                    >
+                        {d.getDate()}
+                    </Text>
+                </View>
+                <View>
+                    <Text
+                        style={[
+                            styles.sectionDateText,
+                            {
+                                color: isToday ? theme.colors.primaryText : theme.colors.text,
+                                fontFamily: theme.fonts.bold,
+                            },
+                        ]}
+                    >
+                        {DAY_FULL[d.getDay()]}
+                    </Text>
+                    <Text
+                        style={[
+                            styles.sectionMonthSub,
+                            {
+                                color: theme.colors.textSecondary,
+                                fontFamily: theme.fonts.medium,
+                            },
+                        ]}
+                    >
+                        {MONTH_SHORT[d.getMonth()]} {d.getFullYear()}
+                    </Text>
+                </View>
+                {isToday && (
+                    <View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
+                        <Text
+                            style={[
+                                styles.todayBadgeText,
+                                { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            TODAY
+                        </Text>
+                    </View>
+                )}
+            </View>
+            <View style={styles.sectionHeaderRight}>
+                {section.taskCount > 0 && (
+                    <View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
+                        <Text
+                            style={[
+                                styles.sectionCount,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            {section.taskCount} {section.taskCount === 1 ? 'task' : 'tasks'}
+                        </Text>
+                    </View>
+                )}
+                <DayHeaderChevron
+                    isCollapsed={isCollapsed}
+                    isAnimating={isAnimating}
+                    isClosing={isClosing}
+                    color={isToday ? theme.colors.primary : theme.colors.textSecondary}
+                />
+            </View>
+        </>
+    );
+
+    return (
+        <Pressable
+            onPress={() => onToggleCollapse(section.dateKey, section.taskCount)}
+            testID={`agenda-day-header-${section.dateKey}`}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !isCollapsed }}
+            accessibilityLabel={`${DAY_FULL[d.getDay()]} ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${section.taskCount} tasks`}
+            style={({ pressed }) => [
+                styles.sectionHeader,
+                {
+                    borderTopColor: theme.colors.border,
+                    borderBottomColor: isToday ? `${theme.colors.primary}45` : theme.colors.border,
+                    borderBottomWidth: isToday ? 1.5 : 1,
+                },
+                pressed && { opacity: 0.85 },
+            ]}
+        >
+            {isToday ? (
+                <LinearGradient
+                    colors={palette.todayHeaderColors}
+                    start={GRADIENT_START}
+                    end={HEADER_GRADIENT_END}
+                    style={styles.sectionHeaderInner}
+                >
+                    {headerInner}
+                </LinearGradient>
+            ) : (
+                <View style={[styles.sectionHeaderInner, { backgroundColor: palette.defaultHeaderBg }]}>
+                    {headerInner}
+                </View>
+            )}
+        </Pressable>
+    );
+});
+AgendaSectionHeader.displayName = 'AgendaSectionHeader';
+
+const AgendaDayBlock = memo<{
+    section: AgendaSection;
+    isToday: boolean;
+    isCollapsed: boolean;
+    isClosing: boolean;
+    shouldStaggerEnter: boolean;
+    nowMinutes: number;
+    theme: Theme;
+    palette: AgendaThemePalette;
+    onToggleCollapse: (dateKey: string, taskCount: number) => void;
+    onPressTask?: (item: RoutineItem) => void;
+    onDayLayout: (dateKey: string, height: number) => void;
+}>(({
+    section,
+    isToday,
+    isCollapsed,
+    isClosing,
+    shouldStaggerEnter,
+    nowMinutes,
+    theme,
+    palette,
+    onToggleCollapse,
+    onPressTask,
+    onDayLayout,
+}) => {
+    const handleLayout = useCallback((e: LayoutChangeEvent) => {
+        onDayLayout(section.dateKey, e.nativeEvent.layout.height);
+    }, [onDayLayout, section.dateKey]);
+
+    return (
+        <View onLayout={handleLayout}>
+            <AgendaSectionHeader
+                section={section}
+                isToday={isToday}
+                isCollapsed={isCollapsed || isClosing}
+                isAnimating={isClosing || shouldStaggerEnter}
+                isClosing={isClosing}
+                theme={theme}
+                palette={palette}
+                onToggleCollapse={onToggleCollapse}
+            />
+            {!isCollapsed && (
+                <AgendaDayBody
+                    rows={section.rows}
+                    isToday={isToday}
+                    nowMinutes={nowMinutes}
+                    isClosing={isClosing}
+                    shouldStaggerEnter={shouldStaggerEnter}
+                    theme={theme}
+                    palette={palette}
+                    onPressTask={onPressTask}
+                />
+            )}
+            <View style={styles.sectionFooterSpacer} />
+        </View>
+    );
+});
+AgendaDayBlock.displayName = 'AgendaDayBlock';
+
+function getCurrentMinutes(): number {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+}
+
+interface RoutineIndex {
+    byDow: RoutineItem[][];
+    byDate: Map<string, RoutineItem[]>;
+}
+
+/** Pre-indexes routine items by day-of-week and explicit date in O(M) for fast day-section building. */
+function buildRoutineIndex(routineItems: RoutineItem[]): RoutineIndex {
+    const byDow: RoutineItem[][] = [[], [], [], [], [], [], []];
+    const byDate = new Map<string, RoutineItem[]>();
+
+    for (let i = 0; i < routineItems.length; i++) {
+        const item = routineItems[i];
+        if (item.daysOfWeek) {
+            for (let j = 0; j < item.daysOfWeek.length; j++) {
+                const dow = item.daysOfWeek[j];
+                if (dow >= 0 && dow <= 6) {
+                    byDow[dow].push(item);
+                }
+            }
+        }
+        if (item.date) {
+            let list = byDate.get(item.date);
+            if (!list) {
+                list = [];
+                byDate.set(item.date, list);
+            }
+            list.push(item);
+        }
+    }
+
+    return { byDow, byDate };
+}
+
+/** Builds a single AgendaSection at `offset` days from `baseDay` using a pre-built RoutineIndex. */
+function buildAgendaSection(baseDay: Date, offset: number, routineIndex: RoutineIndex): AgendaSection {
+    const d = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + offset);
+    const dateKey = fmtDateKey(d);
+    const dowItems = routineIndex.byDow[d.getDay()];
+    const dateItems = routineIndex.byDate.get(dateKey);
+
+    const items: RoutineItem[] = [];
+    if (dowItems.length > 0 || (dateItems && dateItems.length > 0)) {
+        const groupMap = new Map<string, RoutineItem[]>();
+        const addItem = (it: RoutineItem) => {
+            const key = it.parentId || (it.daysOfWeek && it.daysOfWeek.length > 0 ? it.id : `${it.task.toLowerCase().trim()}_${it.time}`);
+            let group = groupMap.get(key);
+            if (!group) {
+                group = [];
+                groupMap.set(key, group);
+            }
+            group.push(it);
+        };
+
+        for (let i = 0; i < dowItems.length; i++) {
+            const it = dowItems[i];
+            if (it.date !== dateKey) {
+                addItem(it);
+            }
+        }
+        if (dateItems) {
+            for (let i = 0; i < dateItems.length; i++) {
+                addItem(dateItems[i]);
+            }
+        }
+
+        groupMap.forEach((group) => {
+            const oneOff = group.find(i => i.date === dateKey);
+            if (oneOff) {
+                if (!oneOff.isSkipped) items.push(oneOff);
+            } else {
+                for (let i = 0; i < group.length; i++) {
+                    items.push(group[i]);
+                }
+            }
+        });
+
+        if (items.length > 1) {
+            items.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+        }
+    }
+
+    const totalInDay = Math.max(1, items.length);
+    const rows: AgendaRowItem[] =
+        items.length > 0
+            ? items.map((item, idx) => ({
+                kind: 'task',
+                key: `${dateKey}-${item.id ?? idx}`,
+                dateKey,
+                item,
+                indexInDay: idx,
+                totalInDay,
+                startMinutes: timeToMinutes(item.time),
+                timeLabel: fmtTime12h(item.time),
+                duration: item.duration ?? 30,
+                label: item.task ?? item.imageKey?.replace(/_/g, ' ') ?? 'Task',
+                iconName: ICON_MAP[item.imageKey ?? ''] ?? 'ellipse-outline',
+            }))
+            : [
+                {
+                    kind: 'empty',
+                    key: `${dateKey}-empty`,
+                    dateKey,
+                    indexInDay: 0,
+                    totalInDay: 1,
+                    startMinutes: 0,
+                    timeLabel: '',
+                    duration: 0,
+                    label: '',
+                    iconName: 'ellipse-outline',
+                },
+            ];
+
+    return {
+        date: d,
+        dateKey,
+        taskCount: items.length,
+        rows,
+    };
+}
+
+function buildAgendaRange(
+    startOffset: number,
+    endOffset: number,
+    baseDay: Date,
+    routineIndex: RoutineIndex
+): AgendaSection[] {
+    const count = Math.max(0, endOffset - startOffset + 1);
+    const result = new Array<AgendaSection>(count);
+    for (let i = 0; i < count; i++) {
+        result[i] = buildAgendaSection(baseDay, startOffset + i, routineIndex);
+    }
+    return result;
+}
+
+function areAgendaPropsEqual(prev: AgendaViewProps, next: AgendaViewProps): boolean {
+    return (
+        prev.today === next.today &&
+        prev.routineItems === next.routineItems &&
+        prev.scrollToken === next.scrollToken &&
+        prev.onScrollActiveDate === next.onScrollActiveDate &&
+        prev.onPressTask === next.onPressTask &&
+        prev.onCollapseHeader === next.onCollapseHeader &&
+        prev.theme === next.theme
+    );
+}
 
 export const AgendaView: React.FC<AgendaViewProps> = memo(({
     selectedDate,
@@ -352,7 +810,6 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     theme,
 }) => {
     const listRef = useRef<FlatList<AgendaSection>>(null);
-    // Start locked and require actual user scroll before viewability events can mutate selectedDate
     const isProgrammaticScroll = useRef(true);
     const hasUserScrolled = useRef(false);
     const programmaticTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -361,6 +818,16 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const isAnimatedScrollRef = useRef(false);
     const reanchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const anchorSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const selectedDateRef = useRef(selectedDate);
+    selectedDateRef.current = selectedDate;
+
+    const [nowMinutes, setNowMinutes] = useState<number>(getCurrentMinutes);
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setNowMinutes(getCurrentMinutes());
+        }, 60_000);
+        return () => clearInterval(interval);
+    }, []);
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -373,128 +840,197 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const [collapsedDates, setCollapsedDates] = useState<Record<string, boolean>>({});
     const [closingDates, setClosingDates] = useState<Record<string, boolean>>({});
     const [expandingDates, setExpandingDates] = useState<Record<string, boolean>>({});
+    const collapsedDatesRef = useRef(collapsedDates);
+    collapsedDatesRef.current = collapsedDates;
+    const closingDatesRef = useRef(closingDates);
+    closingDatesRef.current = closingDates;
     const collapseTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+    const expandTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
     useEffect(() => {
-        const timers = collapseTimersRef.current;
+        const cTimers = collapseTimersRef.current;
+        const eTimers = expandTimersRef.current;
         return () => {
-            timers.forEach(t => clearTimeout(t));
-            timers.clear();
+            cTimers.forEach(t => clearTimeout(t));
+            cTimers.clear();
+            eTimers.forEach(t => clearTimeout(t));
+            eTimers.clear();
         };
     }, []);
 
     const toggleDayCollapsed = useCallback((dateKey: string, itemCount: number) => {
         Haptics.selectionAsync();
-        const existingTimer = collapseTimersRef.current.get(dateKey);
-        if (existingTimer) {
-            clearTimeout(existingTimer);
+        const existingCollapseTimer = collapseTimersRef.current.get(dateKey);
+        if (existingCollapseTimer) {
+            clearTimeout(existingCollapseTimer);
             collapseTimersRef.current.delete(dateKey);
         }
+        const existingExpandTimer = expandTimersRef.current.get(dateKey);
+        if (existingExpandTimer) {
+            clearTimeout(existingExpandTimer);
+            expandTimersRef.current.delete(dateKey);
+        }
 
-        const isCurrentlyCollapsed = Boolean(collapsedDates[dateKey]) || Boolean(closingDates[dateKey]);
+        const isCurrentlyCollapsed =
+            Boolean(collapsedDatesRef.current[dateKey]) || Boolean(closingDatesRef.current[dateKey]);
+
+        const effectiveCount = Math.max(1, Math.min(itemCount || 1, MAX_STAGGER_ITEMS));
+        const totalAnimMs = (effectiveCount - 1) * STAGGER_STEP_MS + 180;
 
         if (isCurrentlyCollapsed) {
-            // Expand: mount body at height 0 and animate height + staggered rows together
             setClosingDates(prev => (prev[dateKey] ? { ...prev, [dateKey]: false } : prev));
             setExpandingDates(prev => ({ ...prev, [dateKey]: true }));
             setCollapsedDates(prev => ({ ...prev, [dateKey]: false }));
+            const timer = setTimeout(() => {
+                expandTimersRef.current.delete(dateKey);
+                setExpandingDates(prev => (prev[dateKey] ? { ...prev, [dateKey]: false } : prev));
+            }, totalAnimMs + 50);
+            expandTimersRef.current.set(dateKey, timer);
         } else {
-            // Collapse: animate container height -> 0 while rows stagger out bottom-to-top
             setExpandingDates(prev => (prev[dateKey] ? { ...prev, [dateKey]: false } : prev));
             setClosingDates(prev => ({ ...prev, [dateKey]: true }));
-            const effectiveCount = Math.max(1, Math.min(itemCount || 1, MAX_STAGGER_ITEMS));
-            const totalExitMs = (effectiveCount - 1) * STAGGER_STEP_MS + 180;
             const timer = setTimeout(() => {
                 collapseTimersRef.current.delete(dateKey);
                 setCollapsedDates(prev => ({ ...prev, [dateKey]: true }));
                 setClosingDates(prev => ({ ...prev, [dateKey]: false }));
-            }, totalExitMs);
+            }, totalAnimMs);
             collapseTimersRef.current.set(dateKey, timer);
         }
-    }, [collapsedDates, closingDates]);
-
-    const sections: AgendaSection[] = useMemo(() => {
-        const result: AgendaSection[] = [];
-        for (let offset = -AGENDA_DAYS_RADIUS; offset <= AGENDA_DAYS_RADIUS; offset++) {
-            const d = normalizeDay(today);
-            d.setDate(d.getDate() + offset);
-            const dateKey = fmtDateKey(d);
-            const items = getRoutineItemsForDate(routineItems, d)
-                .slice()
-                .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
-
-            const isCollapsed = Boolean(collapsedDates[dateKey]);
-            const totalInDay = Math.max(1, items.length);
-            const rows: AgendaRowItem[] =
-                items.length > 0
-                    ? items.map((item, idx) => ({
-                        kind: 'task',
-                        key: `${dateKey}-${item.id ?? idx}`,
-                        dateKey,
-                        item,
-                        indexInDay: idx,
-                        totalInDay,
-                    }))
-                    : [
-                        {
-                            kind: 'empty',
-                            key: `${dateKey}-empty`,
-                            dateKey,
-                            indexInDay: 0,
-                            totalInDay: 1,
-                        },
-                    ];
-
-            const data: AgendaDayBodyItem[] = isCollapsed
-                ? []
-                : [{ key: `${dateKey}-body`, dateKey, rows }];
-
-            result.push({
-                date: d,
-                dateKey,
-                taskCount: items.length,
-                data,
-            });
-        }
-        return result;
-    }, [today, routineItems, collapsedDates]);
-
-    const SECTION_HEADER_HEIGHT = 58;
-    const SECTION_FOOTER_HEIGHT = 12;
-
-    const getDayBlockHeight = useCallback((sec: AgendaSection): number => {
-        const measured = measuredHeightsRef.current[sec.dateKey];
-        if (measured != null && measured > 0) {
-            return measured;
-        }
-        if (sec.data.length === 0) {
-            return SECTION_HEADER_HEIGHT + SECTION_FOOTER_HEIGHT;
-        }
-        const body = sec.data[0];
-        const isEmpty = body.rows.length === 1 && body.rows[0].kind === 'empty';
-        const bodyH = isEmpty
-            ? ESTIMATED_EMPTY_HEIGHT + 8
-            : body.rows.length * ESTIMATED_ROW_HEIGHT;
-        return SECTION_HEADER_HEIGHT + bodyH + SECTION_FOOTER_HEIGHT;
     }, []);
 
-    const getItemLayout = useCallback(
-        (_data: ArrayLike<AgendaSection> | null | undefined, index: number) => {
-            let offset = 0;
-            for (let i = 0; i < index && i < sections.length; i++) {
-                offset += getDayBlockHeight(sections[i]);
+    const baseDay = useMemo(() => normalizeDay(today), [today]);
+    const routineIndex = useMemo(() => buildRoutineIndex(routineItems), [routineItems]);
+    const baseDayRef = useRef(baseDay);
+    baseDayRef.current = baseDay;
+    const routineIndexRef = useRef(routineIndex);
+    routineIndexRef.current = routineIndex;
+
+    const rangeRef = useRef<{ minOffset: number; maxOffset: number }>({
+        minOffset: -INITIAL_RADIUS,
+        maxOffset: INITIAL_RADIUS,
+    });
+    const isExtendingRef = useRef(false);
+    const pendingScrollTargetRef = useRef<{ key: string; animated: boolean } | null>(null);
+
+    const [sections, setSections] = useState<AgendaSection[]>(() => {
+        const anchor = normalizeDay(selectedDateRef.current ?? today);
+        const initialOffset = Math.round((anchor.getTime() - baseDay.getTime()) / MS_PER_DAY);
+        const minOffset = initialOffset - INITIAL_RADIUS;
+        const maxOffset = initialOffset + INITIAL_RADIUS;
+        rangeRef.current = { minOffset, maxOffset };
+        return buildAgendaRange(minOffset, maxOffset, baseDay, routineIndex);
+    });
+
+    const sectionsRef = useRef(sections);
+    sectionsRef.current = sections;
+
+    // Rebuild only the currently loaded window when routineItems or today changes after mount
+    const prevBuildDepsRef = useRef({ baseDay, routineIndex });
+    useEffect(() => {
+        if (
+            prevBuildDepsRef.current.baseDay === baseDay &&
+            prevBuildDepsRef.current.routineIndex === routineIndex
+        ) {
+            return;
+        }
+        prevBuildDepsRef.current = { baseDay, routineIndex };
+        const { minOffset, maxOffset } = rangeRef.current;
+        setSections(buildAgendaRange(minOffset, maxOffset, baseDay, routineIndex));
+    }, [baseDay, routineIndex]);
+
+    const dateIndexMap = useMemo(() => {
+        const indexMap = new Map<string, number>();
+        for (let i = 0; i < sections.length; i++) {
+            indexMap.set(sections[i].dateKey, i);
+        }
+        return indexMap;
+    }, [sections]);
+
+    const extendPast = useCallback(() => {
+        if (isExtendingRef.current) return;
+        isExtendingRef.current = true;
+        const { minOffset, maxOffset } = rangeRef.current;
+        const start = minOffset - CHUNK_DAYS;
+        const end = minOffset - 1;
+        rangeRef.current = { minOffset: start, maxOffset };
+        const pastSections = buildAgendaRange(start, end, baseDayRef.current, routineIndexRef.current);
+        setSections(prev => [...pastSections, ...prev]);
+    }, []);
+
+    const extendFuture = useCallback(() => {
+        if (isExtendingRef.current) return;
+        isExtendingRef.current = true;
+        const { minOffset, maxOffset } = rangeRef.current;
+        const start = maxOffset + 1;
+        const end = maxOffset + CHUNK_DAYS;
+        rangeRef.current = { minOffset, maxOffset: end };
+        const futureSections = buildAgendaRange(start, end, baseDayRef.current, routineIndexRef.current);
+        setSections(prev => [...prev, ...futureSections]);
+    }, []);
+
+    const extendPastRef = useRef(extendPast);
+    extendPastRef.current = extendPast;
+    const extendFutureRef = useRef(extendFuture);
+    extendFutureRef.current = extendFuture;
+
+    // Precompute prefix-sum offsets so getItemLayout is O(1)
+    const sectionLayouts = useMemo(() => {
+        const lengths = new Array<number>(sections.length);
+        const offsets = new Array<number>(sections.length);
+        let runningOffset = 0;
+
+        for (let i = 0; i < sections.length; i++) {
+            const sec = sections[i];
+            offsets[i] = runningOffset;
+
+            let len: number;
+            const measured = measuredHeightsRef.current[sec.dateKey];
+            if (measured != null && measured > 0) {
+                len = measured;
+            } else if (collapsedDates[sec.dateKey]) {
+                len = SECTION_HEADER_HEIGHT + SECTION_FOOTER_HEIGHT;
+            } else {
+                const isEmpty = sec.rows.length === 1 && sec.rows[0].kind === 'empty';
+                const bodyH = isEmpty
+                    ? ESTIMATED_EMPTY_HEIGHT + 8
+                    : sec.rows.length * ESTIMATED_ROW_HEIGHT;
+                len = SECTION_HEADER_HEIGHT + bodyH + SECTION_FOOTER_HEIGHT;
             }
-            const length = index < sections.length ? getDayBlockHeight(sections[index]) : ESTIMATED_ROW_HEIGHT;
-            return { length, offset, index };
-        },
-        [sections, getDayBlockHeight]
+            lengths[i] = len;
+            runningOffset += len;
+        }
+        return { lengths, offsets };
+    }, [sections, collapsedDates]);
+
+    const getItemLayout = useCallback(
+        (_data: ArrayLike<AgendaSection> | null | undefined, index: number) => ({
+            length: sectionLayouts.lengths[index] ?? ESTIMATED_ROW_HEIGHT,
+            offset: sectionLayouts.offsets[index] ?? 0,
+            index,
+        }),
+        [sectionLayouts]
     );
 
-    const initialSectionIndex = useMemo(() => {
-        const targetKey = fmtDateKey(selectedDate ?? today);
-        const idx = sections.findIndex(s => s.dateKey === targetKey);
-        return idx !== -1 ? idx : AGENDA_DAYS_RADIUS;
-    }, [sections, selectedDate, today]);
+    const initialSectionIndexRef = useRef<number | null>(null);
+    if (initialSectionIndexRef.current === null) {
+        const targetKey = fmtDateKey(selectedDateRef.current ?? today);
+        initialSectionIndexRef.current = dateIndexMap.get(targetKey) ?? INITIAL_RADIUS;
+    }
+    const initialSectionIndex = initialSectionIndexRef.current;
+
+    const palette: AgendaThemePalette = useMemo(() => ({
+        todayHeaderColors: [
+            cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.24 : 0.14),
+            cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.09 : 0.04),
+        ],
+        defaultHeaderBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.92),
+        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF',
+        defaultPillBg: theme.colors.surfaceMuted,
+        emptyRowBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.55),
+        defaultCardBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)',
+        defaultIconBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.9)',
+        defaultIconBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.06)',
+    }), [theme]);
 
     const scheduleReanchor = useCallback(
         (delayMs = 32) => {
@@ -503,8 +1039,8 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             reanchorTimerRef.current = setTimeout(() => {
                 const anchorKey = pendingAnchorKeyRef.current;
                 if (!anchorKey || !listRef.current) return;
-                const idx = sections.findIndex(s => s.dateKey === anchorKey);
-                if (idx === -1) return;
+                const idx = dateIndexMap.get(anchorKey);
+                if (idx === undefined) return;
 
                 isProgrammaticScroll.current = true;
                 if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
@@ -528,14 +1064,27 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                 }, 600);
             }, delayMs);
         },
-        [sections]
+        [dateIndexMap]
     );
 
     const scrollToDate = useCallback(
         (target: Date, animated: boolean) => {
             const targetKey = fmtDateKey(target);
-            const sectionIndex = sections.findIndex(s => s.dateKey === targetKey);
-            if (sectionIndex === -1 || !listRef.current) return;
+            const sectionIndex = dateIndexMap.get(targetKey);
+            if (sectionIndex === undefined) {
+                const targetOffset = Math.round(
+                    (normalizeDay(target).getTime() - baseDay.getTime()) / MS_PER_DAY
+                );
+                const minOffset = targetOffset - INITIAL_RADIUS;
+                const maxOffset = targetOffset + INITIAL_RADIUS;
+                rangeRef.current = { minOffset, maxOffset };
+                pendingScrollTargetRef.current = { key: targetKey, animated: false };
+                pendingAnchorKeyRef.current = targetKey;
+                isAnimatedScrollRef.current = false;
+                setSections(buildAgendaRange(minOffset, maxOffset, baseDay, routineIndex));
+                return;
+            }
+            if (!listRef.current) return;
 
             pendingAnchorKeyRef.current = targetKey;
             isAnimatedScrollRef.current = animated;
@@ -561,31 +1110,62 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                 // Ignore if list not yet measured
             }
         },
-        [sections]
+        [dateIndexMap, baseDay, routineIndex]
     );
 
-    // Scroll to selected date whenever scrollToken increments (tap on date header / Today)
+    useEffect(() => {
+        isExtendingRef.current = false;
+        const pending = pendingScrollTargetRef.current;
+        if (!pending) return;
+        const idx = dateIndexMap.get(pending.key);
+        if (idx === undefined || !listRef.current) return;
+        pendingScrollTargetRef.current = null;
+
+        pendingAnchorKeyRef.current = pending.key;
+        isAnimatedScrollRef.current = pending.animated;
+        if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
+        anchorSettleTimerRef.current = setTimeout(() => {
+            pendingAnchorKeyRef.current = null;
+            isAnimatedScrollRef.current = false;
+        }, pending.animated ? 900 : 600);
+
+        isProgrammaticScroll.current = true;
+        if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
+        programmaticTimer.current = setTimeout(() => {
+            isProgrammaticScroll.current = false;
+        }, 500);
+
+        try {
+            listRef.current.scrollToIndex({
+                index: idx,
+                viewPosition: 0,
+                animated: pending.animated,
+            });
+        } catch {
+            // Ignore if list not yet measured
+        }
+    }, [sections, dateIndexMap]);
+
     const prevScrollToken = useRef(scrollToken);
     useEffect(() => {
         if (prevScrollToken.current === scrollToken) return;
         prevScrollToken.current = scrollToken;
-        const target = selectedDate ?? today;
+        const target = selectedDateRef.current ?? today;
         const targetKey = fmtDateKey(target);
         setCollapsedDates(prev => (prev[targetKey] ? { ...prev, [targetKey]: false } : prev));
         scrollToDate(target, true);
-    }, [scrollToken]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [scrollToken, today, scrollToDate]);
 
-    // Re-anchor to selectedDate/today when routineItems loads asynchronously after mount
     const prevRoutineCount = useRef(routineItems.length);
     useEffect(() => {
         const prevCount = prevRoutineCount.current;
         prevRoutineCount.current = routineItems.length;
         if (prevCount === 0 && routineItems.length > 0 && !hasUserScrolled.current) {
-            const target = selectedDate ?? today;
+            const target = selectedDateRef.current ?? today;
             const t = setTimeout(() => scrollToDate(target, false), 0);
             return () => clearTimeout(t);
         }
-    }, [routineItems.length, selectedDate, today, scrollToDate]);
+    }, [routineItems.length, today, scrollToDate]);
 
     useEffect(() => {
         return () => {
@@ -604,215 +1184,121 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     onScrollActiveDateRef.current = onScrollActiveDate;
 
     const handleViewableItemsChanged = useRef(
-        ({ viewableItems }: { viewableItems: { item?: AgendaSection }[] }) => {
+        ({ viewableItems }: { viewableItems: { item?: AgendaSection; index?: number | null }[] }) => {
             if (!hasUserScrolled.current || isProgrammaticScroll.current || viewableItems.length === 0) return;
             const first = viewableItems.find(v => v.item);
             if (first?.item?.date) {
                 onScrollActiveDateRef.current(first.item.date);
             }
+
+            let firstIndex = Infinity;
+            let lastIndex = -1;
+            for (let i = 0; i < viewableItems.length; i++) {
+                const idx = viewableItems[i].index;
+                if (idx != null) {
+                    if (idx < firstIndex) firstIndex = idx;
+                    if (idx > lastIndex) lastIndex = idx;
+                }
+            }
+
+            if (firstIndex <= EDGE_LOAD_THRESHOLD) {
+                extendPastRef.current();
+            } else if (lastIndex >= sectionsRef.current.length - EDGE_LOAD_THRESHOLD) {
+                extendFutureRef.current();
+            }
         }
     ).current;
 
-    const renderSectionHeader = useCallback(
-        ({ section }: { section: AgendaSection }) => {
-            const isToday = section.dateKey === todayKey;
-            const isCollapsed = Boolean(collapsedDates[section.dateKey]) || Boolean(closingDates[section.dateKey]);
-            const d = section.date;
-            const headerGradientStart = isToday
-                ? blendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.24 : 0.14)
-                : blendOpaque(theme.colors.surface, theme.colors.background, 0.92);
-            const headerGradientEnd = isToday
-                ? blendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.09 : 0.04)
-                : theme.colors.background;
-            const pillBadgeBg = isToday
-                ? (theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF')
-                : theme.colors.surfaceMuted;
-
-            return (
-                <Pressable
-                    onPress={() => toggleDayCollapsed(section.dateKey, section.taskCount)}
-                    testID={`agenda-day-header-${section.dateKey}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: !isCollapsed }}
-                    accessibilityLabel={`${DAY_FULL[d.getDay()]} ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${section.taskCount} tasks`}
-                    style={({ pressed }) => [
-                        styles.sectionHeader,
-                        {
-                            borderTopColor: theme.colors.border,
-                            borderBottomColor: isToday ? `${theme.colors.primary}45` : theme.colors.border,
-                            borderBottomWidth: isToday ? 1.5 : 1,
-                        },
-                        pressed && { opacity: 0.85 },
-                    ]}
-                >
-                    <LinearGradient
-                        colors={[headerGradientStart, headerGradientEnd]}
-                        start={{ x: 0.05, y: 0 }}
-                        end={{ x: 0.78, y: 1 }}
-                        style={styles.sectionHeaderInner}
-                    >
-                        <View style={styles.sectionHeaderLeft}>
-                            <View
-                                style={[
-                                    styles.dayNumPill,
-                                    isToday
-                                        ? { backgroundColor: theme.colors.primary }
-                                        : {
-                                            backgroundColor: theme.isDarkMode
-                                                ? 'rgba(255, 255, 255, 0.10)'
-                                                : 'rgba(255, 255, 255, 0.9)',
-                                            borderColor: theme.isDarkMode
-                                                ? 'rgba(255, 255, 255, 0.10)'
-                                                : 'rgba(15, 23, 42, 0.06)',
-                                            borderWidth: 1,
-                                        },
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.dayNumPillText,
-                                        {
-                                            color: isToday ? '#FFFFFF' : theme.colors.text,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    {d.getDate()}
-                                </Text>
-                            </View>
-                            <View>
-                                <Text
-                                    style={[
-                                        styles.sectionDateText,
-                                        {
-                                            color: isToday ? theme.colors.primaryText : theme.colors.text,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    {DAY_FULL[d.getDay()]}
-                                </Text>
-                                <Text
-                                    style={[
-                                        styles.sectionMonthSub,
-                                        {
-                                            color: theme.colors.textSecondary,
-                                            fontFamily: theme.fonts.medium,
-                                        },
-                                    ]}
-                                >
-                                    {MONTH_SHORT[d.getMonth()]} {d.getFullYear()}
-                                </Text>
-                            </View>
-                            {isToday && (
-                                <View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
-                                    <Text
-                                        style={[
-                                            styles.todayBadgeText,
-                                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                                        ]}
-                                    >
-                                        TODAY
-                                    </Text>
-                                </View>
-                            )}
-                        </View>
-                        <View style={styles.sectionHeaderRight}>
-                            {section.taskCount > 0 && (
-                                <View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
-                                    <Text
-                                        style={[
-                                            styles.sectionCount,
-                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                                        ]}
-                                    >
-                                        {section.taskCount} {section.taskCount === 1 ? 'task' : 'tasks'}
-                                    </Text>
-                                </View>
-                            )}
-                            <DayHeaderChevron
-                                isCollapsed={isCollapsed}
-                                color={isToday ? theme.colors.primary : theme.colors.textSecondary}
-                            />
-                        </View>
-                    </LinearGradient>
-                </Pressable>
-            );
-        },
-        [todayKey, collapsedDates, closingDates, toggleDayCollapsed, theme]
-    );
-
-    const renderSectionFooter = useCallback(
-        () => <View style={styles.sectionFooterSpacer} />,
-        []
-    );
+    const handleDayLayout = useCallback((dateKey: string, h: number) => {
+        if (h > 0 && Math.abs((measuredHeightsRef.current[dateKey] ?? 0) - h) > 0.5) {
+            measuredHeightsRef.current[dateKey] = h;
+            if (pendingAnchorKeyRef.current) {
+                scheduleReanchor(isAnimatedScrollRef.current ? 450 : 32);
+            }
+        }
+    }, [scheduleReanchor]);
 
     const renderDayBlock = useCallback(
-        ({ item: section }: { item: AgendaSection }) => (
-            <View
-                onLayout={(e) => {
-                    const h = e.nativeEvent.layout.height;
-                    if (h > 0 && Math.abs((measuredHeightsRef.current[section.dateKey] ?? 0) - h) > 0.5) {
-                        measuredHeightsRef.current[section.dateKey] = h;
-                        if (pendingAnchorKeyRef.current) {
-                            scheduleReanchor(isAnimatedScrollRef.current ? 450 : 32);
-                        }
-                    }
-                }}
-            >
-                {renderSectionHeader({ section })}
-                {section.data.length > 0 && (
-                    <AgendaDayBody
-                        dayBody={section.data[0]}
-                        isToday={section.dateKey === todayKey}
-                        isClosing={Boolean(closingDates[section.dateKey])}
-                        shouldStaggerEnter={Boolean(expandingDates[section.dateKey])}
-                        theme={theme}
-                        onPressTask={onPressTask}
-                    />
-                )}
-                {renderSectionFooter()}
-            </View>
-        ),
-        [renderSectionHeader, renderSectionFooter, todayKey, closingDates, expandingDates, theme, onPressTask, scheduleReanchor]
+        ({ item: section }: { item: AgendaSection }) => {
+            const isToday = section.dateKey === todayKey;
+            return (
+                <AgendaDayBlock
+                    section={section}
+                    isToday={isToday}
+                    isCollapsed={Boolean(collapsedDates[section.dateKey])}
+                    isClosing={Boolean(closingDates[section.dateKey])}
+                    shouldStaggerEnter={Boolean(expandingDates[section.dateKey])}
+                    nowMinutes={isToday ? nowMinutes : -1}
+                    theme={theme}
+                    palette={palette}
+                    onToggleCollapse={toggleDayCollapsed}
+                    onPressTask={onPressTask}
+                    onDayLayout={handleDayLayout}
+                />
+            );
+        },
+        [
+            todayKey,
+            collapsedDates,
+            closingDates,
+            expandingDates,
+            nowMinutes,
+            theme,
+            palette,
+            toggleDayCollapsed,
+            onPressTask,
+            handleDayLayout,
+        ]
     );
+
+    const onCollapseHeaderRef = useRef(onCollapseHeader);
+    onCollapseHeaderRef.current = onCollapseHeader;
+
+    const handleScrollBeginDrag = useCallback(() => {
+        hasUserScrolled.current = true;
+        pendingAnchorKeyRef.current = null;
+        isAnimatedScrollRef.current = false;
+        if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
+        if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
+        onCollapseHeaderRef.current?.();
+    }, []);
+
+    const handleScrollToIndexFailed = useCallback((info: { index: number }) => {
+        setTimeout(() => {
+            listRef.current?.scrollToIndex({
+                index: Math.min(info.index, sectionsRef.current.length - 1),
+                viewPosition: 0,
+                animated: false,
+            });
+        }, 80);
+    }, []);
 
     return (
         <FlatList
             ref={listRef}
             data={sections}
-            keyExtractor={(item) => item.dateKey}
+            keyExtractor={keyExtractor}
             renderItem={renderDayBlock}
             getItemLayout={getItemLayout}
             initialScrollIndex={initialSectionIndex}
+            maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
+            onEndReached={extendFuture}
+            onEndReachedThreshold={0.5}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
             viewabilityConfig={viewabilityConfig}
             onViewableItemsChanged={handleViewableItemsChanged}
-            onScrollBeginDrag={() => {
-                hasUserScrolled.current = true;
-                pendingAnchorKeyRef.current = null;
-                isAnimatedScrollRef.current = false;
-                if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
-                if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
-                onCollapseHeader?.();
-            }}
-            onScrollToIndexFailed={(info) => {
-                setTimeout(() => {
-                    listRef.current?.scrollToIndex({
-                        index: Math.min(info.index, sections.length - 1),
-                        viewPosition: 0,
-                        animated: false,
-                    });
-                }, 80);
-            }}
-            initialNumToRender={10}
-            maxToRenderPerBatch={8}
-            windowSize={7}
+            onScrollBeginDrag={handleScrollBeginDrag}
+            onScrollToIndexFailed={handleScrollToIndexFailed}
+            initialNumToRender={5}
+            maxToRenderPerBatch={3}
+            updateCellsBatchingPeriod={30}
+            windowSize={5}
+            removeClippedSubviews={Platform.OS === 'android'}
             testID="agenda-section-list"
         />
     );
-});
+}, areAgendaPropsEqual);
 AgendaView.displayName = 'AgendaView';
 
 const styles = StyleSheet.create({
@@ -895,18 +1381,15 @@ const styles = StyleSheet.create({
         fontSize: 12.5,
         opacity: 0.65,
     },
+    chevronCollapsed: {
+        transform: [{ rotate: '-90deg' }],
+    },
     eventCard: {
         marginHorizontal: 16,
         marginVertical: 4,
         borderRadius: 999,
         overflow: 'hidden',
         ...Platform.select({
-            ios: {
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.04,
-                shadowRadius: 8,
-            },
             android: { elevation: 1 },
             web: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)' },
         }),

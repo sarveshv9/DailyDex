@@ -14,6 +14,7 @@ import { Theme } from '../../styles/shared';
 import * as Haptics from '../../utils/haptics';
 import { RoutineItem } from '../../utils/utils';
 import { AgendaView } from './AgendaView';
+import { MONTH_NAMES } from './calendarUtils';
 import { CollapsibleDateHeader } from './CollapsibleDateHeader';
 
 export const TASK_COLORS: Record<string, string> = CATEGORY_COLORS;
@@ -59,9 +60,18 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
     }, [onSelectDate]);
 
     const handleScrollActiveDateFromAgenda = useCallback((date: Date) => {
-        setHeaderMonthAnchor(date);
+        setHeaderMonthAnchor(prev => {
+            if (prev && prev.getFullYear() === date.getFullYear() && prev.getMonth() === date.getMonth()) {
+                return prev;
+            }
+            return date;
+        });
         onSelectDate(date);
     }, [onSelectDate]);
+
+    const handleCollapseHeader = useCallback(() => {
+        setIsHeaderExpanded(prev => (prev ? false : prev));
+    }, []);
 
     const today = useMemo(() => {
         const t = new Date();
@@ -116,7 +126,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                     {({ pressed }) => (
                         <View style={[styles.headerDateRow, pressed && { opacity: 0.6 }]}>
                             <Text style={styles.headerDayMonthText}>
-                                {displayAnchor.toLocaleDateString('en-US', { month: 'long' })}{' '}
+                                {MONTH_NAMES[displayAnchor.getMonth()]}{' '}
                             </Text>
                             <Text style={styles.headerYearText}>
                                 {displayAnchor.getFullYear()}
@@ -176,9 +186,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                     scrollToken={agendaScrollToken}
                     onScrollActiveDate={handleScrollActiveDateFromAgenda}
                     onPressTask={onPressTask}
-                    onCollapseHeader={() => {
-                        if (isHeaderExpanded) setIsHeaderExpanded(false);
-                    }}
+                    onCollapseHeader={handleCollapseHeader}
                     theme={theme}
                 />
             </View>
