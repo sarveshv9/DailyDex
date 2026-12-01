@@ -42,6 +42,7 @@ const RoutineConfirmModalComponent: React.FC<RoutineConfirmModalProps> = ({
             title="Cancel"
             variant="secondary"
             size="md"
+            haptic="none"
             onPress={onCancel}
             style={styles.actionBtn}
           />

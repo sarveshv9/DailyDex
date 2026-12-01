@@ -52,7 +52,7 @@ export const SettingModal = ({
   const save = () => {
     const defaultAvatar = name ? name.trim().charAt(0).toUpperCase() : "U";
     setUser((prev) => ({ ...prev, name, role, email, bio, avatar: defaultAvatar }));
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     if (handleSaveProfile) {
       handleSaveProfile();
     } else {

@@ -24,6 +24,14 @@ export function useAppHaptics() {
   const light = useCallback(() => impact(ImpactFeedbackStyle.Light), [impact]);
   const medium = useCallback(() => impact(ImpactFeedbackStyle.Medium), [impact]);
   const heavy = useCallback(() => impact(ImpactFeedbackStyle.Heavy), [impact]);
+  const soft = useCallback(
+    () => impact(ImpactFeedbackStyle.Soft ?? ImpactFeedbackStyle.Light),
+    [impact]
+  );
+  const rigid = useCallback(
+    () => impact(ImpactFeedbackStyle.Rigid ?? ImpactFeedbackStyle.Medium),
+    [impact]
+  );
 
   const selection = useCallback(async () => {
     if (!isEnabled) return;
@@ -51,16 +59,27 @@ export function useAppHaptics() {
     [notification]
   );
 
+  const celebrate = useCallback(async () => {
+    if (!isEnabled) return;
+    await notification(NotificationFeedbackType.Success);
+    setTimeout(() => {
+      void soft();
+    }, 140);
+  }, [isEnabled, notification, soft]);
+
   return {
     isEnabled,
     impact,
     light,
     medium,
     heavy,
+    soft,
+    rigid,
     selection,
     notification,
     success,
     warning,
     error,
+    celebrate,
   };
 }

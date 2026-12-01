@@ -23,8 +23,6 @@ export default function SettingsScreen() {
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const handleClose = () => {
-    if (settings.hapticsEnabled)
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -32,9 +30,9 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleToggleHaptics = (value: boolean) => {
+  const handleToggleHaptics = async (value: boolean) => {
+    await setHapticsEnabled(value);
     if (value) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setHapticsEnabled(value);
   };
 
   type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -47,8 +45,7 @@ export default function SettingsScreen() {
     isLast = false
   ) => {
     const toggle = () => {
-      if (settings.hapticsEnabled)
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.selectionAsync();
       onValueChange(!value);
     };
 
@@ -95,20 +92,24 @@ export default function SettingsScreen() {
   const renderNavRow = (
     icon: IconName,
     label: string,
-    onPress: () => void,
+    onPress?: () => void,
     isLast = false,
     rightValue?: string
   ) => (
     <Pressable
-      onPress={() => {
-        if (settings.hapticsEnabled)
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress();
-      }}
+      onPress={
+        onPress
+          ? () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onPress();
+            }
+          : undefined
+      }
+      disabled={!onPress}
       style={({ pressed }) => [
         styles.row,
         isLast && { borderBottomWidth: 0 },
-        pressed && {
+        onPress && pressed && {
           backgroundColor: theme.colors.surfaceMuted,
           opacity: 0.85,
         },
@@ -204,7 +205,7 @@ export default function SettingsScreen() {
           {renderNavRow(
             "information-circle-outline",
             "App Version",
-            () => {},
+            undefined,
             true,
             "v1.0.0 (Offline)"
           )}

@@ -135,10 +135,11 @@ export default function FocusScreen() {
   }, [handleStartAudio, startPomodoro, paramTaskId, paramTaskName]);
 
   const toggleTimer = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (isActive) {
+      Haptics.softAsync();
       pauseTimer();
     } else {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       resumeTimer();
     }
   }, [isActive, pauseTimer, resumeTimer]);
@@ -185,7 +186,7 @@ export default function FocusScreen() {
   }, [stopTimer, router]);
 
   const handleRestart = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.rigidAsync();
     stopTimer();
   }, [stopTimer]);
 
@@ -209,7 +210,10 @@ export default function FocusScreen() {
       {/* Header */}
       <FocusHeader
         onBack={requestQuit}
-        onOpenAudioModal={() => setAudioModalVisible(true)}
+        onOpenAudioModal={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setAudioModalVisible(true);
+        }}
         isPlayingAudio={isPlaying}
         theme={theme}
         isDarkMode={isDarkMode}

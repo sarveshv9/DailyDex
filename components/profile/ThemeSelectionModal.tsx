@@ -122,6 +122,7 @@ export function ThemeSelectionModal({
 
     const handleSaveCustom = () => {
         if (!previewId || !previewName) {
+            Haptics.errorAsync();
             Alert.alert("No Pokémon Found", "Type a valid Pokémon name and wait for the preview to load.");
             return;
         }
@@ -140,7 +141,7 @@ export function ThemeSelectionModal({
     };
 
     const handleDeleteCustom = (id: string, isCurrentlyActive: boolean) => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.warningAsync();
         removeCustomTheme(id);
         if (isCurrentlyActive) {
             onSelectTheme(DEFAULT_THEME_NAME);

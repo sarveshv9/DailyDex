@@ -52,7 +52,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   const { theme: contextTheme } = useTheme();
   const theme = customTheme ?? contextTheme;
   const insets = useSafeAreaInsets();
-  const { light } = useAppHaptics();
+  const { soft } = useAppHaptics();
   const shared = useMemo(() => getSharedStyles(theme), [theme]);
   const styles = useMemo(() => getStyles(theme, insets.bottom), [theme, insets.bottom]);
 
@@ -111,8 +111,12 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
     transform: [{ translateY: sheetTranslateY.value }],
   }));
 
-  const handleClose = () => {
-    light();
+  const handleBackdropClose = () => {
+    onClose();
+  };
+
+  const handleCloseButton = () => {
+    soft();
     onClose();
   };
 
@@ -124,7 +128,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
       visible={showModal}
       transparent
       animationType="none"
-      onRequestClose={handleClose}
+      onRequestClose={handleBackdropClose}
       statusBarTranslucent
     >
       <KeyboardAvoidingView
@@ -132,7 +136,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
         style={styles.container}
       >
         <Animated.View style={[shared.modalBackdrop, backdropAnimatedStyle]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleBackdropClose} />
         </Animated.View>
 
         <Animated.View style={[styles.sheet, contentContainerStyle, sheetAnimatedStyle]}>
@@ -147,7 +151,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
 
               {showCloseButton && (
                 <Pressable
-                  onPress={handleClose}
+                  onPress={handleCloseButton}
                   style={({ pressed }) => [
                     shared.modalCloseButton,
                     styles.closeButtonMargin,

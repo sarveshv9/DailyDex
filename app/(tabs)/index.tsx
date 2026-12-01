@@ -226,7 +226,7 @@ function HomeScreen() {
     try {
       if (isRefresh) {
         setRefreshing(true);
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.rigidAsync();
       }
       const setupComplete = await AsyncStorage.getItem(SETUP_KEY);
       const routineData = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);
@@ -384,6 +384,7 @@ function HomeScreen() {
   }, []);
 
   const handleStartSetup = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/setup");
   }, [router]);
 
@@ -409,7 +410,7 @@ function HomeScreen() {
       if (isNowCompleted) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       } else {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.softAsync();
       }
 
       const updated = routines.map((item) =>
@@ -444,9 +445,16 @@ function HomeScreen() {
       });
 
       if (isNowCompleted) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        const todayRemaining = updated.filter(
+          (t) => t.category === "today" && !t.completed
+        );
+        if (todayRemaining.length === 0) {
+          Haptics.celebrateAsync();
+        } else {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
       } else {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.softAsync();
       }
 
       setTodoTasks(updated);
@@ -481,7 +489,7 @@ function HomeScreen() {
         category: "today",
       };
 
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.rigidAsync();
       const updated = [newTask, ...todoTasks];
       setTodoTasks(updated);
 
@@ -501,7 +509,7 @@ function HomeScreen() {
 
   const handleOpenFocusForTodo = useCallback(
     (task: Task) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.rigidAsync();
       router.push({
         pathname: "/focus" as any,
         params: {
@@ -520,6 +528,7 @@ function HomeScreen() {
       if (!originalTask) return;
 
       const doFinalSave = () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const newRoutines = routines.map((item) =>
           item.id === updatedTask.id ? updatedTask : item
         );
@@ -614,6 +623,7 @@ function HomeScreen() {
             {
               text: "Skip this date",
               onPress: () => {
+                Haptics.warningAsync();
                 const dateStr = getDateString(currentMinuteTime);
                 const newItem: RoutineItem = {
                   ...taskToDelete,
@@ -631,6 +641,7 @@ function HomeScreen() {
               text: "Delete all days",
               style: "destructive",
               onPress: () => {
+                Haptics.warningAsync();
                 persistRoutines(
                   routines.filter((item) => item.id !== taskToDelete.id)
                 );
@@ -661,6 +672,7 @@ function HomeScreen() {
             text: "Delete",
             style: "destructive",
             onPress: () => {
+              Haptics.warningAsync();
               persistRoutines(
                 routines.filter((item) => item.id !== taskToDelete.id)
               );

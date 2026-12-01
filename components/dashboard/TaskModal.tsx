@@ -136,10 +136,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
             <View style={styles.topActionsRow}>
               <TouchableOpacity
                 style={styles.circleBtn}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  closeWithoutSave();
-                }}
+                onPress={closeWithoutSave}
                 hitSlop={10}
               >
                 <Ionicons name="close" size={20} color={theme.colors.text} />
@@ -155,6 +152,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 title="Save"
                 variant="primary"
                 size="sm"
+                haptic="success"
                 icon={<Ionicons name="checkmark" size={16} color={theme.colors.onPrimary} />}
                 onPress={() => closeAndSave(editedTask)}
               />

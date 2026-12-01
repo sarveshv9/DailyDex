@@ -71,7 +71,7 @@ function CustomTabBar({
   // Add haptic feedback and icon pop when active tab changes
   useEffect(() => {
     if (prevIndex.current !== state.index) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.selectionAsync();
       prevIndex.current = state.index;
     }
 
@@ -135,7 +135,6 @@ function CustomTabBar({
         }
 
         if (targetIndex !== state.index) {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           navigateToTab(state.routes[targetIndex].key);
         }
       }

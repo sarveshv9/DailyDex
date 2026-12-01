@@ -258,7 +258,10 @@ export function StepPick({
                     </Text>
 
                     <Pressable
-                        onPress={onSkip}
+                        onPress={() => {
+                            Haptics.softAsync();
+                            onSkip();
+                        }}
                         style={styles.skipBtn}
                         hitSlop={10}
                     >
@@ -437,7 +440,10 @@ export function StepPick({
                                     shadowColor: theme.colors.primary,
                                 },
                             ]}
-                            onPress={onNext}
+                            onPress={() => {
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                                onNext();
+                            }}
                             accessibilityRole="button"
                             accessibilityLabel="Next Step"
                         >

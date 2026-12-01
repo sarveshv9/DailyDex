@@ -239,7 +239,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
 
   /* ── Icon Selection from Modal ── */
   const handleSelectIcon = (chosenKey: string) => {
-    Haptics.selectionAsync();
     if (!iconPickerTarget) return;
 
     if (iconPickerTarget.type === "editing") {
@@ -255,6 +254,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
   const handleSaveAll = () => {
     if (isEditing) {
       if (!formData.task.trim() || !formData.time.trim()) {
+        Haptics.errorAsync();
         Alert.alert("Missing Information", "Please enter a task name and start time.");
         return;
       }
@@ -265,6 +265,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
 
     const validTasks = stackedTasks.filter((t) => t.task.trim().length > 0);
     if (validTasks.length === 0) {
+      Haptics.errorAsync();
       Alert.alert("Empty Task", "Please enter at least one task name.");
       return;
     }
@@ -350,10 +351,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
           {/* ── Minimal Header ── */}
           <View style={styles.header}>
             <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onClose();
-              }}
+              onPress={onClose}
               style={({ pressed }) => [styles.headerBtn, pressed && { opacity: 0.6 }]}
               hitSlop={12}
             >

@@ -323,7 +323,6 @@ export default function ProfileScreen() {
   const handleSaveProfile = async () => {
     setIsEditingProfile(false);
     setEditProfileModalOpen(false);
-    if (settings.hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await AsyncStorage.setItem(PROFILE_SETUP_STORAGE_KEY, "true");
       await AsyncStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(user));

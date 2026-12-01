@@ -406,7 +406,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     };
 
     set(nextState);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     const alertTitle = nextPhase === "work" ? "Break Over" : "Break Finished";
     const alertBody = nextPhase === "work" ? "Ready for your next focused session?" : "Break has ended.";
@@ -431,7 +431,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
     };
 
     set(runningState);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     const alertTitle = pomodoroPhase === "work" ? "Break Over" : "Break Finished";
     const alertBody = pomodoroPhase === "work" ? "Ready for your next focused session?" : "Break has ended.";
@@ -443,7 +443,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
 
   _handleTimerCompletion: () => {
     clearScheduledTimeouts();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Haptics.celebrateAsync();
     cancelFocusTimerAlarm();
 
     const { pomodoroMode, pomodoroPhase, pomodoroSession, duration } = get();

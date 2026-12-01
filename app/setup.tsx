@@ -540,7 +540,7 @@ function StepTimes({
                 <Pressable
                     style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
                     onPress={() => {
-                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                        Haptics.celebrateAsync();
                         onSave();
                     }}
                     disabled={saving}
@@ -1021,6 +1021,7 @@ export default function SetupScreen() {
                                     <Pressable
                                         style={styles.skipModalPrimaryBtn}
                                         onPress={() => {
+                                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                                             setSkipModalVisible(false);
                                             saveWithHabits();
                                         }}
@@ -1035,6 +1036,7 @@ export default function SetupScreen() {
                                     <Pressable
                                         style={styles.skipModalSecondaryBtn}
                                         onPress={() => {
+                                            Haptics.warningAsync();
                                             setSkipModalVisible(false);
                                             saveMinimal();
                                         }}
@@ -1050,6 +1052,7 @@ export default function SetupScreen() {
                                 <Pressable
                                     style={styles.skipModalPrimaryBtn}
                                     onPress={() => {
+                                        Haptics.softAsync();
                                         setSkipModalVisible(false);
                                         saveMinimal();
                                     }}

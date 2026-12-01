@@ -63,7 +63,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
       primaryButtonText = "Start 5m Rest";
       primaryButtonIcon = "cafe-outline";
       primaryButtonAction = () => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         onStartNextPomoPhase?.();
       };
       secondaryButtonText = "End Session Early";
@@ -76,7 +75,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
       primaryButtonText = "Start 15m Long Rest";
       primaryButtonIcon = "cafe-outline";
       primaryButtonAction = () => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         onStartNextPomoPhase?.();
       };
       secondaryButtonText = "Finish Session";
@@ -89,7 +87,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
       primaryButtonText = "Start Focus Sprint (25m)";
       primaryButtonIcon = "play";
       primaryButtonAction = () => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         onStartNextPomoPhase?.();
       };
       secondaryButtonText = "End Session Early";

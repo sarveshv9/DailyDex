@@ -45,7 +45,6 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
           values={["Free Timer", "Pomodoro"]}
           selectedIndex={selectedMode === "Pomodoro" ? 1 : 0}
           onChange={(event) => {
-            Haptics.selectionAsync();
             onSelectMode(
               event.nativeEvent.selectedSegmentIndex === 0
                 ? "Free"

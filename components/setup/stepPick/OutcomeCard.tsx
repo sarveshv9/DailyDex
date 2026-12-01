@@ -52,13 +52,11 @@ export function OutcomeCard({
 
     const handleHeaderPress = () => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-        Haptics.selectionAsync();
         onToggleExpand();
     };
 
     const handleToggleAllPress = (e: any) => {
         e?.stopPropagation?.();
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onToggleAll();
     };
 

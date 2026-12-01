@@ -113,7 +113,7 @@ export default function RoutineScreen() {
         },
         (buttonIndex) => {
           if (buttonIndex === 1) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            Haptics.warningAsync();
             action();
           }
         }
@@ -357,7 +357,6 @@ export default function RoutineScreen() {
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
       if (y < -60 && listOpen) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         closeList();
       }
     },
@@ -722,7 +721,7 @@ export default function RoutineScreen() {
     if (isNowCompleted) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.softAsync();
     }
 
     setAllRoutines((prev) => {

@@ -177,7 +177,7 @@ const TaskItemComponent = ({
     if (!task.completed) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
-      Haptics.selectionAsync();
+      Haptics.softAsync();
     }
     if (!task.completed && useTimerStore.getState().taskId === task.id) {
       useTimerStore.getState().stopTimer();
@@ -199,7 +199,6 @@ const TaskItemComponent = ({
   }, [onEdit, task]);
 
   const handleDeletePress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     onDelete(task.id);
   }, [onDelete, task.id]);
 
@@ -375,6 +374,7 @@ const TaskModalInner = ({
   const handleSave = () => {
     const trimmed = taskText.trim();
     if (!trimmed) {
+      Haptics.errorAsync();
       if (Platform.OS === "web") {
         window.alert("Please enter a task description");
       } else {
@@ -924,11 +924,13 @@ export default function TodoScreen() {
             message,
           },
           (buttonIndex) => {
-            if (buttonIndex === 1) action();
+            if (buttonIndex === 1) {
+              Haptics.warningAsync();
+              action();
+            }
           }
         );
       } else {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         setConfirmState({ visible: true, title, message, confirmText, action });
       }
     },

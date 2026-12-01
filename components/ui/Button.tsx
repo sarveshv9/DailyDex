@@ -24,7 +24,16 @@ import { getSharedStyles, Theme } from "../../styles/shared";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
-export type ButtonHaptic = "light" | "medium" | "heavy" | "selection" | "none";
+export type ButtonHaptic =
+  | "light"
+  | "medium"
+  | "heavy"
+  | "soft"
+  | "rigid"
+  | "selection"
+  | "success"
+  | "warning"
+  | "none";
 
 export interface ButtonProps {
   title?: string;
@@ -53,14 +62,24 @@ export const Button: React.FC<ButtonProps> = ({
   loading = false,
   icon,
   iconPosition = "left",
-  haptic = "light",
+  haptic,
   style,
   textStyle,
   fullWidth = false,
   hitSlop,
 }) => {
   const { theme } = useTheme();
-  const { light, medium, heavy, selection } = useAppHaptics();
+  const { light, medium, heavy, soft, rigid, selection, success, warning } =
+    useAppHaptics();
+  const resolvedHaptic: ButtonHaptic =
+    haptic ??
+    (variant === "destructive"
+      ? "warning"
+      : variant === "primary"
+        ? "medium"
+        : variant === "ghost"
+          ? "soft"
+          : "light");
   const styles = useMemo(() => getStyles(theme, variant, size), [theme, variant, size]);
 
   const scale = useSharedValue(1);
@@ -86,10 +105,14 @@ export const Button: React.FC<ButtonProps> = ({
   const handlePress = async () => {
     if (disabled || loading) return;
 
-    if (haptic === "light") light();
-    else if (haptic === "medium") medium();
-    else if (haptic === "heavy") heavy();
-    else if (haptic === "selection") selection();
+    if (resolvedHaptic === "light") light();
+    else if (resolvedHaptic === "medium") medium();
+    else if (resolvedHaptic === "heavy") heavy();
+    else if (resolvedHaptic === "soft") soft();
+    else if (resolvedHaptic === "rigid") rigid();
+    else if (resolvedHaptic === "selection") selection();
+    else if (resolvedHaptic === "success") success();
+    else if (resolvedHaptic === "warning") warning();
 
     await onPress();
   };

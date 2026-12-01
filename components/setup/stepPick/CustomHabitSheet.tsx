@@ -77,7 +77,7 @@ function CustomHabitContent({
         const trimmedName = name.trim();
         if (!trimmedName) return;
 
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
         // Check for duplicates (case-insensitive)
         const duplicate = existingTemplates.find(

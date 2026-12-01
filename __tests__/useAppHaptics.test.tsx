@@ -67,6 +67,16 @@ describe("useAppHaptics", () => {
       await hookResult!.success();
     });
     expect(Haptics.notificationAsync).toHaveBeenCalledWith("Success");
+
+    await act(async () => {
+      await hookResult!.soft();
+    });
+    expect(Haptics.impactAsync).toHaveBeenCalledWith("Light");
+
+    await act(async () => {
+      await hookResult!.rigid();
+    });
+    expect(Haptics.impactAsync).toHaveBeenCalledWith("Medium");
   });
 
   it("suppresses haptic calls when haptics are disabled in settings", async () => {

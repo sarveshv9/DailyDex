@@ -279,12 +279,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           text="Task Start Alarm"
           subtext="Play an alarm when a scheduled task is due"
           value={settings.notifications.taskReminders}
-          onValueChange={() => {
-            if (settings.hapticsEnabled) {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }
-            toggleNotification("taskReminders");
-          }}
+          onValueChange={() => toggleNotification("taskReminders")}
         />
         <SettingSwitchItem
           theme={theme}

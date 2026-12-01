@@ -16,8 +16,14 @@ jest.mock("../utils/haptics", () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
   selectionAsync: jest.fn(),
-  ImpactFeedbackStyle: { Light: "Light", Medium: "Medium" },
-  NotificationFeedbackType: { Success: "Success", Warning: "Warning" },
+  softAsync: jest.fn(),
+  rigidAsync: jest.fn(),
+  successAsync: jest.fn(),
+  warningAsync: jest.fn(),
+  errorAsync: jest.fn(),
+  celebrateAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: "Light", Medium: "Medium", Heavy: "Heavy", Soft: "Soft", Rigid: "Rigid" },
+  NotificationFeedbackType: { Success: "Success", Warning: "Warning", Error: "Error" },
 }));
 
 jest.mock("../utils/notifications", () => ({

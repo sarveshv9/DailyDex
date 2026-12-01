@@ -257,13 +257,13 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
     const selectedStr = fmtDateKey(selectedDate);
 
     const prevMonth = useCallback(() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.selectionAsync();
         if (month === 0) { setYear(y => y - 1); setMonth(11); }
         else setMonth(m => m - 1);
     }, [month]);
 
     const nextMonth = useCallback(() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.selectionAsync();
         if (month === 11) { setYear(y => y + 1); setMonth(0); }
         else setMonth(m => m + 1);
     }, [month]);
@@ -343,10 +343,7 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
             {/* ── Month Navigation ── */}
             <View style={nav.container}>
                 <Pressable
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        prevMonth();
-                    }}
+                    onPress={prevMonth}
                     hitSlop={16}
                     style={({ pressed }) => [nav.chevronBtn, pressed && { opacity: 0.6 }]}
                 >
@@ -363,10 +360,7 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
                 </View>
 
                 <Pressable
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        nextMonth();
-                    }}
+                    onPress={nextMonth}
                     hitSlop={16}
                     style={({ pressed }) => [nav.chevronBtn, pressed && { opacity: 0.6 }]}
                 >

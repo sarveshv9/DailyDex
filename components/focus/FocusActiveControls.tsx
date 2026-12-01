@@ -92,7 +92,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
           disabled={!isResetEnabled}
           onPress={() => {
             if (!isResetEnabled) return;
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Haptics.rigidAsync();
             onResetTimer();
           }}
           accessibilityRole="button"
@@ -125,10 +125,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
         {/* Pomodoro Advance Phase Pill */}
         {pomodoroMode && (
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onAdvancePomodoroPhase();
-            }}
+            onPress={onAdvancePomodoroPhase}
             accessibilityRole="button"
             accessibilityLabel={
               isLastPomoPhase ? "Finish Pomodoro session" : "Skip to next phase"

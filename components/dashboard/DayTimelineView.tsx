@@ -53,7 +53,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
     }
 
     const handleSelectDateFromHeader = useCallback((date: Date) => {
-        Haptics.selectionAsync();
         setHeaderMonthAnchor(date);
         onSelectDate(date);
         setAgendaScrollToken(t => t + 1);
@@ -98,10 +97,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             {/* ── Header ── */}
             <View style={styles.header}>
                 <Pressable
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        router.back();
-                    }}
+                    onPress={() => router.back()}
                     style={styles.backButton}
                     testID="back-button"
                 >
