@@ -66,7 +66,7 @@ const sampleRoutines: RoutineItem[] = [
 ];
 
 describe('DayTimelineView (Teams-style Calendar)', () => {
-    it('renders collapsible date header and synced agenda list by default, and toggles to week time-grid', async () => {
+    it('renders collapsible date header and synced agenda list without view toggle', async () => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const onSelectDate = jest.fn();
@@ -85,6 +85,7 @@ describe('DayTimelineView (Teams-style Calendar)', () => {
         expect(getByTestId('day-timeline-view')).toBeTruthy();
         expect(getByTestId('agenda-section-list')).toBeTruthy();
         expect(getByTestId('date-header-drag-handle')).toBeTruthy();
+        expect(queryByTestId('view-toggle-btn')).toBeNull();
 
         // Today button is hidden when today is already selected
         expect(queryByTestId('today-jump-btn')).toBeNull();
@@ -94,12 +95,6 @@ describe('DayTimelineView (Teams-style Calendar)', () => {
         expect(monthToggle.props.accessibilityLabel).toBe('Expand month calendar');
         await fireEvent.press(monthToggle);
         expect(getByTestId('month-drawer-toggle').props.accessibilityLabel).toBe('Collapse month calendar');
-
-        // Toggle to Week Time-Grid view
-        const viewToggle = getByTestId('view-toggle-btn');
-        expect(viewToggle.props.accessibilityLabel).toBe('Switch to week time-grid');
-        await fireEvent.press(viewToggle);
-        expect(getByTestId('view-toggle-btn').props.accessibilityLabel).toBe('Switch to agenda list');
     });
 
     it('shows Today jump button when a non-today date is selected and jumps back to today', async () => {

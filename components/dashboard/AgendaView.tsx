@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     FlatList,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
@@ -165,9 +167,14 @@ const AgendaEventRow = memo<{
         isHappeningNow = nowMin >= startMin && nowMin < startMin + duration;
     }
 
-    const cardBg = isHappeningNow
-        ? blendOpaque(color, theme.colors.surface, theme.isDarkMode ? 0.08 : 0.05)
-        : theme.colors.surface;
+    const gradientStart = blendOpaque(
+        color,
+        theme.colors.surface,
+        isHappeningNow
+            ? (theme.isDarkMode ? 0.22 : 0.14)
+            : (theme.isDarkMode ? 0.14 : 0.085)
+    );
+    const gradientEnd = theme.colors.surface;
 
     return (
         <Animated.View style={staggerStyle}>
@@ -179,63 +186,74 @@ const AgendaEventRow = memo<{
                 style={({ pressed }) => [
                     styles.eventCard,
                     {
-                        backgroundColor: cardBg,
-                        borderColor: isHappeningNow ? `${color}77` : theme.colors.border,
-                        borderWidth: StyleSheet.hairlineWidth,
+                        backgroundColor: theme.colors.surface,
+                        borderColor: isHappeningNow
+                            ? `${color}66`
+                            : (theme.isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)'),
+                        borderWidth: 1,
                     },
-                    pressed && { opacity: 0.78, transform: [{ scale: 0.99 }] },
+                    pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={`${label} at ${fmtTime12h(item.time)}`}
                 testID={`agenda-task-${row.dateKey}-${item.id ?? row.indexInDay}`}
             >
-                {/* Task icon (very left of pill) + name */}
-                <View style={styles.contentCol}>
-                    <View style={styles.titleRow}>
-                        <View
-                            style={[
-                                styles.iconPill,
-                                {
-                                    backgroundColor: blendOpaque(color, theme.colors.surface, theme.isDarkMode ? 0.10 : 0.06),
-                                    borderColor: color,
-                                    borderWidth: 1.5,
-                                },
-                            ]}
-                        >
-                            <Ionicons name={iconName} size={17} color={color} />
+                <LinearGradient
+                    colors={[gradientStart, gradientEnd]}
+                    start={{ x: 0.05, y: 0 }}
+                    end={{ x: 0.72, y: 1 }}
+                    style={styles.eventCardInner}
+                >
+                    {/* Task icon (very left of pill) + name */}
+                    <View style={styles.contentCol}>
+                        <View style={styles.titleRow}>
+                            <View
+                                style={[
+                                    styles.iconPill,
+                                    {
+                                        backgroundColor: theme.isDarkMode
+                                            ? 'rgba(255, 255, 255, 0.12)'
+                                            : 'rgba(255, 255, 255, 0.88)',
+                                        borderColor: `${color}35`,
+                                        borderWidth: 1,
+                                    },
+                                ]}
+                            >
+                                <Ionicons name={iconName} size={17} color={color} />
+                            </View>
+                            <Text
+                                style={[styles.titleText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}
+                                numberOfLines={1}
+                            >
+                                {label}
+                            </Text>
                         </View>
-                        <Text
-                            style={[styles.titleText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}
-                            numberOfLines={1}
-                        >
-                            {label}
+                        {isHappeningNow && (
+                            <View style={[styles.nowPill, { backgroundColor: color }]}>
+                                <Text style={styles.nowPillText}>NOW</Text>
+                            </View>
+                        )}
+                    </View>
+
+                    {/* Time + duration on the right */}
+                    <View style={styles.timeCol}>
+                        <Text style={[styles.timeText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                            {fmtTime12h(item.time)}
+                        </Text>
+                        <Text style={[styles.durationText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
+                            {duration}m
                         </Text>
                     </View>
-                    {isHappeningNow && (
-                        <View style={[styles.nowPill, { backgroundColor: color }]}>
-                            <Text style={styles.nowPillText}>NOW</Text>
-                        </View>
-                    )}
-                </View>
 
-                {/* Time + duration on the right */}
-                <View style={styles.timeCol}>
-                    <Text style={[styles.timeText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        {fmtTime12h(item.time)}
-                    </Text>
-                    <Text style={[styles.durationText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
-                        {duration}m
-                    </Text>
-                </View>
-
-                <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} style={{ opacity: 0.5 }} />
+                    <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} style={{ opacity: 0.5 }} />
+                </LinearGradient>
             </Pressable>
         </Animated.View>
     );
 });
 AgendaEventRow.displayName = 'AgendaEventRow';
 
-const ESTIMATED_ROW_HEIGHT = 56;
+const ESTIMATED_ROW_HEIGHT = 58;
 const ESTIMATED_EMPTY_HEIGHT = 48;
 
 const AgendaDayBody = memo<{
@@ -338,6 +356,11 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const isProgrammaticScroll = useRef(true);
     const hasUserScrolled = useRef(false);
     const programmaticTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const measuredHeightsRef = useRef<Record<string, number>>({});
+    const pendingAnchorKeyRef = useRef<string | null>(fmtDateKey(selectedDate ?? today));
+    const isAnimatedScrollRef = useRef(false);
+    const reanchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const anchorSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         const t = setTimeout(() => {
@@ -436,10 +459,14 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         return result;
     }, [today, routineItems, collapsedDates]);
 
-    const SECTION_HEADER_HEIGHT = 54;
+    const SECTION_HEADER_HEIGHT = 58;
     const SECTION_FOOTER_HEIGHT = 12;
 
     const getDayBlockHeight = useCallback((sec: AgendaSection): number => {
+        const measured = measuredHeightsRef.current[sec.dateKey];
+        if (measured != null && measured > 0) {
+            return measured;
+        }
         if (sec.data.length === 0) {
             return SECTION_HEADER_HEIGHT + SECTION_FOOTER_HEIGHT;
         }
@@ -469,11 +496,54 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         return idx !== -1 ? idx : AGENDA_DAYS_RADIUS;
     }, [sections, selectedDate, today]);
 
+    const scheduleReanchor = useCallback(
+        (delayMs = 32) => {
+            if (!pendingAnchorKeyRef.current) return;
+            if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
+            reanchorTimerRef.current = setTimeout(() => {
+                const anchorKey = pendingAnchorKeyRef.current;
+                if (!anchorKey || !listRef.current) return;
+                const idx = sections.findIndex(s => s.dateKey === anchorKey);
+                if (idx === -1) return;
+
+                isProgrammaticScroll.current = true;
+                if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
+                programmaticTimer.current = setTimeout(() => {
+                    isProgrammaticScroll.current = false;
+                }, 450);
+
+                try {
+                    listRef.current.scrollToIndex({
+                        index: idx,
+                        viewPosition: 0,
+                        animated: false,
+                    });
+                } catch {
+                    // Ignore if list not yet measured
+                }
+
+                if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
+                anchorSettleTimerRef.current = setTimeout(() => {
+                    pendingAnchorKeyRef.current = null;
+                }, 600);
+            }, delayMs);
+        },
+        [sections]
+    );
+
     const scrollToDate = useCallback(
         (target: Date, animated: boolean) => {
             const targetKey = fmtDateKey(target);
             const sectionIndex = sections.findIndex(s => s.dateKey === targetKey);
             if (sectionIndex === -1 || !listRef.current) return;
+
+            pendingAnchorKeyRef.current = targetKey;
+            isAnimatedScrollRef.current = animated;
+            if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
+            anchorSettleTimerRef.current = setTimeout(() => {
+                pendingAnchorKeyRef.current = null;
+                isAnimatedScrollRef.current = false;
+            }, animated ? 900 : 600);
 
             isProgrammaticScroll.current = true;
             if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
@@ -520,6 +590,8 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     useEffect(() => {
         return () => {
             if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
+            if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
+            if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
         };
     }, []);
 
@@ -546,9 +618,15 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             const isToday = section.dateKey === todayKey;
             const isCollapsed = Boolean(collapsedDates[section.dateKey]) || Boolean(closingDates[section.dateKey]);
             const d = section.date;
-            const headerBg = isToday
-                ? blendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.16 : 0.10)
-                : blendOpaque(theme.colors.surface, theme.colors.background, 0.85);
+            const headerGradientStart = isToday
+                ? blendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.24 : 0.14)
+                : blendOpaque(theme.colors.surface, theme.colors.background, 0.92);
+            const headerGradientEnd = isToday
+                ? blendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.09 : 0.04)
+                : theme.colors.background;
+            const pillBadgeBg = isToday
+                ? (theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF')
+                : theme.colors.surfaceMuted;
 
             return (
                 <Pressable
@@ -560,89 +638,104 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                     style={({ pressed }) => [
                         styles.sectionHeader,
                         {
-                            backgroundColor: headerBg,
                             borderTopColor: theme.colors.border,
                             borderBottomColor: isToday ? `${theme.colors.primary}45` : theme.colors.border,
+                            borderBottomWidth: isToday ? 1.5 : 1,
                         },
-                        pressed && { opacity: 0.82 },
+                        pressed && { opacity: 0.85 },
                     ]}
                 >
-                    <View style={styles.sectionHeaderLeft}>
-                        <View
-                            style={[
-                                styles.dayNumPill,
-                                {
-                                    backgroundColor: isToday ? theme.colors.primary : theme.colors.surfaceMuted,
-                                },
-                            ]}
-                        >
-                            <Text
+                    <LinearGradient
+                        colors={[headerGradientStart, headerGradientEnd]}
+                        start={{ x: 0.05, y: 0 }}
+                        end={{ x: 0.78, y: 1 }}
+                        style={styles.sectionHeaderInner}
+                    >
+                        <View style={styles.sectionHeaderLeft}>
+                            <View
                                 style={[
-                                    styles.dayNumPillText,
-                                    {
-                                        color: isToday ? '#FFFFFF' : theme.colors.text,
-                                        fontFamily: theme.fonts.bold,
-                                    },
+                                    styles.dayNumPill,
+                                    isToday
+                                        ? { backgroundColor: theme.colors.primary }
+                                        : {
+                                            backgroundColor: theme.isDarkMode
+                                                ? 'rgba(255, 255, 255, 0.10)'
+                                                : 'rgba(255, 255, 255, 0.9)',
+                                            borderColor: theme.isDarkMode
+                                                ? 'rgba(255, 255, 255, 0.10)'
+                                                : 'rgba(15, 23, 42, 0.06)',
+                                            borderWidth: 1,
+                                        },
                                 ]}
                             >
-                                {d.getDate()}
-                            </Text>
-                        </View>
-                        <View>
-                            <Text
-                                style={[
-                                    styles.sectionDateText,
-                                    {
-                                        color: isToday ? theme.colors.primaryText : theme.colors.text,
-                                        fontFamily: theme.fonts.bold,
-                                    },
-                                ]}
-                            >
-                                {DAY_FULL[d.getDay()]}
-                            </Text>
-                            <Text
-                                style={[
-                                    styles.sectionMonthSub,
-                                    {
-                                        color: theme.colors.textSecondary,
-                                        fontFamily: theme.fonts.medium,
-                                    },
-                                ]}
-                            >
-                                {MONTH_SHORT[d.getMonth()]} {d.getFullYear()}
-                            </Text>
-                        </View>
-                        {isToday && (
-                            <View style={[styles.todayBadge, { backgroundColor: theme.colors.primarySoft }]}>
                                 <Text
                                     style={[
-                                        styles.todayBadgeText,
-                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                        styles.dayNumPillText,
+                                        {
+                                            color: isToday ? '#FFFFFF' : theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                        },
                                     ]}
                                 >
-                                    TODAY
+                                    {d.getDate()}
                                 </Text>
                             </View>
-                        )}
-                    </View>
-                    <View style={styles.sectionHeaderRight}>
-                        {section.taskCount > 0 && (
-                            <View style={[styles.countPill, { backgroundColor: theme.colors.surfaceMuted }]}>
+                            <View>
                                 <Text
                                     style={[
-                                        styles.sectionCount,
-                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                        styles.sectionDateText,
+                                        {
+                                            color: isToday ? theme.colors.primaryText : theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                        },
                                     ]}
                                 >
-                                    {section.taskCount} {section.taskCount === 1 ? 'task' : 'tasks'}
+                                    {DAY_FULL[d.getDay()]}
+                                </Text>
+                                <Text
+                                    style={[
+                                        styles.sectionMonthSub,
+                                        {
+                                            color: theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.medium,
+                                        },
+                                    ]}
+                                >
+                                    {MONTH_SHORT[d.getMonth()]} {d.getFullYear()}
                                 </Text>
                             </View>
-                        )}
-                        <DayHeaderChevron
-                            isCollapsed={isCollapsed}
-                            color={theme.colors.textSecondary}
-                        />
-                    </View>
+                            {isToday && (
+                                <View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
+                                    <Text
+                                        style={[
+                                            styles.todayBadgeText,
+                                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        TODAY
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
+                        <View style={styles.sectionHeaderRight}>
+                            {section.taskCount > 0 && (
+                                <View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
+                                    <Text
+                                        style={[
+                                            styles.sectionCount,
+                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        {section.taskCount} {section.taskCount === 1 ? 'task' : 'tasks'}
+                                    </Text>
+                                </View>
+                            )}
+                            <DayHeaderChevron
+                                isCollapsed={isCollapsed}
+                                color={isToday ? theme.colors.primary : theme.colors.textSecondary}
+                            />
+                        </View>
+                    </LinearGradient>
                 </Pressable>
             );
         },
@@ -656,7 +749,17 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
 
     const renderDayBlock = useCallback(
         ({ item: section }: { item: AgendaSection }) => (
-            <View>
+            <View
+                onLayout={(e) => {
+                    const h = e.nativeEvent.layout.height;
+                    if (h > 0 && Math.abs((measuredHeightsRef.current[section.dateKey] ?? 0) - h) > 0.5) {
+                        measuredHeightsRef.current[section.dateKey] = h;
+                        if (pendingAnchorKeyRef.current) {
+                            scheduleReanchor(isAnimatedScrollRef.current ? 450 : 32);
+                        }
+                    }
+                }}
+            >
                 {renderSectionHeader({ section })}
                 {section.data.length > 0 && (
                     <AgendaDayBody
@@ -671,7 +774,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                 {renderSectionFooter()}
             </View>
         ),
-        [renderSectionHeader, renderSectionFooter, todayKey, closingDates, expandingDates, theme, onPressTask]
+        [renderSectionHeader, renderSectionFooter, todayKey, closingDates, expandingDates, theme, onPressTask, scheduleReanchor]
     );
 
     return (
@@ -688,6 +791,10 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             onViewableItemsChanged={handleViewableItemsChanged}
             onScrollBeginDrag={() => {
                 hasUserScrolled.current = true;
+                pendingAnchorKeyRef.current = null;
+                isAnimatedScrollRef.current = false;
+                if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
+                if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
                 onCollapseHeader?.();
             }}
             onScrollToIndexFailed={(info) => {
@@ -713,13 +820,16 @@ const styles = StyleSheet.create({
         paddingBottom: 120,
     },
     sectionHeader: {
+        marginBottom: 6,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        overflow: 'hidden',
+    },
+    sectionHeaderInner: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
         paddingVertical: 10,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderBottomWidth: 1,
     },
     sectionHeaderLeft: {
         flexDirection: 'row',
@@ -786,15 +896,27 @@ const styles = StyleSheet.create({
         opacity: 0.65,
     },
     eventCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
         marginHorizontal: 16,
         marginVertical: 4,
+        borderRadius: 999,
+        overflow: 'hidden',
+        ...Platform.select({
+            ios: {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.04,
+                shadowRadius: 8,
+            },
+            android: { elevation: 1 },
+            web: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)' },
+        }),
+    },
+    eventCardInner: {
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingVertical: 6,
         paddingLeft: 6,
         paddingRight: 14,
-        borderRadius: 999,
-        overflow: 'hidden',
     },
     timeCol: {
         alignItems: 'flex-end',
