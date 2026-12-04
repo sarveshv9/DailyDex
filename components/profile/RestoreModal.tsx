@@ -3,7 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,10 +13,12 @@ import {
   View,
 } from "react-native";
 import { Theme, getSharedStyles } from "../../styles/shared";
+import { showDialog } from "../../stores/dialogStore";
 import * as Haptics from "../../utils/haptics";
 import { scheduleRoutineNotifications } from "../../utils/notifications";
 import { RoutineItem } from "../../utils/utils";
 import { ROUTINE_STORAGE_KEY } from "../../constants/storageKeys";
+import { DecisionModalHost } from "../ui/DecisionModal";
 
 interface RestoreModalProps {
   visible: boolean;
@@ -38,7 +39,11 @@ export function RestoreModal({
 
   const handleRestore = async () => {
     if (!jsonText.trim()) {
-      Alert.alert("Missing Data", "Please paste your JSON backup data first.");
+      showDialog({
+        title: "Missing Data",
+        message: "Please paste your JSON backup data first.",
+        tone: "warning",
+      });
       return;
     }
 
@@ -48,16 +53,21 @@ export function RestoreModal({
       try {
         parsed = JSON.parse(jsonText.trim());
       } catch {
-        Alert.alert(
-          "Invalid JSON",
-          "The pasted text is not valid JSON format. Please verify the content you exported."
-        );
+        showDialog({
+          title: "Invalid JSON",
+          message: "The pasted text is not valid JSON format. Please verify the content you exported.",
+          tone: "danger",
+        });
         setIsRestoring(false);
         return;
       }
 
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        Alert.alert("Invalid Format", "Backup data must be a JSON key-value object.");
+        showDialog({
+          title: "Invalid Format",
+          message: "Backup data must be a JSON key-value object.",
+          tone: "danger",
+        });
         setIsRestoring(false);
         return;
       }
@@ -66,10 +76,11 @@ export function RestoreModal({
       const zenKeys = keys.filter((k) => k.startsWith("@zen_"));
 
       if (zenKeys.length === 0) {
-        Alert.alert(
-          "Unrecognized Backup",
-          "No Zen App keys (such as routines, tasks, or stats) were detected in this JSON."
-        );
+        showDialog({
+          title: "Unrecognized Backup",
+          message: "No Zen App keys (such as routines, tasks, or stats) were detected in this JSON.",
+          tone: "warning",
+        });
         setIsRestoring(false);
         return;
       }
@@ -96,23 +107,29 @@ export function RestoreModal({
       }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        "Restore Complete",
-        `Successfully restored ${zenKeys.length} categories of app data!`,
-        [
+      showDialog({
+        title: "Restore Complete",
+        message: `Successfully restored ${zenKeys.length} categories of app data!`,
+        tone: "success",
+        buttons: [
           {
             text: "OK",
+            style: "primary",
             onPress: () => {
               setJsonText("");
               onRestoreSuccess();
               onClose();
             },
           },
-        ]
-      );
+        ],
+      });
     } catch (e) {
       console.error("Failed to restore backup:", e);
-      Alert.alert("Restore Failed", "An error occurred while importing your backup data.");
+      showDialog({
+        title: "Restore Failed",
+        message: "An error occurred while importing your backup data.",
+        tone: "danger",
+      });
     } finally {
       setIsRestoring(false);
     }
@@ -196,6 +213,7 @@ export function RestoreModal({
             </Pressable>
           </View>
         </View>
+        {visible && <DecisionModalHost />}
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -3,7 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-    Alert,
     BackHandler,
     KeyboardAvoidingView,
     Modal,
@@ -26,6 +25,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Theme } from "../styles/shared";
 import { useTheme } from "../context/ThemeContext";
+import { showDialog } from "../stores/dialogStore";
 import * as Haptics from "../utils/haptics";
 import { scheduleRoutineNotifications } from "../utils/notifications";
 import { getRoutineIcon, RoutineItem } from "../utils/utils";
@@ -631,7 +631,11 @@ export default function SetupScreen() {
             resetDraft();
         } catch (e) {
             console.error("Failed to save setup data", e);
-            Alert.alert("Setup Error", "Failed to save your routine. Please try again.");
+            showDialog({
+                title: "Setup Error",
+                message: "Failed to save your routine. Please try again.",
+                tone: "danger",
+            });
             setSaving(false);
             return;
         }
@@ -914,10 +918,11 @@ export default function SetupScreen() {
                             setStep(2);
                         } else {
                             if (wakeTime.trim().toLowerCase() === sleepTime.trim().toLowerCase()) {
-                                Alert.alert(
-                                    "Identical Times",
-                                    "Your wake time and sleep time cannot be the same. Please set a restorative sleep window."
-                                );
+                                showDialog({
+                                    title: "Identical Times",
+                                    message: "Your wake time and sleep time cannot be the same. Please set a restorative sleep window.",
+                                    tone: "warning",
+                                });
                                 return;
                             }
                             setStep(3);

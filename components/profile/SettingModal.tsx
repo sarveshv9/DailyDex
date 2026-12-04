@@ -1,8 +1,9 @@
 // components/profile/SettingModal.tsx
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Theme, getSharedStyles } from "../../styles/shared";
+import { showDialog } from "../../stores/dialogStore";
 import * as Haptics from "../../utils/haptics";
 import { ModalSheet } from "../ui/ModalSheet";
 
@@ -56,8 +57,12 @@ export const SettingModal = ({
     if (handleSaveProfile) {
       handleSaveProfile();
     } else {
-      Alert.alert("Saved", "Profile updated successfully.");
       onClose();
+      showDialog({
+        title: "Saved",
+        message: "Profile updated successfully.",
+        tone: "success",
+      });
     }
   };
 

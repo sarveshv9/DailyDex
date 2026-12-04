@@ -9,8 +9,8 @@ import {
     Text,
     TextInput,
     View,
-    Alert,
 } from "react-native";
+import { showDialog } from "../../stores/dialogStore";
 import { AppSwitch } from "../ui/AppSwitch";
 import {
     createTheme,
@@ -123,7 +123,11 @@ export function ThemeSelectionModal({
     const handleSaveCustom = () => {
         if (!previewId || !previewName) {
             Haptics.errorAsync();
-            Alert.alert("No Pokémon Found", "Type a valid Pokémon name and wait for the preview to load.");
+            showDialog({
+                title: "No Pokémon Found",
+                message: "Type a valid Pokémon name and wait for the preview to load.",
+                tone: "warning",
+            });
             return;
         }
 

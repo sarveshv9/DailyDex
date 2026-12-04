@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Alert, Linking, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import { create } from "zustand";
+import { showDialog } from "./dialogStore";
 import { ROUTINE_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../constants/storageKeys";
 import {
   cancelAllRoutineNotifications,
@@ -145,14 +146,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
             AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(revertedSettings)).catch(
               () => {}
             );
-            Alert.alert(
-              "Notifications Disabled",
-              "Please enable notification permissions in your device settings to receive task start alarms.",
-              [
+            showDialog({
+              title: "Notifications Disabled",
+              message: "Please enable notification permissions in your device settings to receive task reminders.",
+              tone: "warning",
+              buttons: [
                 { text: "Cancel", style: "cancel" },
-                { text: "Open Settings", onPress: () => Linking.openSettings() },
-              ]
-            );
+                { text: "Open Settings", style: "primary", onPress: () => Linking.openSettings() },
+              ],
+            });
             return;
           }
         }

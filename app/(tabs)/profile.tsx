@@ -5,7 +5,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   RefreshControl,
@@ -29,6 +28,7 @@ import { useSettings } from "../../context/SettingsContext";
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
 import { useSetupStore } from "../../stores/setupStore";
+import { showDialog } from "../../stores/dialogStore";
 import {
   STORAGE_KEYS,
   USER_PROFILE_STORAGE_KEY,
@@ -134,11 +134,11 @@ export default function ProfileScreen() {
         });
       }
     } catch (e) {
-      if (Platform.OS === "web") {
-        window.alert("Failed to create backup.");
-      } else {
-        Alert.alert("Error", "Failed to create backup.");
-      }
+      showDialog({
+        title: "Error",
+        message: "Failed to create backup.",
+        tone: "danger",
+      });
       console.error(e);
     }
   };
@@ -177,62 +177,48 @@ export default function ProfileScreen() {
         }
         await AsyncStorage.multiRemove([TASKS_STORAGE_KEY, STORAGE_KEYS.LEGACY_TASKS]);
         if (settings.hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        if (Platform.OS === "web") {
-          window.alert("All tasks and custom routines have been reset except Wake Up and Sleep.");
-        } else {
-          Alert.alert("Success", "All tasks and custom routines have been reset except Wake Up and Sleep.");
-        }
+        showDialog({
+          title: "Success",
+          message: "All tasks and custom routines have been reset except Wake Up and Sleep.",
+          tone: "success",
+        });
       } catch (e) {
         console.error("Failed to reset tasks", e);
-        if (Platform.OS === "web") {
-          window.alert("Could not reset tasks.");
-        } else {
-          Alert.alert("Error", "Could not reset tasks.");
-        }
+        showDialog({
+          title: "Error",
+          message: "Could not reset tasks.",
+          tone: "danger",
+        });
       }
     };
 
-    if (Platform.OS === "web") {
-      const firstConfirm = window.confirm(
-        "Reset All Tasks\n\nAre you sure you want to reset all tasks? This action cannot be undone."
-      );
-      if (firstConfirm) {
-        const secondConfirm = window.confirm(
-          "Final Confirmation\n\nThis is your last chance. Do you really want to permanently delete all your tasks?"
-        );
-        if (secondConfirm) {
-          await performReset();
-        }
-      }
-    } else {
-      Alert.alert(
-        "Reset All Tasks",
-        "Are you sure you want to reset all tasks? This action cannot be undone.",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Yes, Reset",
-            style: "destructive",
-            onPress: () => {
-              setTimeout(() => {
-                Alert.alert(
-                  "Final Confirmation",
-                  "This is your last chance. Do you really want to permanently delete all your tasks?",
-                  [
-                    { text: "Cancel", style: "cancel" },
-                    {
-                      text: "Reset Everything",
-                      style: "destructive",
-                      onPress: performReset,
-                    },
-                  ]
-                );
-              }, 400);
-            },
+    showDialog({
+      title: "Reset All Tasks",
+      message: "Are you sure you want to reset all tasks? This action cannot be undone.",
+      tone: "danger",
+      buttons: [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Yes, Reset",
+          style: "destructive",
+          onPress: () => {
+            showDialog({
+              title: "Final Confirmation",
+              message: "This is your last chance. Do you really want to permanently delete all your tasks?",
+              tone: "danger",
+              buttons: [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Reset Everything",
+                  style: "destructive",
+                  onPress: performReset,
+                },
+              ],
+            });
           },
-        ]
-      );
-    }
+        },
+      ],
+    });
   };
 
   const handleLogout = () => {
@@ -275,49 +261,38 @@ export default function ProfileScreen() {
       }
     };
 
-    if (Platform.OS === "web") {
-      const isFull = window.confirm(
-        "Reset Options:\n\nClick 'OK' for Full App Reset (wipes all tasks, routines, and returns to setup).\nClick 'Cancel' to choose Profile Only or dismiss."
-      );
-      if (isFull) {
-        performFullReset();
-      } else {
-        if (window.confirm("Do you want to reset Profile Only? (Keeps routines and tasks intact)")) {
-          performResetProfile();
-        }
-      }
-    } else {
-      Alert.alert(
-        "Reset & Log Out",
-        "Choose an option to reset your profile or entire application state:",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Reset Profile Only",
-            style: "destructive",
-            onPress: performResetProfile,
+    showDialog({
+      title: "Reset & Log Out",
+      message: "Choose an option to reset your profile or entire application state:",
+      tone: "danger",
+      buttons: [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Reset Profile Only",
+          style: "default",
+          onPress: performResetProfile,
+        },
+        {
+          text: "Full App Reset",
+          style: "destructive",
+          onPress: () => {
+            showDialog({
+              title: "Confirm Full App Reset",
+              message: "This will permanently delete all your routines, tasks, stats, and return you to onboarding setup.",
+              tone: "danger",
+              buttons: [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete Everything",
+                  style: "destructive",
+                  onPress: performFullReset,
+                },
+              ],
+            });
           },
-          {
-            text: "Full App Reset",
-            style: "destructive",
-            onPress: () => {
-              Alert.alert(
-                "Confirm Full App Reset",
-                "This will permanently delete all your routines, tasks, stats, and return you to onboarding setup.",
-                [
-                  { text: "Cancel", style: "cancel" },
-                  {
-                    text: "Delete Everything",
-                    style: "destructive",
-                    onPress: performFullReset,
-                  },
-                ]
-              );
-            },
-          },
-        ]
-      );
-    }
+        },
+      ],
+    });
   };
 
   const handleSaveProfile = async () => {

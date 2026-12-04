@@ -12,6 +12,7 @@ import { AudioProvider } from "../context/AudioContext";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { requestNotificationPermissions, scheduleRoutineNotifications } from "../utils/notifications";
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
+import { DecisionModalHost } from "../components/ui/DecisionModal";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ROUTINE_STORAGE_KEY } from "../constants/storageKeys";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -161,6 +162,7 @@ function RootLayoutNav() {
             <Stack.Screen name="settings" options={{ presentation: "modal", headerShown: false }} />
             <Stack.Screen name="+not-found" options={{ title: "Oops!" }} />
           </Stack>
+          <DecisionModalHost />
         </AudioProvider>
       </ThemeProvider>
     </ErrorBoundary>

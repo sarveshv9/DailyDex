@@ -3,9 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
-  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -22,6 +20,7 @@ import { SetupPromptCard } from "../../components/dashboard/SetupPromptCard";
 import { Task } from "./todo";
 import { useAppTheme } from "../../stores/themeStore";
 import { useTheme } from "../../context/ThemeContext";
+import { showDialog } from "../../stores/dialogStore";
 import {
   STORAGE_KEYS,
   SETUP_STORAGE_KEY,
@@ -539,47 +538,31 @@ function HomeScreen() {
         originalTask.daysOfWeek && originalTask.daysOfWeek.length > 0;
 
       if (isRepeating) {
-        if (Platform.OS === "web") {
-          const wantsThisDayOnly = window.confirm(
-            "Do you want to apply these changes to THIS DATE ONLY? (Cancel to apply to ALL days)"
-          );
-          if (wantsThisDayOnly) {
-            const dateStr = getDateString(currentMinuteTime);
-            const newItem: RoutineItem = {
-              ...updatedTask,
-              id: Date.now().toString(),
-              parentId: originalTask.id,
-              daysOfWeek: [],
-              date: dateStr,
-            };
-            persistRoutines([...routines, newItem]);
-            return;
-          }
-        } else {
-          Alert.alert(
-            "Repeating Task",
-            "Do you want to apply these changes to all repeating days, or just this date?",
-            [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "This date only",
-                onPress: () => {
-                  const dateStr = getDateString(currentMinuteTime);
-                  const newItem: RoutineItem = {
-                    ...updatedTask,
-                    id: Date.now().toString(),
-                    parentId: originalTask.id,
-                    daysOfWeek: [],
-                    date: dateStr,
-                  };
-                  persistRoutines([...routines, newItem]);
-                },
+        showDialog({
+          title: "Repeating Task",
+          message: "Do you want to apply these changes to all repeating days, or just this date?",
+          tone: "info",
+          buttons: [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "This date only",
+              style: "primary",
+              onPress: () => {
+                const dateStr = getDateString(currentMinuteTime);
+                const newItem: RoutineItem = {
+                  ...updatedTask,
+                  id: Date.now().toString(),
+                  parentId: originalTask.id,
+                  daysOfWeek: [],
+                  date: dateStr,
+                };
+                persistRoutines([...routines, newItem]);
               },
-              { text: "All days", style: "destructive", onPress: doFinalSave },
-            ]
-          );
-          return;
-        }
+            },
+            { text: "All days", style: "destructive", onPress: doFinalSave },
+          ],
+        });
+        return;
       }
       doFinalSave();
     },
@@ -596,80 +579,32 @@ function HomeScreen() {
       taskToDelete.daysOfWeek && taskToDelete.daysOfWeek.length > 0;
 
     if (isRepeating) {
-      if (Platform.OS === "web") {
-        const wantsSkip = window.confirm(
-          "Do you want to SKIP this task for THIS DATE ONLY? (Cancel to delete for ALL days)"
-        );
-        if (wantsSkip) {
-          const dateStr = getDateString(currentMinuteTime);
-          const newItem: RoutineItem = {
-            ...taskToDelete,
-            id: Date.now().toString(),
-            parentId: taskToDelete.id,
-            isSkipped: true,
-            daysOfWeek: [],
-            date: dateStr,
-          };
-          persistRoutines([...routines, newItem]);
-          handleCloseModal();
-          return;
-        }
-      } else {
-        Alert.alert(
-          "Delete Repeating Task",
-          "Do you want to delete this task for all repeating days, or just skip it on this date?",
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Skip this date",
-              onPress: () => {
-                Haptics.warningAsync();
-                const dateStr = getDateString(currentMinuteTime);
-                const newItem: RoutineItem = {
-                  ...taskToDelete,
-                  id: Date.now().toString(),
-                  parentId: taskToDelete.id,
-                  isSkipped: true,
-                  daysOfWeek: [],
-                  date: dateStr,
-                };
-                persistRoutines([...routines, newItem]);
-                handleCloseModal();
-              },
-            },
-            {
-              text: "Delete all days",
-              style: "destructive",
-              onPress: () => {
-                Haptics.warningAsync();
-                persistRoutines(
-                  routines.filter((item) => item.id !== taskToDelete.id)
-                );
-                setTimeout(() => handleCloseModal(), 50);
-              },
-            },
-          ]
-        );
-        return;
-      }
-    }
-
-    if (Platform.OS === "web") {
-      const confirmDelete = window.confirm(
-        `Are you sure you want to delete ${taskToDelete.task}?`
-      );
-      if (confirmDelete) {
-        persistRoutines(routines.filter((item) => item.id !== taskToDelete.id));
-        setTimeout(() => handleCloseModal(), 50);
-      }
-    } else {
-      Alert.alert(
-        "Delete Routine",
-        `Are you sure you want to delete ${taskToDelete.task}?`,
-        [
+      showDialog({
+        title: "Delete Repeating Task",
+        message: "Do you want to delete this task for all repeating days, or just skip it on this date?",
+        tone: "danger",
+        buttons: [
           { text: "Cancel", style: "cancel" },
           {
-            text: "Delete",
+            text: "Skip this date",
+            style: "default",
+            onPress: () => {
+              Haptics.warningAsync();
+              const dateStr = getDateString(currentMinuteTime);
+              const newItem: RoutineItem = {
+                ...taskToDelete,
+                id: Date.now().toString(),
+                parentId: taskToDelete.id,
+                isSkipped: true,
+                daysOfWeek: [],
+                date: dateStr,
+              };
+              persistRoutines([...routines, newItem]);
+              handleCloseModal();
+            },
+          },
+          {
+            text: "Delete all days",
             style: "destructive",
             onPress: () => {
               Haptics.warningAsync();
@@ -679,9 +614,30 @@ function HomeScreen() {
               setTimeout(() => handleCloseModal(), 50);
             },
           },
-        ]
-      );
+        ],
+      });
+      return;
     }
+
+    showDialog({
+      title: "Delete Routine",
+      message: `Are you sure you want to delete ${taskToDelete.task}?`,
+      tone: "danger",
+      buttons: [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            Haptics.warningAsync();
+            persistRoutines(
+              routines.filter((item) => item.id !== taskToDelete.id)
+            );
+            setTimeout(() => handleCloseModal(), 50);
+          },
+        },
+      ],
+    });
   }, [selectedTask, routines, persistRoutines, handleCloseModal, currentMinuteTime]);
 
   if (isLoading) {

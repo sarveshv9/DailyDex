@@ -32,6 +32,7 @@ import {
 } from "../../utils/utils";
 import { TimePicker } from "../ui/TimePicker";
 import { DaysOfWeekPicker, DurationPicker, IconPickerModal, SubtaskList } from "../forms";
+import { DecisionModalHost } from "../ui/DecisionModal";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { formatDuration } from "../../hooks/useRoutineTaskForm";
@@ -699,6 +700,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
           />
         </Animated.View>
       </View>
+      {visible && <DecisionModalHost />}
     </Modal>
   );
 };

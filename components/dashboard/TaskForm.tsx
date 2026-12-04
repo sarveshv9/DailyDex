@@ -1,11 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   Animated,
   Dimensions,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +14,7 @@ import {
 } from "react-native";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { useTheme } from "../../context/ThemeContext";
+import { showDialog } from "../../stores/dialogStore";
 import * as Haptics from "../../utils/haptics";
 import {
   addMinutesToTime,
@@ -28,6 +27,7 @@ import {
 } from "../../utils/utils";
 import { TimePicker } from "../ui/TimePicker";
 import { DaysOfWeekPicker, DurationPicker, IconPickerModal } from "../forms";
+import { DecisionModalHost } from "../ui/DecisionModal";
 import {
   DAYS_OF_WEEK,
   DURATION_PRESETS,
@@ -255,7 +255,11 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     if (isEditing) {
       if (!formData.task.trim() || !formData.time.trim()) {
         Haptics.errorAsync();
-        Alert.alert("Missing Information", "Please enter a task name and start time.");
+        showDialog({
+          title: "Missing Information",
+          message: "Please enter a task name and start time.",
+          tone: "warning",
+        });
         return;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -266,7 +270,11 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     const validTasks = stackedTasks.filter((t) => t.task.trim().length > 0);
     if (validTasks.length === 0) {
       Haptics.errorAsync();
-      Alert.alert("Empty Task", "Please enter at least one task name.");
+      showDialog({
+        title: "Empty Task",
+        message: "Please enter at least one task name.",
+        tone: "warning",
+      });
       return;
     }
 
@@ -906,6 +914,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
           />
         </Animated.View>
       </View>
+      {visible && <DecisionModalHost />}
     </Modal>
   );
 };

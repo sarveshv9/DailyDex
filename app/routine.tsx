@@ -4,8 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
-  ActionSheetIOS,
-  Alert,
   Animated,
   Dimensions,
   NativeScrollEvent,
@@ -23,12 +21,12 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { DayTimelineView, TASK_COLORS } from "../components/dashboard/DayTimelineView";
 import { TaskForm } from "../components/dashboard/TaskForm";
 import TaskModal from "../components/dashboard/TaskModal";
-import { RoutineConfirmModal } from "../components/routine/RoutineConfirmModal";
 import { RoutineDayList } from "../components/routine/RoutineDayList";
 import { RoutinePeekBar } from "../components/routine/RoutinePeekBar";
 import { ROUTINE_STORAGE_KEY } from "../constants/storageKeys";
 import { themeTokens } from "../constants/themeTokens";
 import { useTheme } from "../context/ThemeContext";
+import { showDialog } from "../stores/dialogStore";
 import { Theme } from "../styles/shared";
 import * as Haptics from "../utils/haptics";
 import { scheduleRoutineNotifications } from "../utils/notifications";
@@ -93,34 +91,20 @@ export default function RoutineScreen() {
   const [nextInsertionOrder, setNextInsertionOrder] = useState(13);
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
 
-  const [confirmState, setConfirmState] = useState({
-    visible: false,
-    title: "",
-    message: "",
-    confirmText: "Transfer",
-    action: () => {},
-  });
-
   const requestConfirm = useCallback((title: string, message: string, confirmText: string, action: () => void) => {
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
+    showDialog({
+      title,
+      message,
+      tone: "danger",
+      buttons: [
+        { text: "Cancel", style: "cancel" },
         {
-          options: ['Cancel', confirmText],
-          destructiveButtonIndex: 1,
-          cancelButtonIndex: 0,
-          title,
-          message,
+          text: confirmText,
+          style: "destructive",
+          onPress: action,
         },
-        (buttonIndex) => {
-          if (buttonIndex === 1) {
-            Haptics.warningAsync();
-            action();
-          }
-        }
-      );
-    } else {
-      setConfirmState({ visible: true, title, message, confirmText, action });
-    }
+      ],
+    });
   }, []);
 
   // Stable 3-slot page array: [prev, center, next]
@@ -500,7 +484,11 @@ export default function RoutineScreen() {
   const handleSaveInstance = useCallback(() => {
     const { time, task, description, duration } = formData;
     if (!time.trim() || !task.trim()) {
-      Alert.alert("Missing Information", "Please enter a task name and time.");
+      showDialog({
+        title: "Missing Information",
+        message: "Please enter a task name and time.",
+        tone: "warning",
+      });
       return;
     }
 
@@ -532,7 +520,11 @@ export default function RoutineScreen() {
   const handleSave = useCallback(() => {
     const { time, task, description, daysOfWeek, duration, date, subtasks } = formData;
     if (!time.trim() || !task.trim()) {
-      Alert.alert("Missing Information", "Please enter a task name and time.");
+      showDialog({
+        title: "Missing Information",
+        message: "Please enter a task name and time.",
+        tone: "warning",
+      });
       return;
     }
 
@@ -549,7 +541,11 @@ export default function RoutineScreen() {
         return item.daysOfWeek?.some(day => finalDays.includes(day));
       });
       if (existing) {
-        Alert.alert("Duplicate Task", `A "${task.trim()}" task already exists for one or more of these days!`);
+        showDialog({
+          title: "Duplicate Task",
+          message: `A "${task.trim()}" task already exists for one or more of these days!`,
+          tone: "warning",
+        });
         return;
       }
     }
@@ -599,62 +595,45 @@ export default function RoutineScreen() {
     const isRepeating = taskToDelete.daysOfWeek && taskToDelete.daysOfWeek.length > 0;
 
     if (isRepeating) {
-      if (Platform.OS === 'web') {
-        const wantsSkip = window.confirm("Do you want to SKIP this task for THIS DATE ONLY? (Cancel to delete for ALL days)");
-        if (wantsSkip) {
-          const dateStr = getDateString(selectedDate || new Date());
-          const newItem: RoutineItem = {
-             ...taskToDelete,
-             id: Date.now().toString(),
-             parentId: taskToDelete.id,
-             isSkipped: true,
-             daysOfWeek: [],
-             date: dateStr,
-          };
-          saveRoutines([...allRoutines, newItem]);
-          closeModal();
-          return;
-        }
-      } else {
-        Alert.alert(
-          "Delete Repeating Task",
-          "Do you want to delete this task for all repeating days, or just skip it on this date?",
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Skip this date",
-              onPress: () => {
-                const dateStr = getDateString(selectedDate || new Date());
-                const newItem: RoutineItem = {
-                    ...taskToDelete,
-                    id: Date.now().toString(),
-                    parentId: taskToDelete.id,
-                    isSkipped: true,
-                    daysOfWeek: [],
-                    date: dateStr,
-                };
-                saveRoutines([...allRoutines, newItem]);
-                closeModal();
-              }
-            },
-            {
-              text: "Delete all days",
-              style: "destructive",
-              onPress: () => {
-                 saveRoutines(allRoutines.filter((item) => item.id !== taskToDelete.id));
-                 setTimeout(() => closeModal(), 50);
-              }
+      showDialog({
+        title: "Delete Repeating Task",
+        message: "Do you want to delete this task for all repeating days, or just skip it on this date?",
+        tone: "danger",
+        buttons: [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Skip this date",
+            style: "default",
+            onPress: () => {
+              const dateStr = getDateString(selectedDate || new Date());
+              const newItem: RoutineItem = {
+                  ...taskToDelete,
+                  id: Date.now().toString(),
+                  parentId: taskToDelete.id,
+                  isSkipped: true,
+                  daysOfWeek: [],
+                  date: dateStr,
+              };
+              saveRoutines([...allRoutines, newItem]);
+              closeModal();
             }
-          ]
-        );
-        return;
-      }
+          },
+          {
+            text: "Delete all days",
+            style: "destructive",
+            onPress: () => {
+               saveRoutines(allRoutines.filter((item) => item.id !== taskToDelete.id));
+               setTimeout(() => closeModal(), 50);
+            }
+          }
+        ]
+      });
+      return;
     }
 
     requestConfirm('Delete Routine', `Are you sure you want to delete ${taskToDelete.task}?`, 'Delete', () => {
       saveRoutines(allRoutines.filter((item) => item.id !== taskToDelete.id));
       setTimeout(() => closeModal(), 50);
-      setConfirmState(prev => ({ ...prev, visible: false }));
     });
   }, [selectedTask, closeModal, allRoutines, saveRoutines, requestConfirm, selectedDate]);
 
@@ -671,47 +650,32 @@ export default function RoutineScreen() {
     };
 
     if (isRepeating && isDifferent) {
-      if (Platform.OS === 'web') {
-        const wantsInstance = window.confirm("Do you want to save this change for THIS DATE ONLY? (Cancel saves for ALL days)");
-        if (wantsInstance) {
-          const dateStr = getDateString(selectedDate || new Date());
-          const newItem: RoutineItem = {
-            ...updatedTask,
-            id: Date.now().toString(),
-            parentId: originalTask.id,
-            daysOfWeek: [],
-            date: dateStr,
-          };
-          saveRoutines([...allRoutines, newItem]);
-          setNextInsertionOrder(prev => prev + 1);
-          return;
-        }
-      } else {
-        Alert.alert(
-          "Edit Repeating Task",
-          "Do you want to save this change for this specific date only, or update the task for all days?",
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "This date only",
-              onPress: () => {
-                const dateStr = getDateString(selectedDate || new Date());
-                const newItem: RoutineItem = {
-                  ...updatedTask,
-                  id: Date.now().toString(),
-                  parentId: originalTask.id,
-                  daysOfWeek: [],
-                  date: dateStr,
-                };
-                saveRoutines([...allRoutines, newItem]);
-                setNextInsertionOrder(prev => prev + 1);
-              }
-            },
-            { text: "All days", style: "destructive", onPress: doFinalSave }
-          ]
-        );
-        return;
-      }
+      showDialog({
+        title: "Edit Repeating Task",
+        message: "Do you want to save this change for this specific date only, or update the task for all days?",
+        tone: "info",
+        buttons: [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "This date only",
+            style: "primary",
+            onPress: () => {
+              const dateStr = getDateString(selectedDate || new Date());
+              const newItem: RoutineItem = {
+                ...updatedTask,
+                id: Date.now().toString(),
+                parentId: originalTask.id,
+                daysOfWeek: [],
+                date: dateStr,
+              };
+              saveRoutines([...allRoutines, newItem]);
+              setNextInsertionOrder(prev => prev + 1);
+            }
+          },
+          { text: "All days", style: "destructive", onPress: doFinalSave }
+        ]
+      });
+      return;
     }
     doFinalSave();
   }, [allRoutines, saveRoutines, selectedDate]);
@@ -906,15 +870,6 @@ export default function RoutineScreen() {
         onSaveInstance={handleSaveInstance}
         onClose={closeForm}
         selectedDate={selectedDate || undefined}
-      />
-
-      <RoutineConfirmModal
-        visible={confirmState.visible}
-        title={confirmState.title}
-        message={confirmState.message}
-        confirmText={confirmState.confirmText}
-        onCancel={() => setConfirmState(prev => ({ ...prev, visible: false }))}
-        onConfirm={() => confirmState.action()}
       />
     </SafeAreaView>
   );

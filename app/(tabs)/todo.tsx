@@ -3,9 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActionSheetIOS,
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -33,6 +31,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
 import { TASKS_STORAGE_KEY, STORAGE_KEYS } from "../../constants/storageKeys";
 import { useTimerStore } from "../../stores/timerStore";
+import { showDialog } from "../../stores/dialogStore";
+import { DecisionModalHost } from "../../components/ui/DecisionModal";
 import { ActiveTimerBadge } from "../../components/common/ActiveTimerBadge";
 import { EmptyState as SharedEmptyState } from "../../components/ui/EmptyState";
 import { Chip } from "../../components/ui/Chip";
@@ -375,11 +375,11 @@ const TaskModalInner = ({
     const trimmed = taskText.trim();
     if (!trimmed) {
       Haptics.errorAsync();
-      if (Platform.OS === "web") {
-        window.alert("Please enter a task description");
-      } else {
-        Alert.alert("Task Required", "Please enter what you want to accomplish.");
-      }
+      showDialog({
+        title: "Task Required",
+        message: "Please enter what you want to accomplish.",
+        tone: "warning",
+      });
       return;
     }
 
@@ -612,97 +612,7 @@ const TaskModal = ({
         theme={theme}
         isDarkMode={isDarkMode}
       />
-    </Modal>
-  );
-};
-
-/* ---------------------- CONFIRM MODAL ------------------------ */
-interface ConfirmModalProps {
-  visible: boolean;
-  title: string;
-  message: string;
-  confirmText?: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  theme: Theme;
-  isDarkMode: boolean;
-}
-
-const ConfirmModal = ({
-  visible,
-  title,
-  message,
-  confirmText = "Confirm",
-  onCancel,
-  onConfirm,
-  theme,
-  isDarkMode,
-}: ConfirmModalProps) => {
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
-  if (!visible) return null;
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onCancel}
-    >
-      <View style={styles.modalBackdrop}>
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.scrim },
-          ]}
-        />
-        <View style={styles.confirmCenterWrapper}>
-          <View style={styles.confirmCard}>
-            <View
-              style={[
-                styles.confirmIconWrap,
-                confirmText === "Delete" && {
-                  backgroundColor: isDarkMode
-                    ? "rgba(255, 77, 79, 0.15)"
-                    : "rgba(255, 77, 79, 0.1)",
-                },
-              ]}
-            >
-              <Ionicons
-                name="alert-circle-outline"
-                size={30}
-                color={
-                  confirmText === "Delete"
-                    ? themeTokens.colors.danger
-                    : theme.colors.primary
-                }
-              />
-            </View>
-            <Text style={styles.confirmTitle}>{title}</Text>
-            <Text style={styles.confirmMessage}>{message}</Text>
-
-            <View style={styles.confirmButtonsRow}>
-              <Pressable
-                style={[styles.confirmButton, styles.confirmCancelBtn]}
-                onPress={onCancel}
-              >
-                <Text style={styles.confirmCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.confirmButton,
-                  styles.confirmActionBtn,
-                  confirmText === "Delete" && {
-                    backgroundColor: themeTokens.colors.danger,
-                  },
-                ]}
-                onPress={onConfirm}
-              >
-                <Text style={styles.confirmActionText}>{confirmText}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </View>
+      <DecisionModalHost />
     </Modal>
   );
 };
@@ -892,21 +802,6 @@ export default function TodoScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
-  // Confirm dialog state
-  const [confirmState, setConfirmState] = useState<{
-    visible: boolean;
-    title: string;
-    message: string;
-    confirmText: string;
-    action: () => void;
-  }>({
-    visible: false,
-    title: "",
-    message: "",
-    confirmText: "Confirm",
-    action: () => { },
-  });
-
   const requestConfirm = useCallback(
     (
       title: string,
@@ -914,25 +809,19 @@ export default function TodoScreen() {
       confirmText: string,
       action: () => void
     ) => {
-      if (Platform.OS === "ios") {
-        ActionSheetIOS.showActionSheetWithOptions(
+      showDialog({
+        title,
+        message,
+        tone: "danger",
+        buttons: [
+          { text: "Cancel", style: "cancel" },
           {
-            options: ["Cancel", confirmText],
-            destructiveButtonIndex: 1,
-            cancelButtonIndex: 0,
-            title,
-            message,
+            text: confirmText,
+            style: "destructive",
+            onPress: action,
           },
-          (buttonIndex) => {
-            if (buttonIndex === 1) {
-              Haptics.warningAsync();
-              action();
-            }
-          }
-        );
-      } else {
-        setConfirmState({ visible: true, title, message, confirmText, action });
-      }
+        ],
+      });
     },
     []
   );
@@ -1066,11 +955,11 @@ export default function TodoScreen() {
 
   const handleClearCompleted = useCallback(() => {
     if (completedCount === 0) {
-      if (Platform.OS === "web") {
-        window.alert("There are no completed tasks to clear.");
-      } else {
-        Alert.alert("No Completed Tasks", "There are no completed tasks to clear.");
-      }
+      showDialog({
+        title: "No Completed Tasks",
+        message: "There are no completed tasks to clear.",
+        tone: "info",
+      });
       return;
     }
 
@@ -1089,7 +978,6 @@ export default function TodoScreen() {
           useTimerStore.getState().stopTimer();
         }
         setTasks((prev) => prev.filter((t) => !t.completed));
-        setConfirmState((prev) => ({ ...prev, visible: false }));
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     );
@@ -1104,15 +992,6 @@ export default function TodoScreen() {
     setModalVisible(false);
     setEditingTask(null);
   }, []);
-
-  const handleCancelConfirm = useCallback(() => {
-    setConfirmState((prev) => ({ ...prev, visible: false }));
-  }, []);
-
-  const handleConfirmAction = useCallback(() => {
-    confirmState.action();
-    setConfirmState((prev) => ({ ...prev, visible: false }));
-  }, [confirmState]);
 
   const keyExtractor = useCallback((item: Task) => item.id, []);
 
@@ -1240,18 +1119,6 @@ export default function TodoScreen() {
         onSave={handleSaveTask}
         onDeleteTask={handleDeleteTask}
         onClose={handleCloseModal}
-        theme={theme}
-        isDarkMode={isDarkMode}
-      />
-
-      {/* ── 4. Confirm Dialog ── */}
-      <ConfirmModal
-        visible={confirmState.visible}
-        title={confirmState.title}
-        message={confirmState.message}
-        confirmText={confirmState.confirmText}
-        onCancel={handleCancelConfirm}
-        onConfirm={handleConfirmAction}
         theme={theme}
         isDarkMode={isDarkMode}
       />

@@ -23,6 +23,7 @@ import Animated, {
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { getSharedStyles, Theme } from "../../styles/shared";
+import { DecisionModalHost } from "./DecisionModal";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height || 800;
 
@@ -171,6 +172,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
 
           {children}
         </Animated.View>
+        {visible && <DecisionModalHost />}
       </KeyboardAvoidingView>
     </Modal>
   );
