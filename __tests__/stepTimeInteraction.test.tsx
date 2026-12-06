@@ -266,4 +266,117 @@ describe("StepTime Navigation Buttons", () => {
     expect(flatBackStyle.height).toBe(56);
     expect(flatBackStyle.borderRadius).toBe(22);
   });
+
+  it("switches active layer interactivity and accessibility cleanly across Day -> Night -> Day", () => {
+    const onUpdateWake = jest.fn();
+    const onUpdateSleep = jest.fn();
+    const onNext = jest.fn();
+    const onBack = jest.fn();
+    const skyProgress = { value: 0 };
+
+    let testRenderer: renderer.ReactTestRenderer;
+    act(() => {
+      testRenderer = renderer.create(
+        <ThemeProvider>
+          <StepTime
+            mode="day"
+            wakeTime="07:00 AM"
+            sleepTime="10:30 PM"
+            onUpdateWake={onUpdateWake}
+            onUpdateSleep={onUpdateSleep}
+            onNext={onNext}
+            onBack={onBack}
+            onSkip={jest.fn()}
+            skyProgress={skyProgress as any}
+          />
+        </ThemeProvider>
+      );
+    });
+
+    const findLayerForTitle = (titleText: string) => {
+      const textNode = testRenderer!.root
+        .findAllByType("Text" as any)
+        .find((t) => t.props.children === titleText);
+      let cur = textNode?.parent ?? null;
+      while (cur && cur.props.accessibilityElementsHidden === undefined) {
+        cur = cur.parent;
+      }
+      return cur;
+    };
+
+    // Initially in Day mode
+    expect(findLayerForTitle("When do you\nwake up?")?.props.pointerEvents).toBe("auto");
+    expect(findLayerForTitle("When do you\nwake up?")?.props.accessibilityElementsHidden).toBe(false);
+    expect(findLayerForTitle("When do you\nsleep?")?.props.pointerEvents).toBe("none");
+    expect(findLayerForTitle("When do you\nsleep?")?.props.accessibilityElementsHidden).toBe(true);
+
+    // Transition to Night mode
+    act(() => {
+      testRenderer.update(
+        <ThemeProvider>
+          <StepTime
+            mode="night"
+            wakeTime="07:00 AM"
+            sleepTime="10:30 PM"
+            onUpdateWake={onUpdateWake}
+            onUpdateSleep={onUpdateSleep}
+            onNext={onNext}
+            onBack={onBack}
+            onSkip={jest.fn()}
+            skyProgress={skyProgress as any}
+          />
+        </ThemeProvider>
+      );
+    });
+
+    expect(findLayerForTitle("When do you\nwake up?")?.props.pointerEvents).toBe("none");
+    expect(findLayerForTitle("When do you\nwake up?")?.props.accessibilityElementsHidden).toBe(true);
+    expect(findLayerForTitle("When do you\nsleep?")?.props.pointerEvents).toBe("auto");
+    expect(findLayerForTitle("When do you\nsleep?")?.props.accessibilityElementsHidden).toBe(false);
+
+    // Next Step is immediately responsive without waiting on any busy timer
+    const pressableNodes = testRenderer!.root.findAll((n) => typeof n.props.onPress === "function");
+    const nextBtn = pressableNodes.find((node) =>
+      node.findAllByType("Text" as any).some((t) => typeof t.props.children === "string" && t.props.children.includes("Next Step"))
+    );
+    act(() => {
+      nextBtn!.props.onPress();
+    });
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    // Select a night preset while in Night mode
+    const nightPreset = testRenderer!.root.findByProps({ accessibilityLabel: "Quick select 11:00 PM" });
+    act(() => {
+      nightPreset.props.onPress();
+    });
+    expect(onUpdateSleep).toHaveBeenCalledWith("11:00 PM");
+
+    // Transition back to Day mode immediately (simulating mid-transition Back)
+    act(() => {
+      testRenderer.update(
+        <ThemeProvider>
+          <StepTime
+            mode="day"
+            wakeTime="07:00 AM"
+            sleepTime="11:00 PM"
+            onUpdateWake={onUpdateWake}
+            onUpdateSleep={onUpdateSleep}
+            onNext={onNext}
+            onBack={onBack}
+            onSkip={jest.fn()}
+            skyProgress={skyProgress as any}
+          />
+        </ThemeProvider>
+      );
+    });
+
+    expect(findLayerForTitle("When do you\nwake up?")?.props.pointerEvents).toBe("auto");
+    expect(findLayerForTitle("When do you\nsleep?")?.props.pointerEvents).toBe("none");
+
+    const dayPreset = testRenderer!.root.findByProps({ accessibilityLabel: "Quick select 06:30 AM" });
+    act(() => {
+      dayPreset.props.onPress();
+    });
+    expect(onUpdateWake).toHaveBeenCalledWith("06:30 AM");
+  });
 });

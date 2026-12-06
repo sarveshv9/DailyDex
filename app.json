@@ -48,12 +48,7 @@
       ],
       "expo-font",
       "expo-audio",
-      [
-        "expo-notifications",
-        {
-          "sounds": ["./assets/audio/task_alarm.wav"]
-        }
-      ],
+      "expo-notifications",
       "expo-web-browser",
       "@react-native-community/datetimepicker",
       "expo-status-bar",

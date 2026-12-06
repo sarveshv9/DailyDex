@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BackHandler,
@@ -29,10 +30,19 @@ import { showDialog } from "../stores/dialogStore";
 import * as Haptics from "../utils/haptics";
 import { scheduleRoutineNotifications } from "../utils/notifications";
 import { getRoutineIcon, RoutineItem } from "../utils/utils";
-import { StepTime, InteractiveTimeCard, SkyBackground } from "../components/SetupTimeSteps";
+import {
+    StepTime,
+    InteractiveTimeCard,
+    SkyBackground,
+    SKY_THEME_FROM,
+    SKY_THEME_TO,
+} from "../components/SetupTimeSteps";
 import { PokemonWelcome } from "../components/setup/PokemonWelcome";
-import { StepPick } from "../components/setup/stepPick/StepPick";
+import { StepDayBuilder } from "../components/setup/StepDayBuilder";
+import { AddHabitModal } from "../components/setup/AddHabitModal";
+import { formatDurationLabel, ParsedDayBlock } from "../utils/routineParser";
 import { TEMPLATES } from "../components/setup/stepPick/templates";
+import { ActivityTemplate } from "../components/setup/stepPick/types";
 import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 import { themeTokens } from "../constants/themeTokens";
 import { useSetupStore } from "../stores/setupStore";
@@ -82,7 +92,7 @@ function StepWelcome({
 
 // ─── Step 1 & 2: Day & Night Anchor Screens are imported from ../components/SetupTimeSteps ──
 
-// ─── Step 3 & 4: Starter Routines & Curate Habits are imported from ../components/setup/stepPick/StepPick ──
+// ─── Step 3: Q&A Onboarding is imported from ../components/setup/StepQuestions ──
 
 function getRecurringPreviewTimes(
     item: DraftItem,
@@ -113,7 +123,7 @@ function getRecurringPreviewTimes(
     return times;
 }
 
-// ─── Step 5: Finalize Times & Schedule ────────────────────────────────────────
+// ─── Step 4: Finalize Times & Schedule ────────────────────────────────────────
 function StepTimes({
     routines,
     wakeTime,
@@ -124,6 +134,7 @@ function StepTimes({
     onUpdateDuration,
     onRemove,
     onMakeRecurring,
+    onOpenAddHabit,
     onSave,
     onBack,
     onSkip,
@@ -138,6 +149,7 @@ function StepTimes({
     onUpdateDuration: (id: string, duration: number) => void;
     onRemove: (id: string) => void;
     onMakeRecurring: (id: string, hoursInterval: number) => void;
+    onOpenAddHabit: () => void;
     onSave: () => void;
     onBack: () => void;
     onSkip: () => void;
@@ -178,13 +190,13 @@ function StepTimes({
         return res;
     }, [recurringModalItem, wakeTime, sleepTime]);
 
-    const DURATION_CHOICES = [15, 30, 45, 60];
+    const DURATION_CHOICES = [15, 30, 60, 120, 240, 480];
 
     return (
         <View style={{ flex: 1 }}>
             <View style={styles.stepHeader}>
                 <View style={styles.headerTop}>
-                    <Text style={styles.stepEyebrow}>Step 5 of 5 · Schedule</Text>
+                    <Text style={styles.stepEyebrow}>Step 4 of 4 · Schedule</Text>
                     <Pressable
                         onPress={onSkip}
                         style={styles.skipBtn}
@@ -329,7 +341,7 @@ function StepTimes({
                                                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 2 }}>
                                                     <Text style={styles.timelineTime}>{item.time}</Text>
                                                     <Text style={styles.timelineDurationDot}>·</Text>
-                                                    <Text style={styles.timelineDurationText}>{duration}m</Text>
+                                                    <Text style={styles.timelineDurationText}>{formatDurationLabel(duration)}</Text>
                                                     {conflict && (
                                                         <View style={styles.conflictBadge}>
                                                             <Ionicons
@@ -389,9 +401,20 @@ function StepTimes({
                                             </View>
 
                                             <Text style={[styles.expandedLabel, { marginTop: 18 }]}>
-                                                Duration
+                                                Duration ({formatDurationLabel(duration)} · ends {formatMinutesToTime(parseToMinutes(item.time) + duration)})
                                             </Text>
                                             <View style={styles.durationPillsRow}>
+                                                <Pressable
+                                                    style={styles.durationPill}
+                                                    onPress={() => {
+                                                        Haptics.selectionAsync();
+                                                        onUpdateDuration(item.id, Math.max(15, duration - 30));
+                                                    }}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel="Decrease duration by 30 minutes"
+                                                >
+                                                    <Text style={styles.durationPillText}>-30m</Text>
+                                                </Pressable>
                                                 {DURATION_CHOICES.map((mins) => {
                                                     const isDurActive = duration === mins;
                                                     return (
@@ -406,7 +429,7 @@ function StepTimes({
                                                                 onUpdateDuration(item.id, mins);
                                                             }}
                                                             accessibilityRole="button"
-                                                            accessibilityLabel={`${mins} minutes`}
+                                                            accessibilityLabel={formatDurationLabel(mins)}
                                                         >
                                                             <Text
                                                                 style={[
@@ -414,11 +437,22 @@ function StepTimes({
                                                                     isDurActive && styles.durationPillTextActive,
                                                                 ]}
                                                             >
-                                                                {mins}m
+                                                                {formatDurationLabel(mins)}
                                                             </Text>
                                                         </Pressable>
                                                     );
                                                 })}
+                                                <Pressable
+                                                    style={styles.durationPill}
+                                                    onPress={() => {
+                                                        Haptics.selectionAsync();
+                                                        onUpdateDuration(item.id, Math.min(720, duration + 30));
+                                                    }}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel="Increase duration by 30 minutes"
+                                                >
+                                                    <Text style={styles.durationPillText}>+30m</Text>
+                                                </Pressable>
                                             </View>
 
                                             <Text style={[styles.expandedLabel, { marginTop: 18 }]}>
@@ -467,6 +501,28 @@ function StepTimes({
                         );
                     })}
                 </View>
+
+                <Pressable
+                    style={[
+                        styles.harmonizeBanner,
+                        {
+                            marginTop: 14,
+                            justifyContent: "center",
+                            borderStyle: "dashed",
+                        },
+                    ]}
+                    onPress={() => {
+                        Haptics.selectionAsync();
+                        onOpenAddHabit();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add another habit"
+                >
+                    <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
+                    <Text style={[styles.harmonizeTitle, { color: theme.colors.primary, marginLeft: 8 }]}>
+                        Add another habit
+                    </Text>
+                </Pressable>
             </ScrollView>
 
             {/* Recurring Modal */}
@@ -563,39 +619,71 @@ export default function SetupScreen() {
     const { theme } = useTheme();
     const styles = getStyles(theme);
 
-    const [step, setStep] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
+    const [step, setStep] = useState<0 | 1 | 2 | 3 | 4>(0);
     const [saving, setSaving] = useState(false);
+    const [addHabitModalVisible, setAddHabitModalVisible] = useState(false);
     const skyProgress = useSharedValue(0);
+    const stepTimeEntrance = useSharedValue(0);
     const prevStepRef = useRef(0);
 
     useEffect(() => {
         const prev = prevStepRef.current;
         prevStepRef.current = step;
 
+        const skyEase = Easing.bezier(0.37, 0, 0.2, 1);
+
         if (step === 1) {
             if (prev === 2) {
-                // Going back from Night to Day: animate sunset back to sunrise
-                skyProgress.value = withTiming(0, { duration: 2400, easing: Easing.inOut(Easing.sin) });
+                // Going back from Sleep to Wake Up: proportional reversal from current progress
+                const distance = Math.min(1, Math.max(0.25, skyProgress.value));
+                skyProgress.value = withTiming(0, {
+                    duration: Math.round(1500 * distance),
+                    easing: skyEase,
+                });
             } else {
-                // Initial or from Welcome: start instantly at morning
+                // Initial or entering from Welcome: start at morning and fade in smoothly
                 skyProgress.value = 0;
+                stepTimeEntrance.value = 0;
+                stepTimeEntrance.value = withTiming(1, {
+                    duration: 320,
+                    easing: Easing.out(Easing.cubic),
+                });
             }
         } else if (step === 2) {
             if (prev === 1) {
-                // Forward from Day to Night: animate sunset
-                skyProgress.value = withTiming(1, { duration: 2800, easing: Easing.inOut(Easing.sin) });
+                // Forward from Wake Up to Sleep: cohesive celestial transition
+                const distance = Math.min(1, Math.max(0.25, 1 - skyProgress.value));
+                skyProgress.value = withTiming(1, {
+                    duration: Math.round(1500 * distance),
+                    easing: skyEase,
+                });
             } else {
-                // Returning back from habits or anywhere else: night scene is already settled
+                // Returning from Step 3: night scene is already settled
                 skyProgress.value = 1;
+                stepTimeEntrance.value = 0;
+                stepTimeEntrance.value = withTiming(1, {
+                    duration: 320,
+                    easing: Easing.out(Easing.cubic),
+                });
             }
+        } else if (step === 0) {
+            skyProgress.value = 0;
+            stepTimeEntrance.value = 0;
+        } else {
+            skyProgress.value = 1;
+            stepTimeEntrance.value = 0;
         }
-    }, [step, skyProgress]);
+    }, [step, skyProgress, stepTimeEntrance]);
 
     // Android hardware back button handler
     useEffect(() => {
         const onBackPress = () => {
+            if (addHabitModalVisible) {
+                setAddHabitModalVisible(false);
+                return true;
+            }
             if (step > 0) {
-                setStep((prev) => (prev - 1) as 0 | 1 | 2 | 3 | 4 | 5);
+                setStep((prev) => (prev - 1) as 0 | 1 | 2 | 3 | 4);
                 return true;
             }
             return false;
@@ -603,7 +691,7 @@ export default function SetupScreen() {
 
         const sub = BackHandler.addEventListener("hardwareBackPress", onBackPress);
         return () => sub.remove();
-    }, [step]);
+    }, [step, addHabitModalVisible]);
 
     // Setup draft state in setupStore
     const wakeTime = useSetupStore((s) => s.wakeTime);
@@ -617,7 +705,6 @@ export default function SetupScreen() {
     const setSelectedTasks = useSetupStore((s) => s.setSelectedTasks);
     const setRoutines = useSetupStore((s) => s.setRoutines);
     const addCustomActivity = useSetupStore((s) => s.addCustomActivity);
-    const toggleTask = useSetupStore((s) => s.toggleTask);
     const resetDraft = useSetupStore((s) => s.resetDraft);
 
     const [skipModalVisible, setSkipModalVisible] = useState(false);
@@ -714,17 +801,94 @@ export default function SetupScreen() {
         setSkipModalVisible(true);
     };
 
-    const goToStep5 = () => {
+    const initialBuilderBlocks = useMemo<ParsedDayBlock[]>(() => {
+        return routines
+            .filter((r) => {
+                const lower = r.task.toLowerCase().trim();
+                return lower !== "wake up" && lower !== "sleep";
+            })
+            .map((r) => ({
+                id: r.id,
+                task: r.task,
+                time: r.time,
+                duration: r.duration || 30,
+                imageKey: r.imageKey || "star",
+                description: r.description || "",
+            }));
+    }, [routines]);
+
+    const handleDayBuilderComplete = (blocks: ParsedDayBlock[]) => {
+        const wakeAnchor: DraftItem = {
+            id: "anchor-wakeup",
+            task: "Wake Up",
+            description: "Start your day with a clear mind.",
+            imageKey: "wakeup",
+            time: wakeTime,
+            duration: 10,
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        };
+        const sleepAnchor: DraftItem = {
+            id: "anchor-sleep",
+            task: "Sleep",
+            description: "Rest deeply and recharge.",
+            imageKey: "sleep",
+            time: sleepTime,
+            duration: 30,
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        };
+
+        const middleItems: DraftItem[] = blocks.map((b) => ({
+            id: b.id,
+            task: b.task,
+            description: b.description || "",
+            imageKey: b.imageKey,
+            time: b.time,
+            duration: b.duration,
+            daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        }));
+
+        const wakeMin = parseToMinutes(wakeTime);
+        const sortedMiddle = [...middleItems].sort(
+            (a, b) =>
+                (parseToMinutes(a.time) - wakeMin + 1440) % 1440 -
+                (parseToMinutes(b.time) - wakeMin + 1440) % 1440
+        );
+
+        setSelectedTasks(blocks.map((b) => b.task));
+        setRoutines([wakeAnchor, ...sortedMiddle, sleepAnchor]);
+        setStep(4);
+    };
+
+    const handleToggleHabitInModal = (task: string) => {
+        const exists = selectedTasks.some((t) => t.toLowerCase() === task.toLowerCase());
+        const nextSelected = exists
+            ? selectedTasks.filter((t) => t.toLowerCase() !== task.toLowerCase())
+            : [...selectedTasks, task];
+        setSelectedTasks(nextSelected);
+
         const allTemplates = [...TEMPLATES, ...customActivities];
         const nextRoutines = mergeRoutinesWithSelection({
             existingRoutines: routines,
-            selectedTasks,
+            selectedTasks: nextSelected,
             allTemplates,
             wakeTime,
             sleepTime,
         });
         setRoutines(nextRoutines);
-        setStep(5);
+    };
+
+    const handleAddCustomInModal = (activity: ActivityTemplate) => {
+        addCustomActivity(activity);
+        const nextSelected = Array.from(new Set([...selectedTasks, activity.task]));
+        const allTemplates = [...TEMPLATES, ...customActivities, activity];
+        const nextRoutines = mergeRoutinesWithSelection({
+            existingRoutines: routines,
+            selectedTasks: nextSelected,
+            allTemplates,
+            wakeTime,
+            sleepTime,
+        });
+        setRoutines(nextRoutines);
     };
 
     const updateRoutineTime = useCallback((id: string, val: string) => {
@@ -839,17 +1003,27 @@ export default function SetupScreen() {
         'worklet';
         if (step === 0) return { backgroundColor: "transparent" };
         if (step === 1 || step === 2) {
-            const bg = interpolateColor(skyProgress.value, [0.25, 0.75], ["#ECDCCE", "#1E212E"]);
+            const bg = interpolateColor(
+                skyProgress.value,
+                [SKY_THEME_FROM, SKY_THEME_TO],
+                ["#ECDCCE", "#1E212E"]
+            );
             return { backgroundColor: bg };
         }
         return { backgroundColor: theme.colors.primarySoft };
-    });
+    }, [step, skyProgress, theme.colors.primarySoft]);
 
-    const animatedProgressWidth = useSharedValue((step / 5) * 100);
+    const animatedProgressWidth = useSharedValue((step / 4) * 100);
+    const prevWidthStepRef = useRef(0);
     useEffect(() => {
-        animatedProgressWidth.value = withTiming((step / 5) * 100, {
-            duration: 280,
-            easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+        const prev = prevWidthStepRef.current;
+        prevWidthStepRef.current = step;
+        const isTimeStepSwap = (prev === 1 && step === 2) || (prev === 2 && step === 1);
+        animatedProgressWidth.value = withTiming((step / 4) * 100, {
+            duration: isTimeStepSwap ? 750 : 320,
+            easing: isTimeStepSwap
+                ? Easing.bezier(0.37, 0, 0.2, 1)
+                : Easing.bezier(0.25, 0.1, 0.25, 1),
         });
     }, [step, animatedProgressWidth]);
 
@@ -857,22 +1031,33 @@ export default function SetupScreen() {
         width: `${animatedProgressWidth.value}%`,
     }));
 
+    const stepTimeEntranceStyle = useAnimatedStyle(() => ({
+        opacity: stepTimeEntrance.value,
+    }));
+
+    const isTimeStep = step === 1 || step === 2;
+
     return (
         <SafeAreaView
             style={[
                 styles.safeArea,
             ]}
         >
+            <StatusBar
+                style={step === 2 ? "light" : step === 1 ? "dark" : theme.isDarkMode ? "light" : "dark"}
+                animated
+            />
             {/* Sky Background kept mounted across steps to eliminate re-render lag */}
-            <View
+            <Animated.View
                 style={[
                     StyleSheet.absoluteFill,
-                    (step !== 1 && step !== 2) && { display: "none" },
+                    stepTimeEntranceStyle,
+                    !isTimeStep && { display: "none" },
                 ]}
                 pointerEvents="none"
             >
                 <SkyBackground progress={skyProgress} />
-            </View>
+            </Animated.View>
 
             {step > 0 && (
                 <Animated.View
@@ -900,12 +1085,15 @@ export default function SetupScreen() {
             )}
 
             {/* StepTime (morning/sleep anchors) kept mounted to eliminate blank frames and SVG remount latency */}
-            <View
+            <Animated.View
                 style={[
                     styles.stepContainer,
-                    (step !== 1 && step !== 2) && { display: "none" },
+                    stepTimeEntranceStyle,
+                    !isTimeStep && { display: "none" },
                 ]}
-                pointerEvents={step === 1 || step === 2 ? "auto" : "none"}
+                pointerEvents={isTimeStep ? "auto" : "none"}
+                accessibilityElementsHidden={!isTimeStep}
+                importantForAccessibility={isTimeStep ? "auto" : "no-hide-descendants"}
             >
                 <StepTime
                     mode={step >= 2 ? "night" : "day"}
@@ -935,42 +1123,23 @@ export default function SetupScreen() {
                     onSkip={handleSkipAll}
                     skyProgress={skyProgress}
                 />
-            </View>
+            </Animated.View>
 
             {step === 3 && (
                 <Animated.View key="setup-step-3" entering={FadeIn.duration(200)} style={styles.stepContainer}>
-                    <StepPick
-                        phase="start"
-                        selected={selectedTasks}
-                        onToggle={toggleTask}
-                        onSetSelected={setSelectedTasks}
-                        onAddCustom={addCustomActivity}
-                        onNext={() => setStep(4)}
+                    <StepDayBuilder
+                        wakeTime={wakeTime}
+                        sleepTime={sleepTime}
+                        initialBlocks={initialBuilderBlocks}
+                        onComplete={handleDayBuilderComplete}
                         onBack={() => setStep(2)}
                         onSkip={handleSkipAll}
-                        customActivities={customActivities}
                     />
                 </Animated.View>
             )}
 
             {step === 4 && (
                 <Animated.View key="setup-step-4" entering={FadeIn.duration(200)} style={styles.stepContainer}>
-                    <StepPick
-                        phase="refine"
-                        selected={selectedTasks}
-                        onToggle={toggleTask}
-                        onSetSelected={setSelectedTasks}
-                        onAddCustom={addCustomActivity}
-                        onNext={goToStep5}
-                        onBack={() => setStep(3)}
-                        onSkip={handleSkipAll}
-                        customActivities={customActivities}
-                    />
-                </Animated.View>
-            )}
-
-            {step === 5 && (
-                <Animated.View key="setup-step-5" entering={FadeIn.duration(200)} style={styles.stepContainer}>
                     <StepTimes
                         routines={routines}
                         wakeTime={wakeTime}
@@ -981,10 +1150,19 @@ export default function SetupScreen() {
                         onUpdateDuration={updateRoutineDuration}
                         onRemove={removeItem}
                         onMakeRecurring={handleMakeRecurring}
+                        onOpenAddHabit={() => setAddHabitModalVisible(true)}
                         onSave={handleSave}
-                        onBack={() => setStep(4)}
+                        onBack={() => setStep(3)}
                         onSkip={handleSkipAll}
                         saving={saving}
+                    />
+                    <AddHabitModal
+                        visible={addHabitModalVisible}
+                        selectedTasks={selectedTasks}
+                        customActivities={customActivities}
+                        onToggleTask={handleToggleHabitInModal}
+                        onAddCustom={handleAddCustomInModal}
+                        onClose={() => setAddHabitModalVisible(false)}
                     />
                 </Animated.View>
             )}

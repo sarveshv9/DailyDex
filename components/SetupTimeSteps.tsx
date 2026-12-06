@@ -5,21 +5,19 @@ import {
     Platform,
     Pressable,
     ScrollView,
-    StyleProp,
     StyleSheet,
     Text,
-    TextStyle,
     View,
-    ViewStyle,
 } from "react-native";
 import Animated, {
+    Easing,
     Extrapolation,
     interpolate,
     interpolateColor,
-    runOnJS,
     SharedValue,
     useAnimatedStyle,
     useSharedValue,
+    withDelay,
     withTiming,
 } from "react-native-reanimated";
 import Svg, {
@@ -36,6 +34,7 @@ import Svg, {
 } from "react-native-svg";
 import { themeTokens } from "../constants/themeTokens";
 import { useTheme } from "../context/ThemeContext";
+import { computeTheme } from "../stores/themeStore";
 import type { Theme } from "../styles/shared";
 import { hexToRgba } from "../utils/color";
 import * as Haptics from "../utils/haptics";
@@ -52,6 +51,8 @@ const DEFAULT_SLOT = {
 
 const DAY_BG = "#FFF8F3";
 const NIGHT_BG = "#07080C";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // ─── Time helpers ────────────────────────────────────────────────────────────
 function parseTimeString(timeStr: string) {
@@ -286,7 +287,7 @@ function LayerSvg({ children }: { children: React.ReactNode }) {
     );
 }
 
-function Clouds({ mode }: { mode: Mode }) {
+const Clouds = React.memo(function Clouds({ mode }: { mode: Mode }) {
     const c = HILLS[mode].cloud;
     return (
         <LayerSvg>
@@ -296,7 +297,7 @@ function Clouds({ mode }: { mode: Mode }) {
             <Cloud x={-10} y={-40} scale={0.7} fill={c} />
         </LayerSvg>
     );
-}
+});
 
 const EXTRA_STARS: [number, number, number, number][] = [
     [60, -30, 1.3, 0.6],
@@ -308,7 +309,7 @@ const EXTRA_STARS: [number, number, number, number][] = [
     [250, -100, 1, 0.4],
 ];
 
-function Stars() {
+const Stars = React.memo(function Stars() {
     return (
         <LayerSvg>
             {[...STARS, ...EXTRA_STARS].map(([cx, cy, r, o], i) => (
@@ -317,9 +318,9 @@ function Stars() {
             <Circle cx={262} cy={36} r={1.4} fill="#FFFFFF" opacity={0.8} />
         </LayerSvg>
     );
-}
+});
 
-function Sun() {
+const Sun = React.memo(function Sun() {
     return (
         <LayerSvg>
             <Defs>
@@ -349,9 +350,9 @@ function Sun() {
             <Circle cx={SKY_X} cy={SKY_Y} r={SKY_R} fill="url(#sunBody)" />
         </LayerSvg>
     );
-}
+});
 
-function Moon() {
+const Moon = React.memo(function Moon() {
     return (
         <LayerSvg>
             <Defs>
@@ -375,9 +376,9 @@ function Moon() {
             <Circle cx={SKY_X} cy={SKY_Y} r={SKY_R} fill="url(#moonBody)" mask="url(#crescent)" />
         </LayerSvg>
     );
-}
+});
 
-function Hills({ mode }: { mode: Mode }) {
+const Hills = React.memo(function Hills({ mode }: { mode: Mode }) {
     const p = HILLS[mode];
     const { bottomVu: B } = React.useContext(SceneCtx);
     // Gradients are in design space so the hills can run to the bottom of the page
@@ -432,15 +433,15 @@ function Hills({ mode }: { mode: Mode }) {
             />
         </LayerSvg>
     );
-}
+});
 
-// Timeline (progress 0 → 1):
-//   0.00–0.55  sun rises and arcs up to the top-right, fading out
-//   0.25–0.75  theme blends day → night (background, hills, clouds)
-//   0.50–0.90  stars fade in
-//   0.50–1.00  moon rises from behind the hills
-const THEME_FROM = 0.25;
-const THEME_TO = 0.75;
+// Unified celestial & chrome crossfade window (centered at 0.50):
+//   0.00–0.55  sun arcs up-right and fades out
+//   0.15–0.85  sky, hills, clouds, and persistent chrome blend day ↔ night
+//   0.40–1.00  moon rises smoothly from behind the hills
+//   0.45–0.95  stars fade in once twilight crosses midpoint
+export const SKY_THEME_FROM = 0.15;
+export const SKY_THEME_TO = 0.85;
 
 // Smooth paths: the sun follows a quarter-ellipse (up first, then curving right)
 // and the moon eases up with a slow finish. Sampled densely so the piecewise-linear
@@ -473,7 +474,7 @@ function moonRise(s: number) {
     for (let i = 0; i <= PATH_STEPS; i++) {
         const t = i / PATH_STEPS;
         const e = 1 - Math.pow(1 - t, 3); // ease-out
-        input.push(0.5 + t * 0.5);
+        input.push(0.4 + t * 0.6);
         y.push(RISE_DISTANCE * s * (1 - e));
     }
     return { input, y };
@@ -491,7 +492,10 @@ function SkyScene({
 }) {
     const s = box.w / 390;
     const ty = slot.y + slot.h - 200 * s; // design y=200 sits at the bottom of the slot
-    const geo: SceneGeo = { w: box.w, h: box.h, s, ty, bottomVu: (box.h - ty) / s + 20 };
+    const geo = useMemo<SceneGeo>(
+        () => ({ w: box.w, h: box.h, s, ty, bottomVu: (box.h - ty) / s + 20 }),
+        [box.w, box.h, s, ty]
+    );
 
     const arc = useMemo(() => sunArc(s), [s]);
     const rise = useMemo(() => moonRise(s), [s]);
@@ -500,7 +504,7 @@ function SkyScene({
         'worklet';
         const sunX = interpolate(progress.value, arc.input, arc.x, Extrapolation.CLAMP);
         const sunY = interpolate(progress.value, arc.input, arc.y, Extrapolation.CLAMP);
-        const sunOpacity = interpolate(progress.value, [0, 0.3, 0.55, 1], [1, 1, 0, 0], Extrapolation.CLAMP);
+        const sunOpacity = interpolate(progress.value, [0, 0.22, SUN_END, 1], [1, 1, 0, 0], Extrapolation.CLAMP);
         return {
             opacity: sunOpacity,
             transform: [{ translateX: sunX }, { translateY: sunY }],
@@ -510,7 +514,7 @@ function SkyScene({
     const moonAnimatedStyle = useAnimatedStyle(() => {
         'worklet';
         const moonY = interpolate(progress.value, rise.input, rise.y, Extrapolation.CLAMP);
-        const moonOpacity = interpolate(progress.value, [0, 0.5, 0.6, 1], [0, 0, 1, 1], Extrapolation.CLAMP);
+        const moonOpacity = interpolate(progress.value, [0, 0.4, 0.65, 1], [0, 0, 1, 1], Extrapolation.CLAMP);
         return {
             opacity: moonOpacity,
             transform: [{ translateY: moonY }],
@@ -519,20 +523,22 @@ function SkyScene({
 
     const starAnimatedStyle = useAnimatedStyle(() => {
         'worklet';
-        const starOpacity = interpolate(progress.value, [0, 0.5, 0.9, 1], [0, 0, 1, 1], Extrapolation.CLAMP);
+        const starOpacity = interpolate(progress.value, [0, 0.45, 0.95, 1], [0, 0, 1, 1], Extrapolation.CLAMP);
         return { opacity: starOpacity };
     });
 
     const nightMixAnimatedStyle = useAnimatedStyle(() => {
         'worklet';
-        const nightMix = interpolate(progress.value, [THEME_FROM, THEME_TO], [0, 1], Extrapolation.CLAMP);
+        const nightMix = interpolate(progress.value, [SKY_THEME_FROM, SKY_THEME_TO], [0, 1], Extrapolation.CLAMP);
         return { opacity: nightMix };
     });
 
-    const dayMixAnimatedStyle = useAnimatedStyle(() => {
+    // Day clouds/hills stay opaque underneath while night clouds/hills blend in,
+    // preventing midpoint star bleed-through and resting edge fringing.
+    const dayUnderlayAnimatedStyle = useAnimatedStyle(() => {
         'worklet';
-        const dayMix = 1 - interpolate(progress.value, [THEME_FROM, THEME_TO], [0, 1], Extrapolation.CLAMP);
-        return { opacity: dayMix };
+        const dayOpacity = interpolate(progress.value, [SKY_THEME_TO, 1], [1, 0], Extrapolation.CLAMP);
+        return { opacity: dayOpacity };
     });
 
     const fill = StyleSheet.absoluteFill;
@@ -543,7 +549,7 @@ function SkyScene({
                 <Animated.View style={[fill, starAnimatedStyle]}>
                     <Stars />
                 </Animated.View>
-                <Animated.View style={[fill, dayMixAnimatedStyle]}>
+                <Animated.View style={[fill, dayUnderlayAnimatedStyle]}>
                     <Clouds mode="day" />
                 </Animated.View>
                 <Animated.View style={[fill, nightMixAnimatedStyle]}>
@@ -557,10 +563,9 @@ function SkyScene({
                     <Moon />
                 </Animated.View>
 
-                {/* Day hills stay opaque; night hills fade in on top of them */}
-                <View style={fill}>
+                <Animated.View style={[fill, dayUnderlayAnimatedStyle]}>
                     <Hills mode="day" />
-                </View>
+                </Animated.View>
                 <Animated.View style={[fill, nightMixAnimatedStyle]}>
                     <Hills mode="night" />
                 </Animated.View>
@@ -575,12 +580,47 @@ export function SkyBackground({ progress }: { progress: SharedValue<number> }) {
         'worklet';
         const backgroundColor = interpolateColor(
             progress.value,
-            [THEME_FROM, THEME_TO],
+            [SKY_THEME_FROM, SKY_THEME_TO],
             [DAY_BG, NIGHT_BG]
         );
         return { backgroundColor };
     });
     return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, animatedStyle]} />;
+}
+
+function CrossfadeIcon({
+    name,
+    size,
+    dayColor,
+    nightColor,
+    progress,
+}: {
+    name: React.ComponentProps<typeof Ionicons>["name"];
+    size: number;
+    dayColor: string;
+    nightColor: string;
+    progress: SharedValue<number>;
+}) {
+    const dayStyle = useAnimatedStyle(() => {
+        'worklet';
+        const opacity = 1 - interpolate(progress.value, [SKY_THEME_FROM, SKY_THEME_TO], [0, 1], Extrapolation.CLAMP);
+        return { opacity };
+    });
+    const nightStyle = useAnimatedStyle(() => {
+        'worklet';
+        const opacity = interpolate(progress.value, [SKY_THEME_FROM, SKY_THEME_TO], [0, 1], Extrapolation.CLAMP);
+        return { opacity };
+    });
+    return (
+        <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+            <Animated.View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }, dayStyle]}>
+                <Ionicons name={name} size={size} color={dayColor} />
+            </Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }, nightStyle]}>
+                <Ionicons name={name} size={size} color={nightColor} />
+            </Animated.View>
+        </View>
+    );
 }
 
 interface TimeDigitColumnProps {
@@ -590,8 +630,8 @@ interface TimeDigitColumnProps {
     label: string;
     upColor: string;
     downColor: string;
-    digitStyle: StyleProp<TextStyle>;
-    boxStyle: StyleProp<ViewStyle>;
+    digitStyle: React.ComponentProps<typeof Text>["style"];
+    boxStyle: React.ComponentProps<typeof View>["style"];
     styles: ReturnType<typeof makeStyles>;
 }
 
@@ -618,7 +658,9 @@ const TimeDigitColumn = React.memo(function TimeDigitColumn({
                 <Ionicons name="chevron-up" size={22} color={upColor} />
             </Pressable>
             <View style={boxStyle}>
-                <Text style={digitStyle}>{String(value).padStart(2, "0")}</Text>
+                <Text style={digitStyle}>
+                    {String(value).padStart(2, "0")}
+                </Text>
             </View>
             <Pressable
                 style={styles.chevronBtn}
@@ -639,14 +681,17 @@ export function InteractiveTimeCard({
     onChange,
     isSleepStep,
     isEmbedded = false,
+    theme: themeOverride,
 }: {
     time: string;
     onChange: (val: string) => void;
     isSleepStep: boolean;
     isEmbedded?: boolean;
+    theme?: Theme;
 }) {
-    const { theme } = useTheme();
-    const styles = useMemo(() => makeStyles(theme), [theme]);
+    const { theme: contextTheme } = useTheme();
+    const activeTheme = themeOverride ?? contextTheme;
+    const styles = useMemo(() => makeStyles(activeTheme), [activeTheme]);
     const { hours, minutes, ampm } = useMemo(() => parseTimeString(time), [time]);
 
     const militaryHour = ampm === "PM" ? (hours % 12) + 12 : hours % 12;
@@ -690,32 +735,32 @@ export function InteractiveTimeCard({
     const isNightStyle = isSleepStep && !isEmbedded;
 
     const up = isNightStyle
-        ? theme.colors.primary
+        ? activeTheme.colors.primaryText
         : isEmbedded
-        ? theme.colors.primary
+        ? activeTheme.colors.primary
         : "#1F2937";
 
     const down = isNightStyle
         ? "#8B90A0"
         : isEmbedded
-        ? (theme.isDarkMode ? "#9CA3AF" : "#4B5563")
+        ? (activeTheme.isDarkMode ? "#9CA3AF" : "#4B5563")
         : "#1F2937";
 
     const digitStyle = isNightStyle
         ? styles.digitNight
         : isEmbedded
-        ? [styles.digitDay, { color: theme.colors.text }]
+        ? [styles.digitDay, { color: activeTheme.colors.text }]
         : styles.digitDay;
 
     const colonStyle = isNightStyle
         ? styles.colonNight
         : isEmbedded
-        ? [styles.colonDay, { color: theme.colors.text }]
+        ? [styles.colonDay, { color: activeTheme.colors.text }]
         : styles.colonDay;
 
     const boxStyle = isNightStyle
         ? styles.digitBoxNight
-        : isEmbedded && theme.isDarkMode
+        : isEmbedded && activeTheme.isDarkMode
         ? styles.digitBoxNight
         : styles.digitBoxDay;
 
@@ -728,7 +773,7 @@ export function InteractiveTimeCard({
     const labelStyle = isNightStyle
         ? styles.timeLabelNight
         : isEmbedded
-        ? [styles.timeLabelDay, { color: theme.colors.textSecondary }]
+        ? [styles.timeLabelDay, { color: activeTheme.colors.textSecondary }]
         : styles.timeLabelDay;
 
     const pillStyle = isNightStyle
@@ -737,8 +782,8 @@ export function InteractiveTimeCard({
         ? [
               styles.timePillDay,
               {
-                  backgroundColor: theme.isDarkMode ? theme.colors.surface : "rgba(255, 255, 255, 0.9)",
-                  borderColor: theme.colors.border,
+                  backgroundColor: activeTheme.isDarkMode ? activeTheme.colors.surface : "rgba(255, 255, 255, 0.9)",
+                  borderColor: activeTheme.colors.border,
               },
           ]
         : styles.timePillDay;
@@ -746,13 +791,13 @@ export function InteractiveTimeCard({
     const ampmPillStyle = isNightStyle
         ? styles.ampmNight
         : isEmbedded
-        ? [styles.ampmDay, { backgroundColor: theme.colors.primarySoft }]
+        ? [styles.ampmDay, { backgroundColor: activeTheme.colors.primarySoft }]
         : styles.ampmDay;
 
     const ampmTextStyle = isNightStyle
         ? styles.ampmTextNight
         : isEmbedded
-        ? [styles.ampmTextDay, { color: theme.colors.primaryText }]
+        ? [styles.ampmTextDay, { color: activeTheme.colors.primaryText }]
         : styles.ampmTextDay;
 
     return (
@@ -798,7 +843,10 @@ export function InteractiveTimeCard({
     );
 }
 
-// ─── The screen (one component for BOTH steps, so the sky can animate) ───────
+const DAY_PRESETS = ["06:00 AM", "06:30 AM", "07:00 AM", "07:30 AM", "08:00 AM"] as const;
+const NIGHT_PRESETS = ["10:00 PM", "10:30 PM", "11:00 PM", "11:30 PM", "12:00 AM"] as const;
+
+// ─── The screen (decoupled sky canvas + dual-themed foreground layers) ───────
 export function StepTime({
     mode,
     wakeTime,
@@ -820,76 +868,127 @@ export function StepTime({
     onSkip: () => void;
     skyProgress: SharedValue<number>;
 }) {
-    const { theme } = useTheme();
-    const styles = useMemo(() => makeStyles(theme), [theme]);
+    const { themeName, customThemes } = useTheme();
+    const dayTheme = useMemo(() => computeTheme(themeName, false, customThemes), [themeName, customThemes]);
+    const nightTheme = useMemo(() => computeTheme(themeName, true, customThemes), [themeName, customThemes]);
+    const dayStyles = useMemo(() => makeStyles(dayTheme), [dayTheme]);
+    const nightStyles = useMemo(() => makeStyles(nightTheme), [nightTheme]);
 
-    const [shown, setShown] = useState<Mode>(mode);
-    const shownRef = useRef<Mode>(mode);
-    const fade = useSharedValue(1);
-    const busy = useRef(false);
+    const isNight = mode === "night";
+    const dayLayer = useSharedValue(isNight ? 0 : 1);
+    const nightLayer = useSharedValue(isNight ? 1 : 0);
+    const prevModeRef = useRef<Mode>(mode);
+    const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
     const [box, setBox] = useState(DEFAULT_BOX);
     const [slot, setSlot] = useState(DEFAULT_SLOT);
-
-    const handleSetMode = (nextMode: Mode) => {
-        shownRef.current = nextMode;
-        setShown(nextMode);
-    };
-
-    const handleUnlock = () => {
-        busy.current = false;
-    };
+    const [dayCardsHeight, setDayCardsHeight] = useState(0);
+    const [nightCardsHeight, setNightCardsHeight] = useState(0);
 
     useEffect(() => {
-        if (mode === shownRef.current) {
-            busy.current = false;
-            fade.value = 1;
-            return;
-        }
+        if (mode === prevModeRef.current) return;
+        prevModeRef.current = mode;
+        scrollRef.current?.scrollTo?.({ y: 0, animated: true });
 
-        busy.current = true;
-        const safetyTimer = setTimeout(() => {
-            busy.current = false;
-        }, 300);
+        const easeExit = Easing.out(Easing.quad);
+        const easeEnter = Easing.bezier(0.22, 1, 0.36, 1);
 
-        fade.value = withTiming(0, { duration: 120 }, (finished) => {
-            if (!finished) {
-                runOnJS(handleUnlock)();
-                return;
-            }
-            runOnJS(handleSetMode)(mode);
-            fade.value = withTiming(1, { duration: 180 }, () => {
-                runOnJS(handleUnlock)();
-            });
-        });
+        const isToNight = mode === "night";
+        const exitingLayer = isToNight ? dayLayer : nightLayer;
+        const enteringLayer = isToNight ? nightLayer : dayLayer;
 
-        return () => {
-            clearTimeout(safetyTimer);
-            busy.current = false;
+        const exitDuration = Math.max(100, Math.round(320 * exitingLayer.value));
+        const enterDelay = exitingLayer.value > 0.2 ? Math.round(exitDuration * 0.75) : 0;
+        const enterDuration = Math.max(180, Math.round(560 * (1 - enteringLayer.value)));
+
+        exitingLayer.value = withTiming(0, { duration: exitDuration, easing: easeExit });
+        enteringLayer.value = withDelay(
+            enterDelay,
+            withTiming(1, { duration: enterDuration, easing: easeEnter })
+        );
+    }, [mode, dayLayer, nightLayer]);
+
+    const dayLayerStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            opacity: dayLayer.value,
+            transform: [
+                { translateX: interpolate(dayLayer.value, [0, 1], [-32, 0], Extrapolation.CLAMP) },
+                { scale: interpolate(dayLayer.value, [0, 1], [0.97, 1], Extrapolation.CLAMP) },
+            ],
         };
-    }, [mode, fade]);
+    });
 
-    const fadeAnimatedStyle = useAnimatedStyle(() => ({
-        opacity: fade.value,
-    }));
+    const nightLayerStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            opacity: nightLayer.value,
+            transform: [
+                { translateX: interpolate(nightLayer.value, [0, 1], [32, 0], Extrapolation.CLAMP) },
+                { scale: interpolate(nightLayer.value, [0, 1], [0.97, 1], Extrapolation.CLAMP) },
+            ],
+        };
+    });
 
-    const night = shown === "night";
-    const time = night ? sleepTime : wakeTime;
-    const onUpdateTime = night ? onUpdateSleep : onUpdateWake;
+    const animatedSkipStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            color: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#6B7280", "#C4C7D0"]),
+        };
+    }, [skyProgress]);
+
+    const animatedBackBtnStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            backgroundColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#FFFFFF", "#0D0F17"]),
+            borderColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#EDE3DB", "#1F2330"]),
+        };
+    }, [skyProgress]);
+
+    const animatedBackTextStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            color: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#111827", "#FFFFFF"]),
+        };
+    }, [skyProgress]);
+
+    const dayPrimary = dayTheme.colors.primary;
+    const nightPrimary = nightTheme.colors.primary;
+    const dayOnPrimary = dayTheme.colors.onPrimary;
+    const nightOnPrimary = nightTheme.colors.onPrimary;
+
+    const animatedNextBtnStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            backgroundColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [dayPrimary, nightPrimary]),
+            shadowColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [dayPrimary, nightPrimary]),
+            shadowOpacity: interpolate(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [0.3, 0.55], Extrapolation.CLAMP),
+            shadowRadius: interpolate(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [12, 18], Extrapolation.CLAMP),
+        };
+    }, [skyProgress, dayPrimary, nightPrimary]);
+
+    const animatedNextTextStyle = useAnimatedStyle(() => {
+        'worklet';
+        return {
+            color: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [dayOnPrimary, nightOnPrimary]),
+        };
+    }, [skyProgress, dayOnPrimary, nightOnPrimary]);
+
     const sleepInfo = useMemo(
-        () => (night ? calculateSleepWindow(sleepTime, wakeTime) : null),
-        [night, sleepTime, wakeTime]
+        () => calculateSleepWindow(sleepTime, wakeTime),
+        [sleepTime, wakeTime]
     );
 
-    const press = (fn: () => void, allowDuringTransition = false) => () => {
-        if (!allowDuringTransition && busy.current) return;
+    const press = (fn: () => void) => () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
         fn();
     };
 
+    const cardsStageMinHeight = Math.max(dayCardsHeight, nightCardsHeight) || undefined;
+
     return (
         <View
-            style={styles.screen}
+            style={dayStyles.screen}
             onLayout={(e) => {
                 const { width, height } = e.nativeEvent.layout;
                 setBox((prev) => {
@@ -904,38 +1003,95 @@ export function StepTime({
             {box.h > 0 && slot.h > 0 && <SkyScene progress={skyProgress} box={box} slot={slot} />}
 
             <ScrollView
+                ref={scrollRef}
                 style={{ flex: 1 }}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={dayStyles.scrollContent}
                 showsVerticalScrollIndicator={false}
                 bounces={false}
             >
                 {/* Header */}
-                <Animated.View style={[styles.header, fadeAnimatedStyle]}>
-                    <View style={styles.headerTop}>
-                        <Text style={styles.eyebrow}>
-                            {night ? "STEP 2 OF 5 · EVENING REST" : "STEP 1 OF 5 · MORNING ANCHOR"}
-                        </Text>
-                        <Pressable onPress={onSkip} hitSlop={10}>
-                            <Text style={[styles.skip, { color: night ? "#C4C7D0" : "#6B7280" }]}>
+                <View style={dayStyles.header}>
+                    <View style={dayStyles.headerTop}>
+                        <View style={dayStyles.eyebrowStage}>
+                            <Animated.View
+                                style={[
+                                    isNight ? dayStyles.stageLayerInactive : dayStyles.stageLayerActive,
+                                    dayLayerStyle,
+                                ]}
+                                pointerEvents={isNight ? "none" : "auto"}
+                                accessibilityElementsHidden={isNight}
+                                importantForAccessibility={isNight ? "no-hide-descendants" : "auto"}
+                                aria-hidden={isNight}
+                            >
+                                <Text style={dayStyles.eyebrow}>STEP 1 OF 5 · MORNING ANCHOR</Text>
+                            </Animated.View>
+                            <Animated.View
+                                style={[
+                                    isNight ? dayStyles.stageLayerActive : dayStyles.stageLayerInactive,
+                                    nightLayerStyle,
+                                ]}
+                                pointerEvents={isNight ? "auto" : "none"}
+                                accessibilityElementsHidden={!isNight}
+                                importantForAccessibility={isNight ? "auto" : "no-hide-descendants"}
+                                aria-hidden={!isNight}
+                            >
+                                <Text style={nightStyles.eyebrow}>STEP 2 OF 5 · EVENING REST</Text>
+                            </Animated.View>
+                        </View>
+                        <Pressable
+                            onPress={press(onSkip)}
+                            hitSlop={10}
+                            accessibilityRole="button"
+                            accessibilityLabel="Skip setup"
+                        >
+                            <Animated.Text style={[dayStyles.skip, animatedSkipStyle]}>
                                 Skip All
-                            </Text>
+                            </Animated.Text>
                         </Pressable>
                     </View>
-                    <Text style={[styles.title, { color: night ? "#FFFFFF" : "#0F172A" }]}>
-                        {night ? "When do you\nsleep?" : "When do you\nwake up?"}
-                    </Text>
-                    <Text style={[styles.subtitle, { color: night ? "#A3A7B5" : "#5B6472" }]}>
-                        {night
-                            ? "True energy and clarity begin with intentional recovery."
-                            : "Setting a consistent wake time anchors your daily focus."}
-                    </Text>
-                </Animated.View>
+
+                    <View style={dayStyles.headerCopyStage}>
+                        <Animated.View
+                            style={[
+                                isNight ? dayStyles.stageLayerInactive : dayStyles.stageLayerActive,
+                                dayLayerStyle,
+                            ]}
+                            pointerEvents={isNight ? "none" : "auto"}
+                            accessibilityElementsHidden={isNight}
+                            importantForAccessibility={isNight ? "no-hide-descendants" : "auto"}
+                            aria-hidden={isNight}
+                        >
+                            <Text style={dayStyles.titleDay} maxFontSizeMultiplier={1.25}>
+                                {"When do you\nwake up?"}
+                            </Text>
+                            <Text style={dayStyles.subtitleDay} maxFontSizeMultiplier={1.25}>
+                                Setting a consistent wake time anchors your daily focus.
+                            </Text>
+                        </Animated.View>
+                        <Animated.View
+                            style={[
+                                isNight ? dayStyles.stageLayerActive : dayStyles.stageLayerInactive,
+                                nightLayerStyle,
+                            ]}
+                            pointerEvents={isNight ? "auto" : "none"}
+                            accessibilityElementsHidden={!isNight}
+                            importantForAccessibility={isNight ? "auto" : "no-hide-descendants"}
+                            aria-hidden={!isNight}
+                        >
+                            <Text style={nightStyles.titleNight} maxFontSizeMultiplier={1.25}>
+                                {"When do you\nsleep?"}
+                            </Text>
+                            <Text style={nightStyles.subtitleNight} maxFontSizeMultiplier={1.25}>
+                                True energy and clarity begin with intentional recovery.
+                            </Text>
+                        </Animated.View>
+                    </View>
+                </View>
 
                 {/* Empty slot: the scene's hills are pinned to this spot */}
                 <View
-                    style={styles.illustrationWrap}
+                    style={dayStyles.illustrationWrap}
                     onLayout={(e) => {
-                        if (busy.current) return;
                         const { y, height } = e.nativeEvent.layout;
                         setSlot((prev) => {
                             if (Math.abs(prev.y - y) <= 2 && Math.abs(prev.h - height) <= 2) {
@@ -946,56 +1102,127 @@ export function StepTime({
                     }}
                 />
 
-                {/* Cards */}
-                <Animated.View style={[styles.cards, fadeAnimatedStyle]}>
-                    <InteractiveTimeCard time={time} onChange={onUpdateTime} isSleepStep={night} />
+                {/* Dual-themed foreground card layers */}
+                <View style={[dayStyles.cardsStage, cardsStageMinHeight ? { minHeight: cardsStageMinHeight } : null]}>
+                    {/* Day Layer */}
+                    <Animated.View
+                        style={[
+                            dayStyles.cards,
+                            isNight ? dayStyles.stageLayerInactive : dayStyles.stageLayerActive,
+                            dayLayerStyle,
+                        ]}
+                        onLayout={(e) => {
+                            const h = Math.ceil(e.nativeEvent.layout.height);
+                            setDayCardsHeight((prev) => (Math.abs(prev - h) <= 1 ? prev : h));
+                        }}
+                        pointerEvents={isNight ? "none" : "auto"}
+                        accessibilityElementsHidden={isNight}
+                        importantForAccessibility={isNight ? "no-hide-descendants" : "auto"}
+                        aria-hidden={isNight}
+                    >
+                        <InteractiveTimeCard
+                            time={wakeTime}
+                            onChange={onUpdateWake}
+                            isSleepStep={false}
+                            theme={dayTheme}
+                        />
 
-                    {/* Quick Presets Row */}
-                    <View style={night ? styles.presetsRowNight : styles.presetsRowDay}>
-                        {(night
-                            ? ["10:00 PM", "10:30 PM", "11:00 PM", "11:30 PM", "12:00 AM"]
-                            : ["06:00 AM", "06:30 AM", "07:00 AM", "07:30 AM", "08:00 AM"]
-                        ).map((preset) => {
-                            const isSelected = preset === time;
-                            return (
-                                <Pressable
-                                    key={preset}
-                                    style={[
-                                        night ? styles.presetChipNight : styles.presetChipDay,
-                                        isSelected &&
-                                            (night
-                                                ? styles.presetChipActiveNight
-                                                : styles.presetChipActiveDay),
-                                    ]}
-                                    onPress={() => {
-                                        Haptics.selectionAsync();
-                                        onUpdateTime(preset);
-                                    }}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Quick select ${preset}`}
-                                >
-                                    <Text
+                        <View style={dayStyles.presetsRowDay}>
+                            {DAY_PRESETS.map((preset) => {
+                                const isSelected = preset === wakeTime;
+                                return (
+                                    <Pressable
+                                        key={preset}
                                         style={[
-                                            night ? styles.presetTextNight : styles.presetTextDay,
-                                            isSelected &&
-                                                (night
-                                                    ? styles.presetTextActiveNight
-                                                    : styles.presetTextActiveDay),
+                                            dayStyles.presetChipDay,
+                                            isSelected && dayStyles.presetChipActiveDay,
                                         ]}
+                                        onPress={() => {
+                                            Haptics.selectionAsync();
+                                            onUpdateWake(preset);
+                                        }}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Quick select ${preset}`}
                                     >
-                                        {preset.replace(/^0/, "").replace(/\s*[AP]M/, "")}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
+                                        <Text
+                                            style={[
+                                                dayStyles.presetTextDay,
+                                                isSelected && dayStyles.presetTextActiveDay,
+                                            ]}
+                                        >
+                                            {preset.replace(/^0/, "").replace(/\s*[AP]M/, "")}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
 
-                    {night && sleepInfo ? (
-                        <View style={[styles.insightNight, sleepInfo.isWarning && styles.insightNightWarning]}>
+                        <View style={dayStyles.insightDay}>
+                            <Ionicons name="sunny-outline" size={24} color={dayTheme.colors.primaryText} />
+                            <Text style={dayStyles.insightTextDay}>
+                                Your morning routine and tasks will naturally branch from this anchor time.
+                            </Text>
+                        </View>
+                    </Animated.View>
+
+                    {/* Night Layer */}
+                    <Animated.View
+                        style={[
+                            nightStyles.cards,
+                            isNight ? nightStyles.stageLayerActive : nightStyles.stageLayerInactive,
+                            nightLayerStyle,
+                        ]}
+                        onLayout={(e) => {
+                            const h = Math.ceil(e.nativeEvent.layout.height);
+                            setNightCardsHeight((prev) => (Math.abs(prev - h) <= 1 ? prev : h));
+                        }}
+                        pointerEvents={isNight ? "auto" : "none"}
+                        accessibilityElementsHidden={!isNight}
+                        importantForAccessibility={isNight ? "auto" : "no-hide-descendants"}
+                        aria-hidden={!isNight}
+                    >
+                        <InteractiveTimeCard
+                            time={sleepTime}
+                            onChange={onUpdateSleep}
+                            isSleepStep={true}
+                            theme={nightTheme}
+                        />
+
+                        <View style={nightStyles.presetsRowNight}>
+                            {NIGHT_PRESETS.map((preset) => {
+                                const isSelected = preset === sleepTime;
+                                return (
+                                    <Pressable
+                                        key={preset}
+                                        style={[
+                                            nightStyles.presetChipNight,
+                                            isSelected && nightStyles.presetChipActiveNight,
+                                        ]}
+                                        onPress={() => {
+                                            Haptics.selectionAsync();
+                                            onUpdateSleep(preset);
+                                        }}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Quick select ${preset}`}
+                                    >
+                                        <Text
+                                            style={[
+                                                nightStyles.presetTextNight,
+                                                isSelected && nightStyles.presetTextActiveNight,
+                                            ]}
+                                        >
+                                            {preset.replace(/^0/, "").replace(/\s*[AP]M/, "")}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+
+                        <View style={[nightStyles.insightNight, sleepInfo.isWarning && nightStyles.insightNightWarning]}>
                             <View
                                 style={[
-                                    styles.insightIconNight,
-                                    sleepInfo.isWarning && styles.insightIconNightWarning,
+                                    nightStyles.insightIconNight,
+                                    sleepInfo.isWarning && nightStyles.insightIconNightWarning,
                                 ]}
                             >
                                 <Ionicons
@@ -1005,33 +1232,50 @@ export function StepTime({
                                 />
                             </View>
                             <View style={{ flex: 1 }}>
-                                <Text style={styles.insightTitleNight}>{sleepInfo.text} Sleep Window</Text>
-                                <Text style={styles.insightDescNight}>{sleepInfo.desc}</Text>
+                                <Text style={nightStyles.insightTitleNight}>
+                                    {sleepInfo.text} Sleep Window
+                                </Text>
+                                <Text style={nightStyles.insightDescNight}>
+                                    {sleepInfo.desc}
+                                </Text>
                             </View>
                         </View>
-                    ) : (
-                        <View style={styles.insightDay}>
-                            <Ionicons name="sunny-outline" size={24} color={theme.colors.primary} />
-                            <Text style={styles.insightTextDay}>
-                                Your morning routine and tasks will naturally branch from this anchor time.
-                            </Text>
-                        </View>
-                    )}
-                </Animated.View>
+                    </Animated.View>
+                </View>
             </ScrollView>
 
-            {/* Bottom bar */}
-            <Animated.View style={[styles.bottomBar, fadeAnimatedStyle]}>
-                <Pressable style={night ? styles.backNight : styles.backDay} onPress={press(onBack, true)}>
-                    <Ionicons name="arrow-back" size={18} color={night ? "#FFFFFF" : "#111827"} />
-                    <Text style={night ? styles.backTextNight : styles.backTextDay}>Back</Text>
-                </Pressable>
+            {/* Persistent Bottom bar */}
+            <View style={dayStyles.bottomBar}>
+                <AnimatedPressable
+                    style={[dayStyles.backDay, animatedBackBtnStyle]}
+                    onPress={press(onBack)}
+                    accessibilityRole="button"
+                >
+                    <CrossfadeIcon
+                        name="arrow-back"
+                        size={18}
+                        dayColor="#111827"
+                        nightColor="#FFFFFF"
+                        progress={skyProgress}
+                    />
+                    <Animated.Text style={[dayStyles.backTextDay, animatedBackTextStyle]}>Back</Animated.Text>
+                </AnimatedPressable>
 
-                <Pressable style={[styles.next, night && styles.nextGlow]} onPress={press(onNext)}>
-                    <Text style={styles.nextText}>Next Step</Text>
-                    <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </Animated.View>
+                <AnimatedPressable
+                    style={[dayStyles.next, animatedNextBtnStyle]}
+                    onPress={press(onNext)}
+                    accessibilityRole="button"
+                >
+                    <Animated.Text style={[dayStyles.nextText, animatedNextTextStyle]}>Next Step</Animated.Text>
+                    <CrossfadeIcon
+                        name="arrow-forward"
+                        size={18}
+                        dayColor={dayOnPrimary}
+                        nightColor={nightOnPrimary}
+                        progress={skyProgress}
+                    />
+                </AnimatedPressable>
+            </View>
         </View>
     );
 }
@@ -1052,6 +1296,28 @@ const makeStyles = (theme: Theme) => {
             minHeight: 34,
             marginBottom: 10,
         },
+        eyebrowStage: {
+            flex: 1,
+            position: "relative",
+            justifyContent: "center",
+            marginRight: 12,
+        },
+        headerCopyStage: {
+            position: "relative",
+        },
+        cardsStage: {
+            position: "relative",
+            marginTop: 8,
+        },
+        stageLayerActive: {
+            position: "relative",
+        },
+        stageLayerInactive: {
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+        },
         eyebrow: {
             fontSize: themeTokens.fonts.size.xs,
             lineHeight: 16,
@@ -1060,17 +1326,36 @@ const makeStyles = (theme: Theme) => {
             letterSpacing: 1.2,
         },
         skip: { fontSize: themeTokens.fonts.size.sm, lineHeight: 18, fontFamily: fonts.medium },
-        title: {
+        titleDay: {
             fontSize: 36,
             lineHeight: 42,
             fontFamily: fonts.bold,
             letterSpacing: -0.5,
+            color: "#0F172A",
             marginBottom: 8,
         },
-        subtitle: {
+        titleNight: {
+            fontSize: 36,
+            lineHeight: 42,
+            fontFamily: fonts.bold,
+            letterSpacing: -0.5,
+            color: "#FFFFFF",
+            marginBottom: 8,
+        },
+        subtitleDay: {
             fontSize: 15,
             lineHeight: 21,
+            minHeight: 42,
             fontFamily: fonts.regular,
+            color: "#5B6472",
+            maxWidth: 300,
+        },
+        subtitleNight: {
+            fontSize: 15,
+            lineHeight: 21,
+            minHeight: 42,
+            fontFamily: fonts.regular,
+            color: "#A3A7B5",
             maxWidth: 300,
         },
 
@@ -1080,7 +1365,7 @@ const makeStyles = (theme: Theme) => {
             height: FIXED_SLOT_HEIGHT,
             marginTop: 6,
         },
-        cards: { paddingHorizontal: 20, gap: 12, marginTop: 8 },
+        cards: { paddingHorizontal: 20, gap: 12 },
 
         // Time card – day
         timeCardDay: {
@@ -1193,7 +1478,7 @@ const makeStyles = (theme: Theme) => {
             borderRadius: 12,
         },
         ampmTextDay: { fontSize: themeTokens.fonts.size.sm, fontFamily: fonts.bold, color: theme.colors.primaryText },
-        ampmTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.primary },
+        ampmTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.primaryText },
 
         // Insight cards
         insightDay: {

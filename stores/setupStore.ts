@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 import type { DraftItem } from "../utils/setupRoutines";
 import type { ActivityTemplate } from "../components/setup/stepPick/types";
+import { DEFAULT_QUIZ_ANSWERS, SetupQuizAnswers } from "../components/setup/stepQuestionsData";
 
 interface SetupState {
   isSetupComplete: boolean | null;
@@ -15,6 +16,7 @@ interface SetupState {
   selectedTasks: string[];
   routines: DraftItem[];
   customActivities: ActivityTemplate[];
+  quizAnswers: SetupQuizAnswers;
 
   setWakeTime: (time: string) => void;
   setSleepTime: (time: string) => void;
@@ -22,6 +24,7 @@ interface SetupState {
   toggleTask: (task: string) => void;
   setRoutines: (routines: DraftItem[] | ((prev: DraftItem[]) => DraftItem[])) => void;
   addCustomActivity: (activity: ActivityTemplate) => void;
+  setQuizAnswers: (answers: SetupQuizAnswers) => void;
   resetDraft: () => void;
 }
 
@@ -49,6 +52,7 @@ export const useSetupStore = create<SetupState>((set) => ({
   selectedTasks: [],
   routines: [],
   customActivities: [],
+  quizAnswers: DEFAULT_QUIZ_ANSWERS,
 
   setWakeTime: (wakeTime: string) => set({ wakeTime }),
   setSleepTime: (sleepTime: string) => set({ sleepTime }),
@@ -73,6 +77,7 @@ export const useSetupStore = create<SetupState>((set) => ({
       customActivities: [...state.customActivities, activity],
       selectedTasks: Array.from(new Set([...state.selectedTasks, activity.task])),
     })),
+  setQuizAnswers: (quizAnswers: SetupQuizAnswers) => set({ quizAnswers }),
   resetDraft: () =>
     set({
       wakeTime: DEFAULT_WAKE_TIME,
@@ -80,5 +85,6 @@ export const useSetupStore = create<SetupState>((set) => ({
       selectedTasks: [],
       routines: [],
       customActivities: [],
+      quizAnswers: DEFAULT_QUIZ_ANSWERS,
     }),
 }));
