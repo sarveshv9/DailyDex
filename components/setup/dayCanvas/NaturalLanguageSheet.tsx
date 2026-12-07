@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Keyboard,
     Pressable,
@@ -8,10 +8,19 @@ import {
     TextInput,
     View,
 } from "react-native";
+import Animated, {
+    cancelAnimation,
+    useAnimatedStyle,
+    useSharedValue,
+    withRepeat,
+    withSequence,
+    withTiming,
+} from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../context/ThemeContext";
 import { getCategoryColor, getSoftTint } from "../../../constants/categoryColors";
 import { themeTokens } from "../../../constants/themeTokens";
+import { useSpeechToText } from "../../../hooks/useSpeechToText";
 import * as Haptics from "../../../utils/haptics";
 import { ParsedDayBlock, parseRoutineDescription } from "../../../utils/routineParser";
 import { getRoutineIcon } from "../../../utils/utils";
@@ -48,7 +57,68 @@ export function NaturalLanguageSheet({
     const [previewBlocks, setPreviewBlocks] = useState<ParsedDayBlock[] | null>(null);
     const [parseNotice, setParseNotice] = useState<string | null>(null);
 
+    const {
+        isListening,
+        isPreparing,
+        volume,
+        error: speechError,
+        start: startDictation,
+        stop: stopDictation,
+        cancel: cancelDictation,
+        clearError: clearSpeechError,
+    } = useSpeechToText({
+        onTranscriptChange: (fullText) => {
+            setText(fullText);
+            if (parseNotice) setParseNotice(null);
+        },
+    });
+
+    const pulseOpacity = useSharedValue(1);
+
+    useEffect(() => {
+        if (!isListening) {
+            cancelAnimation(pulseOpacity);
+            pulseOpacity.value = 1;
+            return;
+        }
+        pulseOpacity.value = withRepeat(
+            withSequence(
+                withTiming(0.35, { duration: 650 }),
+                withTiming(1, { duration: 650 })
+            ),
+            -1,
+            false
+        );
+        return () => cancelAnimation(pulseOpacity);
+    }, [isListening, pulseOpacity]);
+
+    const recordingDotStyle = useAnimatedStyle(() => ({
+        opacity: pulseOpacity.value,
+    }));
+
+    useEffect(() => {
+        if (!visible) {
+            cancelDictation();
+        }
+    }, [visible, cancelDictation]);
+
+    const handleToggleDictation = async () => {
+        if (isListening || isPreparing) {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            stopDictation();
+            return;
+        }
+        Keyboard.dismiss();
+        clearSpeechError();
+        if (parseNotice) setParseNotice(null);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        await startDictation(text);
+    };
+
     const handleExtract = (overrideText?: string) => {
+        if (isListening) {
+            stopDictation();
+        }
         const sourceText = overrideText !== undefined ? overrideText : text;
         if (!sourceText.trim()) return;
 
@@ -89,6 +159,7 @@ export function NaturalLanguageSheet({
     };
 
     const handleClose = () => {
+        cancelDictation();
         onClose();
     };
 
@@ -109,27 +180,214 @@ export function NaturalLanguageSheet({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.content}
             >
-                <TextInput
+                <View
                     style={[
-                        styles.input,
+                        styles.inputContainer,
                         {
-                            color: theme.colors.text,
                             backgroundColor: theme.colors.surfaceMuted,
-                            borderColor: theme.colors.border,
-                            fontFamily: theme.fonts.regular,
+                            borderColor: isListening ? theme.colors.primary : theme.colors.border,
                         },
                     ]}
-                    placeholder={`e.g. "${EXAMPLE_DESCRIPTION}"`}
-                    placeholderTextColor={theme.colors.textSecondary}
-                    value={text}
-                    onChangeText={(val) => {
-                        setText(val);
-                        if (parseNotice) setParseNotice(null);
-                    }}
-                    multiline
-                    numberOfLines={4}
-                    textAlignVertical="top"
-                />
+                >
+                    <TextInput
+                        style={[
+                            styles.input,
+                            {
+                                color: theme.colors.text,
+                                fontFamily: theme.fonts.regular,
+                            },
+                        ]}
+                        placeholder={`e.g. "${EXAMPLE_DESCRIPTION}"`}
+                        placeholderTextColor={theme.colors.textSecondary}
+                        value={text}
+                        onChangeText={(val) => {
+                            setText(val);
+                            if (parseNotice) setParseNotice(null);
+                            if (speechError) clearSpeechError();
+                        }}
+                        multiline
+                        numberOfLines={4}
+                        textAlignVertical="top"
+                    />
+
+                    <View
+                        style={[
+                            styles.inputToolbar,
+                            { borderTopColor: theme.colors.border },
+                        ]}
+                    >
+                        <View style={styles.toolbarLeft}>
+                            {isListening || isPreparing ? (
+                                <View style={styles.listeningRow}>
+                                    <Animated.View
+                                        style={[
+                                            styles.recordingDot,
+                                            { backgroundColor: themeTokens.colors.danger },
+                                            recordingDotStyle,
+                                        ]}
+                                    />
+                                    <View style={styles.meterBars}>
+                                        {[0.35, 0.7, 1, 0.65, 0.4].map((weight, idx) => {
+                                            const barHeight = Math.max(
+                                                4,
+                                                Math.round(4 + volume * 14 * weight)
+                                            );
+                                            return (
+                                                <View
+                                                    key={idx}
+                                                    style={[
+                                                        styles.meterBar,
+                                                        {
+                                                            height: barHeight,
+                                                            backgroundColor: theme.colors.primary,
+                                                        },
+                                                    ]}
+                                                />
+                                            );
+                                        })}
+                                    </View>
+                                    <Text
+                                        style={[
+                                            styles.listeningText,
+                                            {
+                                                color: theme.colors.textSecondary,
+                                                fontFamily: theme.fonts.medium,
+                                            },
+                                        ]}
+                                        numberOfLines={1}
+                                    >
+                                        {isPreparing ? "Starting mic…" : "Listening…"}
+                                    </Text>
+                                </View>
+                            ) : text.trim().length > 0 ? (
+                                <Pressable
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        setText("");
+                                        setPreviewBlocks(null);
+                                        setParseNotice(null);
+                                        clearSpeechError();
+                                    }}
+                                    hitSlop={8}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Clear description"
+                                >
+                                    <Text
+                                        style={[
+                                            styles.clearText,
+                                            {
+                                                color: theme.colors.textSecondary,
+                                                fontFamily: theme.fonts.medium,
+                                            },
+                                        ]}
+                                    >
+                                        Clear
+                                    </Text>
+                                </Pressable>
+                            ) : (
+                                <Text
+                                    style={[
+                                        styles.voiceHintText,
+                                        {
+                                            color: theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.regular,
+                                        },
+                                    ]}
+                                    numberOfLines={1}
+                                >
+                                    Type or tap mic to dictate
+                                </Text>
+                            )}
+                        </View>
+
+                        <Pressable
+                            onPress={handleToggleDictation}
+                            style={[
+                                styles.micButton,
+                                {
+                                    backgroundColor:
+                                        isListening || isPreparing
+                                            ? themeTokens.colors.danger
+                                            : theme.colors.primarySoft,
+                                },
+                            ]}
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                                isListening || isPreparing
+                                    ? "Stop voice dictation"
+                                    : "Start voice dictation"
+                            }
+                            accessibilityState={{ busy: isPreparing }}
+                        >
+                            <Ionicons
+                                name={isListening || isPreparing ? "stop" : "mic"}
+                                size={15}
+                                color={
+                                    isListening || isPreparing
+                                        ? themeTokens.colors.white
+                                        : theme.colors.primaryText
+                                }
+                            />
+                            <Text
+                                style={[
+                                    styles.micButtonText,
+                                    {
+                                        color:
+                                            isListening || isPreparing
+                                                ? themeTokens.colors.white
+                                                : theme.colors.primaryText,
+                                        fontFamily: theme.fonts.bold,
+                                    },
+                                ]}
+                            >
+                                {isListening || isPreparing ? "Stop" : "Speak"}
+                            </Text>
+                        </Pressable>
+                    </View>
+                </View>
+
+                {speechError && (
+                    <View
+                        style={[
+                            styles.noticeBox,
+                            styles.speechErrorBox,
+                            {
+                                backgroundColor: theme.colors.surfaceMuted,
+                                borderColor: theme.colors.border,
+                            },
+                        ]}
+                    >
+                        <Ionicons
+                            name="mic-off-outline"
+                            size={16}
+                            color={theme.colors.textSecondary}
+                        />
+                        <Text
+                            style={[
+                                styles.noticeText,
+                                {
+                                    flex: 1,
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.regular,
+                                },
+                            ]}
+                        >
+                            {speechError}
+                        </Text>
+                        <Pressable
+                            onPress={clearSpeechError}
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel="Dismiss voice error"
+                        >
+                            <Ionicons
+                                name="close"
+                                size={16}
+                                color={theme.colors.textSecondary}
+                            />
+                        </Pressable>
+                    </View>
+                )}
 
                 {/* Try example button */}
                 {text.trim().length === 0 && (
@@ -399,14 +657,76 @@ const styles = StyleSheet.create({
         gap: 12,
         paddingBottom: 8,
     },
-    input: {
+    inputContainer: {
         borderRadius: themeTokens.borderRadius.md,
         borderWidth: 1,
+        overflow: "hidden",
+    },
+    input: {
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingTop: 10,
+        paddingBottom: 8,
         fontSize: 14,
-        minHeight: 96,
+        minHeight: 88,
         lineHeight: 20,
+    },
+    inputToolbar: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    toolbarLeft: {
+        flex: 1,
+        justifyContent: "center",
+    },
+    listeningRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    recordingDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+    },
+    meterBars: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 2.5,
+        height: 18,
+    },
+    meterBar: {
+        width: 3,
+        borderRadius: 2,
+    },
+    listeningText: {
+        fontSize: 12,
+    },
+    clearText: {
+        fontSize: 12,
+    },
+    voiceHintText: {
+        fontSize: 12,
+    },
+    micButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: themeTokens.borderRadius.full,
+    },
+    micButtonText: {
+        fontSize: 12,
+    },
+    speechErrorBox: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
     },
     exampleBtn: {
         flexDirection: "row",

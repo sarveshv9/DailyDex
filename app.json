@@ -52,7 +52,14 @@
       "expo-web-browser",
       "@react-native-community/datetimepicker",
       "expo-status-bar",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow DailyDex to use the microphone so you can describe your day by voice.",
+          "speechRecognitionPermission": "Allow DailyDex to use speech recognition to turn your spoken routine into daily blocks."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
