@@ -12,6 +12,7 @@ export interface ParsedDayBlock {
     imageKey: string;
     description: string;
     isMajor?: boolean;
+    daysOfWeek?: number[];
     timeSuggested?: boolean;
     durationSuggested?: boolean;
 

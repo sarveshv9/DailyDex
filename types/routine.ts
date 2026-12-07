@@ -14,6 +14,8 @@ export interface RoutineItem {
   parentId?: string; // ID of recurring parent for one-off modifications
   isSkipped?: boolean; // Deleted one-off occurrence of a recurring task
   completed?: boolean;
+  repeatIntervalWeeks?: 1 | 2 | 3 | 4; // Multi-week cadence (default 1 = every week)
+  repeatAnchorWeek?: number; // Anchor week index (0 .. repeatIntervalWeeks - 1)
 }
 
 export interface RoutineFormData {

@@ -1023,7 +1023,7 @@ export function StepTime({
                                 importantForAccessibility={isNight ? "no-hide-descendants" : "auto"}
                                 aria-hidden={isNight}
                             >
-                                <Text style={dayStyles.eyebrow}>STEP 1 OF 5 · MORNING ANCHOR</Text>
+                                <Text style={dayStyles.eyebrow}>YOUR DAY · MORNING ANCHOR</Text>
                             </Animated.View>
                             <Animated.View
                                 style={[
@@ -1035,7 +1035,7 @@ export function StepTime({
                                 importantForAccessibility={isNight ? "auto" : "no-hide-descendants"}
                                 aria-hidden={!isNight}
                             >
-                                <Text style={nightStyles.eyebrow}>STEP 2 OF 5 · EVENING REST</Text>
+                                <Text style={nightStyles.eyebrow}>YOUR DAY · EVENING REST</Text>
                             </Animated.View>
                         </View>
                         <Pressable
