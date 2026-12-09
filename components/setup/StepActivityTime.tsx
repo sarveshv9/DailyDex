@@ -1,7 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+} from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
@@ -36,6 +41,22 @@ export function StepActivityTime({
 }: StepActivityTimeProps) {
     const { theme } = useTheme();
     const [activeTab, setActiveTab] = useState<"start" | "end">("start");
+    const [toggleWidth, setToggleWidth] = useState(0);
+    const slideProgress = useSharedValue(0);
+
+    useEffect(() => {
+        slideProgress.value = withSpring(activeTab === "start" ? 0 : 1, {
+            damping: 22,
+            stiffness: 260,
+            mass: 0.7,
+        });
+    }, [activeTab, slideProgress]);
+
+    const pillWidth = toggleWidth > 8 ? (toggleWidth - 8) / 2 : 0;
+
+    const slidingPillStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: slideProgress.value * pillWidth }],
+    }));
 
     const primarySlot = activity.slots[0];
     const startMin = primarySlot?.start ?? 9 * 60;
@@ -126,6 +147,9 @@ export function StepActivityTime({
                                 Starts
                             </Text>
                             <Text
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.75}
                                 style={[
                                     styles.heroTime,
                                     { color: theme.colors.text, fontFamily: theme.fonts.bold },
@@ -169,6 +193,9 @@ export function StepActivityTime({
                                 Ends{crossesMidnight ? " (+1d)" : ""}
                             </Text>
                             <Text
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.75}
                                 style={[
                                     styles.heroTime,
                                     { color: theme.colors.text, fontFamily: theme.fonts.bold },
@@ -190,7 +217,23 @@ export function StepActivityTime({
                         cardElevation,
                     ]}
                 >
-                    <View style={[styles.timeToggleRow, { backgroundColor: theme.colors.surfaceMuted }]}>
+                    <View
+                        style={[styles.timeToggleRow, { backgroundColor: theme.colors.surfaceMuted }]}
+                        onLayout={(e) => setToggleWidth(e.nativeEvent.layout.width)}
+                    >
+                        {pillWidth > 0 && (
+                            <Animated.View
+                                pointerEvents="none"
+                                style={[
+                                    styles.slidingPill,
+                                    {
+                                        width: pillWidth,
+                                        backgroundColor: theme.colors.primary,
+                                    },
+                                    slidingPillStyle,
+                                ]}
+                            />
+                        )}
                         <Pressable
                             onPress={() => {
                                 Haptics.selectionAsync();
@@ -198,13 +241,7 @@ export function StepActivityTime({
                             }}
                             style={({ pressed }) => [
                                 styles.timeTab,
-                                {
-                                    backgroundColor:
-                                        activeTab === "start"
-                                            ? theme.colors.primary
-                                            : "transparent",
-                                },
-                                pressed && { transform: [{ scale: 0.96 }, { translateY: 1 }] },
+                                pressed && { opacity: 0.85 },
                             ]}
                         >
                             <Text
@@ -230,13 +267,7 @@ export function StepActivityTime({
                             }}
                             style={({ pressed }) => [
                                 styles.timeTab,
-                                {
-                                    backgroundColor:
-                                        activeTab === "end"
-                                            ? theme.colors.primary
-                                            : "transparent",
-                                },
-                                pressed && { transform: [{ scale: 0.96 }, { translateY: 1 }] },
+                                pressed && { opacity: 0.85 },
                             ]}
                         >
                             <Text
@@ -297,9 +328,9 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingHorizontal: 18,
+        paddingHorizontal: 16,
         paddingVertical: 18,
-        gap: 8,
+        gap: 6,
     },
     heroEndpoint: {
         flex: 1,
@@ -309,17 +340,17 @@ const styles = StyleSheet.create({
         fontSize: 12,
     },
     heroTime: {
-        fontSize: 20,
+        fontSize: 17,
         fontVariant: ["tabular-nums"],
     },
     heroConnector: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 4,
+        gap: 3,
         flexShrink: 0,
     },
     heroLine: {
-        width: 10,
+        width: 6,
         height: 1.5,
     },
     durationPill: {
@@ -339,10 +370,17 @@ const styles = StyleSheet.create({
         gap: 14,
     },
     timeToggleRow: {
+        position: "relative",
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
         padding: 4,
+        borderRadius: 999,
+    },
+    slidingPill: {
+        position: "absolute",
+        top: 4,
+        bottom: 4,
+        left: 4,
         borderRadius: 999,
     },
     timeTab: {
@@ -351,6 +389,7 @@ const styles = StyleSheet.create({
         borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
+        zIndex: 1,
     },
     timeTabLabel: { fontSize: 13 },
     pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 10 },

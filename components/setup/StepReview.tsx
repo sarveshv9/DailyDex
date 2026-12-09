@@ -30,6 +30,33 @@ import {
 import { formatDuration } from "../../utils/timeMath";
 import { TimePicker } from "../ui/TimePicker";
 
+const DAY_SHORT: Record<DayIndex, string> = {
+    0: "Sun",
+    1: "Mon",
+    2: "Tue",
+    3: "Wed",
+    4: "Thu",
+    5: "Fri",
+    6: "Sat",
+};
+
+function formatDaysShort(days: DayIndex[]): string {
+    const sorted = [...days].sort((a, b) => a - b);
+    if (sorted.length === 7) return "Every day";
+    if (
+        sorted.length === 5 &&
+        sorted[0] === 1 &&
+        sorted[1] === 2 &&
+        sorted[2] === 3 &&
+        sorted[3] === 4 &&
+        sorted[4] === 5
+    ) {
+        return "Mon–Fri";
+    }
+    if (sorted.length === 2 && sorted[0] === 0 && sorted[1] === 6) return "Sat–Sun";
+    return sorted.map((d) => DAY_SHORT[d]).join(", ");
+}
+
 const WEEKDAYS_ORDER: Array<{ label: string; short: string; day: DayIndex }> = [
     { label: "Mon", short: "M", day: 1 },
     { label: "Tue", short: "T", day: 2 },
@@ -61,6 +88,7 @@ export function StepReview({
 }: StepReviewProps) {
     const { theme } = useTheme();
     const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [editingSlotIdx, setEditingSlotIdx] = useState<Record<string, number>>({});
 
     const wakeStr = minutesToTime12h(draft.dayProfile.default.wake);
     const sleepStr = minutesToTime12h(draft.dayProfile.default.sleep);
@@ -264,9 +292,14 @@ export function StepReview({
                 <View style={styles.list}>
                     {draft.activities.map((act) => {
                         const isOpen = expandedId === act.id;
-                        const primarySlot = act.slots[0];
-                        const duration = primarySlot?.duration ?? 30;
-                        const days = primarySlot?.days ?? ALL_DAYS;
+                        const rawSlotIdx = editingSlotIdx[act.id] ?? 0;
+                        const activeSlotIdx = rawSlotIdx < act.slots.length ? rawSlotIdx : 0;
+                        const activeSlot = act.slots[activeSlotIdx];
+                        const duration = activeSlot?.duration ?? 30;
+                        const activeSlotDays = activeSlot?.days ?? ALL_DAYS;
+                        const allActivityDays = Array.from(
+                            new Set(act.slots.flatMap((s) => s.days))
+                        );
                         const accentColor =
                             getCategoryColor(act.imageKey, theme.isDarkMode) ||
                             theme.colors.primary;
@@ -322,53 +355,62 @@ export function StepReview({
                                                 {act.title}
                                             </Text>
                                             <View style={styles.cardBadgesRow}>
-                                                <View
-                                                    style={[
-                                                        styles.timeDurationBadge,
-                                                        { backgroundColor: theme.colors.surfaceMuted },
-                                                    ]}
-                                                >
-                                                    <Ionicons
-                                                        name="time-outline"
-                                                        size={12}
-                                                        color={theme.colors.textSecondary}
-                                                    />
-                                                    <Text
-                                                        style={{
-                                                            color: theme.colors.textSecondary,
-                                                            fontFamily: theme.fonts.medium,
-                                                            fontSize: 11.5,
-                                                            fontVariant: ["tabular-nums"],
-                                                        }}
-                                                    >
-                                                        {primarySlot
-                                                            ? `${minutesToTime12h(primarySlot.start)} · ${formatDuration(duration)}`
-                                                            : formatDuration(duration)}
-                                                    </Text>
-                                                </View>
-                                                {act.slots.length > 1 && (
+                                                {act.slots.length > 1 ? (
+                                                    act.slots.map((slot) => (
+                                                        <View
+                                                            key={slot.id}
+                                                            style={[
+                                                                styles.timeDurationBadge,
+                                                                { backgroundColor: theme.colors.surfaceMuted },
+                                                            ]}
+                                                        >
+                                                            <Ionicons
+                                                                name="time-outline"
+                                                                size={12}
+                                                                color={theme.colors.textSecondary}
+                                                            />
+                                                            <Text
+                                                                style={{
+                                                                    color: theme.colors.textSecondary,
+                                                                    fontFamily: theme.fonts.medium,
+                                                                    fontSize: 11.5,
+                                                                    fontVariant: ["tabular-nums"],
+                                                                }}
+                                                            >
+                                                                {`${formatDaysShort(slot.days)} · ${minutesToTime12h(slot.start)} · ${formatDuration(slot.duration)}`}
+                                                            </Text>
+                                                        </View>
+                                                    ))
+                                                ) : (
                                                     <View
                                                         style={[
                                                             styles.timeDurationBadge,
-                                                            { backgroundColor: theme.colors.primarySoft },
+                                                            { backgroundColor: theme.colors.surfaceMuted },
                                                         ]}
                                                     >
+                                                        <Ionicons
+                                                            name="time-outline"
+                                                            size={12}
+                                                            color={theme.colors.textSecondary}
+                                                        />
                                                         <Text
                                                             style={{
-                                                                color: theme.colors.primaryText,
-                                                                fontFamily: theme.fonts.bold,
-                                                                fontSize: 11,
+                                                                color: theme.colors.textSecondary,
+                                                                fontFamily: theme.fonts.medium,
+                                                                fontSize: 11.5,
+                                                                fontVariant: ["tabular-nums"],
                                                             }}
                                                         >
-                                                            +{act.slots.length - 1} slot
-                                                            {act.slots.length > 2 ? "s" : ""}
+                                                            {act.slots[0]
+                                                                ? `${minutesToTime12h(act.slots[0].start)} · ${formatDuration(act.slots[0].duration)}`
+                                                                : formatDuration(duration)}
                                                         </Text>
                                                     </View>
                                                 )}
                                             </View>
                                             <View style={styles.miniDaysRow}>
                                                 {WEEKDAYS_ORDER.map((wd) => {
-                                                    const active = days.includes(wd.day);
+                                                    const active = allActivityDays.includes(wd.day);
                                                     return (
                                                         <View
                                                             key={wd.day}
@@ -429,21 +471,61 @@ export function StepReview({
                                     </Pressable>
                                 </View>
 
-                                {isOpen && primarySlot && (
+                                {isOpen && activeSlot && (
                                     <View style={styles.expanded}>
                                         <View style={[styles.divider, { backgroundColor: theme.colors.divider }]} />
+
+                                        {act.slots.length > 1 && (
+                                            <View style={styles.slotSelectorRow}>
+                                                {act.slots.map((slot, idx) => {
+                                                    const isSelectedSlot = idx === activeSlotIdx;
+                                                    return (
+                                                        <Pressable
+                                                            key={slot.id}
+                                                            onPress={() => {
+                                                                Haptics.selectionAsync();
+                                                                setEditingSlotIdx((prev) => ({
+                                                                    ...prev,
+                                                                    [act.id]: idx,
+                                                                }));
+                                                            }}
+                                                            style={[
+                                                                styles.slotSelectorPill,
+                                                                {
+                                                                    backgroundColor: isSelectedSlot
+                                                                        ? theme.colors.primary
+                                                                        : theme.colors.surfaceMuted,
+                                                                },
+                                                            ]}
+                                                        >
+                                                            <Text
+                                                                style={{
+                                                                    color: isSelectedSlot
+                                                                        ? theme.colors.onPrimary
+                                                                        : theme.colors.textSecondary,
+                                                                    fontFamily: theme.fonts.bold,
+                                                                    fontSize: 12,
+                                                                }}
+                                                            >
+                                                                {`Slot ${idx + 1} · ${formatDaysShort(slot.days)}`}
+                                                            </Text>
+                                                        </Pressable>
+                                                    );
+                                                })}
+                                            </View>
+                                        )}
 
                                         <Text style={[styles.expandedLabel, { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold }]}>
                                             Start time
                                         </Text>
                                         <View style={[styles.timePickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
                                             <TimePicker
-                                                value={minutesToTime12h(primarySlot.start)}
+                                                value={minutesToTime12h(activeSlot.start)}
                                                 onChange={(val: string) =>
                                                     updateActivity(act.id, (a) => ({
                                                         ...a,
                                                         slots: a.slots.map((s, idx) =>
-                                                            idx === 0
+                                                            idx === activeSlotIdx
                                                                 ? { ...s, start: timeStrToMinutes(val) }
                                                                 : s
                                                         ),
@@ -467,7 +549,7 @@ export function StepReview({
                                                             updateActivity(act.id, (a) => ({
                                                                 ...a,
                                                                 slots: a.slots.map((s, idx) =>
-                                                                    idx === 0 ? { ...s, duration: mins } : s
+                                                                    idx === activeSlotIdx ? { ...s, duration: mins } : s
                                                                 ),
                                                             }))
                                                         }
@@ -501,19 +583,19 @@ export function StepReview({
                                         </Text>
                                         <View style={styles.daysRow}>
                                             {WEEKDAYS_ORDER.map((wd) => {
-                                                const active = days.includes(wd.day);
+                                                const active = activeSlotDays.includes(wd.day);
                                                 return (
                                                     <Pressable
                                                         key={wd.day}
                                                         onPress={() => {
-                                                            if (active && days.length <= 1) return;
+                                                            if (active && activeSlotDays.length <= 1) return;
                                                             const nextDays = active
-                                                                ? days.filter((d) => d !== wd.day)
-                                                                : [...days, wd.day];
+                                                                ? activeSlotDays.filter((d) => d !== wd.day)
+                                                                : [...activeSlotDays, wd.day];
                                                             updateActivity(act.id, (a) => ({
                                                                 ...a,
                                                                 slots: a.slots.map((s, idx) =>
-                                                                    idx === 0 ? { ...s, days: nextDays } : s
+                                                                    idx === activeSlotIdx ? { ...s, days: nextDays } : s
                                                                 ),
                                                             }));
                                                         }}
@@ -722,6 +804,19 @@ const styles = StyleSheet.create({
     },
     expanded: { paddingHorizontal: 14, paddingBottom: 14 },
     divider: { height: 1, marginBottom: 12 },
+    slotSelectorRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 6,
+        marginBottom: 12,
+    },
+    slotSelectorPill: {
+        paddingHorizontal: 12,
+        height: 34,
+        borderRadius: 999,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     expandedLabel: {
         fontSize: 12.5,
         marginBottom: 8,

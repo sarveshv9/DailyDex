@@ -1,6 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+} from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
@@ -70,6 +76,27 @@ export function StepActivityVariation({
     );
     const [notOnDay, setNotOnDay] = useState(false);
     const [timeTab, setTimeTab] = useState<"start" | "end">("start");
+    const [toggleWidth, setToggleWidth] = useState(0);
+    const slideProgress = useSharedValue(0);
+
+    useEffect(() => {
+        slideProgress.value = withSpring(timeTab === "start" ? 0 : 1, {
+            damping: 22,
+            stiffness: 260,
+            mass: 0.7,
+        });
+    }, [timeTab, slideProgress]);
+
+    const pillWidth = toggleWidth > 8 ? (toggleWidth - 8) / 2 : 0;
+
+    const slidingPillStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: slideProgress.value * pillWidth }],
+    }));
+
+    const mainDays = mainSlot?.days ?? [];
+    const mainStart = mainSlot?.start ?? 9 * 60;
+    const mainEnd = (mainStart + (mainSlot?.duration ?? 60)) % 1440;
+    const mainTimeRange = `${minutesToTime12h(mainStart)} → ${minutesToTime12h(mainEnd)}`;
 
     const applySplit = (andContinue: boolean) => {
         if (diffDays.length === 0) {
@@ -184,7 +211,97 @@ export function StepActivityVariation({
                 />
 
                 {mode === "ask" && (
-                    <View style={styles.bentoGrid}>
+                    <View style={styles.askStack}>
+                        {/* Current Schedule Summary Card */}
+                        <View
+                            style={[
+                                styles.summaryCard,
+                                { borderColor: theme.colors.divider },
+                                cardElevation,
+                            ]}
+                        >
+                            <LinearGradient
+                                colors={[theme.colors.primarySoft, theme.colors.surface]}
+                                start={{ x: 0.1, y: 0 }}
+                                end={{ x: 0.2, y: 0.95 }}
+                                style={styles.summaryGradient}
+                            >
+                                <View style={styles.summaryTopRow}>
+                                    <Text
+                                        numberOfLines={1}
+                                        style={[
+                                            styles.summaryTitle,
+                                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        {activity.title}
+                                    </Text>
+                                    <View
+                                        style={[
+                                            styles.summaryTimePill,
+                                            {
+                                                backgroundColor: theme.colors.surface,
+                                                borderColor: theme.colors.divider,
+                                            },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="time-outline"
+                                            size={13}
+                                            color={theme.colors.primaryText}
+                                        />
+                                        <Text
+                                            numberOfLines={1}
+                                            adjustsFontSizeToFit
+                                            minimumFontScale={0.85}
+                                            style={[
+                                                styles.summaryTimeText,
+                                                { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                            ]}
+                                        >
+                                            {mainTimeRange}
+                                        </Text>
+                                    </View>
+                                </View>
+
+                                <View style={styles.summaryDotsRow}>
+                                    {ORDER.map((day) => {
+                                        const active = mainDays.includes(day);
+                                        return (
+                                            <View
+                                                key={day}
+                                                style={[
+                                                    styles.summaryDot,
+                                                    {
+                                                        backgroundColor: active
+                                                            ? theme.colors.primary
+                                                            : theme.colors.surfaceMuted,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        styles.summaryDotText,
+                                                        {
+                                                            color: active
+                                                                ? theme.colors.onPrimary
+                                                                : theme.colors.textSecondary,
+                                                            fontFamily: active
+                                                                ? theme.fonts.bold
+                                                                : theme.fonts.medium,
+                                                        },
+                                                    ]}
+                                                >
+                                                    {DAY_LABELS[day].slice(0, 1)}
+                                                </Text>
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            </LinearGradient>
+                        </View>
+
+                        {/* Full-width Tactile Option Cards */}
                         <Pressable
                             onPress={() => {
                                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -199,7 +316,7 @@ export function StepActivityVariation({
                                 onContinue(confirmed);
                             }}
                             style={({ pressed }) => [
-                                styles.bentoCard,
+                                styles.optionCard,
                                 {
                                     backgroundColor: theme.colors.primarySoft,
                                     borderColor: theme.colors.primary,
@@ -207,33 +324,33 @@ export function StepActivityVariation({
                                 pressed && { transform: [{ translateY: 2 }] },
                             ]}
                         >
-                            <View style={styles.bentoTop}>
-                                <View style={[styles.bentoIconSquircle, { backgroundColor: theme.colors.primary }]}>
-                                    <Ionicons name="checkmark" size={22} color={theme.colors.onPrimary} />
-                                </View>
-                                <Ionicons name="arrow-forward" size={16} color={theme.colors.primaryText} />
+                            <View style={[styles.optionIconSquircle, { backgroundColor: theme.colors.primary }]}>
+                                <Ionicons name="checkmark" size={22} color={theme.colors.onPrimary} />
                             </View>
-                            <View style={styles.bentoText}>
+                            <View style={styles.optionTextWrap}>
                                 <Text
                                     style={[
-                                        styles.bentoTitle,
+                                        styles.optionTitle,
                                         { color: theme.colors.text, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
                                     Same time every day
                                 </Text>
                                 <Text
+                                    numberOfLines={1}
                                     style={[
-                                        styles.bentoDesc,
-                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
+                                        styles.optionDesc,
+                                        {
+                                            color: theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.regular,
+                                            fontVariant: ["tabular-nums"],
+                                        },
                                     ]}
                                 >
-                                    {minutesToTime12h(mainSlot?.start ?? 540)} –{" "}
-                                    {minutesToTime12h(
-                                        ((mainSlot?.start ?? 540) + (mainSlot?.duration ?? 60)) % 1440
-                                    )}
+                                    {mainTimeRange}
                                 </Text>
                             </View>
+                            <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryText} />
                         </Pressable>
 
                         <Pressable
@@ -242,7 +359,7 @@ export function StepActivityVariation({
                                 setMode("pick-diff");
                             }}
                             style={({ pressed }) => [
-                                styles.bentoCard,
+                                styles.optionCard,
                                 {
                                     backgroundColor: theme.colors.surface,
                                     borderColor: theme.colors.divider,
@@ -251,21 +368,18 @@ export function StepActivityVariation({
                                 pressed && { transform: [{ translateY: 2 }] },
                             ]}
                         >
-                            <View style={styles.bentoTop}>
-                                <View
-                                    style={[
-                                        styles.bentoIconSquircle,
-                                        { backgroundColor: theme.colors.primarySoft },
-                                    ]}
-                                >
-                                    <Ionicons name="options-outline" size={22} color={theme.colors.primaryText} />
-                                </View>
-                                <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} />
+                            <View
+                                style={[
+                                    styles.optionIconSquircle,
+                                    { backgroundColor: theme.colors.primarySoft },
+                                ]}
+                            >
+                                <Ionicons name="options-outline" size={22} color={theme.colors.primaryText} />
                             </View>
-                            <View style={styles.bentoText}>
+                            <View style={styles.optionTextWrap}>
                                 <Text
                                     style={[
-                                        styles.bentoTitle,
+                                        styles.optionTitle,
                                         { color: theme.colors.text, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
@@ -273,13 +387,14 @@ export function StepActivityVariation({
                                 </Text>
                                 <Text
                                     style={[
-                                        styles.bentoDesc,
+                                        styles.optionDesc,
                                         { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
                                     ]}
                                 >
                                     e.g. half-day Saturday or shorter Friday
                                 </Text>
                             </View>
+                            <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                         </Pressable>
                     </View>
                 )}
@@ -382,7 +497,23 @@ export function StepActivityVariation({
 
                             {!notOnDay && (
                                 <>
-                                    <View style={[styles.timeTabRow, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                    <View
+                                        style={[styles.timeTabRow, { backgroundColor: theme.colors.surfaceMuted }]}
+                                        onLayout={(e) => setToggleWidth(e.nativeEvent.layout.width)}
+                                    >
+                                        {pillWidth > 0 && (
+                                            <Animated.View
+                                                pointerEvents="none"
+                                                style={[
+                                                    styles.slidingPill,
+                                                    {
+                                                        width: pillWidth,
+                                                        backgroundColor: theme.colors.primary,
+                                                    },
+                                                    slidingPillStyle,
+                                                ]}
+                                            />
+                                        )}
                                         <Pressable
                                             onPress={() => {
                                                 Haptics.selectionAsync();
@@ -390,13 +521,7 @@ export function StepActivityVariation({
                                             }}
                                             style={({ pressed }) => [
                                                 styles.timeTab,
-                                                {
-                                                    backgroundColor:
-                                                        timeTab === "start"
-                                                            ? theme.colors.primary
-                                                            : "transparent",
-                                                },
-                                                pressed && { transform: [{ scale: 0.97 }, { translateY: 1 }] },
+                                                pressed && { opacity: 0.85 },
                                             ]}
                                         >
                                             <Text
@@ -419,6 +544,7 @@ export function StepActivityVariation({
                                                             ? theme.colors.onPrimary
                                                             : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
+                                                    fontVariant: ["tabular-nums"],
                                                 }}
                                             >
                                                 {minutesToTime12h(diffStart)}
@@ -432,13 +558,7 @@ export function StepActivityVariation({
                                             }}
                                             style={({ pressed }) => [
                                                 styles.timeTab,
-                                                {
-                                                    backgroundColor:
-                                                        timeTab === "end"
-                                                            ? theme.colors.primary
-                                                            : "transparent",
-                                                },
-                                                pressed && { transform: [{ scale: 0.97 }, { translateY: 1 }] },
+                                                pressed && { opacity: 0.85 },
                                             ]}
                                         >
                                             <Text
@@ -461,6 +581,7 @@ export function StepActivityVariation({
                                                             ? theme.colors.onPrimary
                                                             : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
+                                                    fontVariant: ["tabular-nums"],
                                                 }}
                                             >
                                                 {minutesToTime12h((diffStart + diffDur) % 1440)}
@@ -653,37 +774,83 @@ const styles = StyleSheet.create({
         padding: 18,
         gap: 14,
     },
-    bentoGrid: {
-        flexDirection: "row",
+    askStack: {
         gap: 12,
     },
-    bentoCard: {
+    summaryCard: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        overflow: "hidden",
+    },
+    summaryGradient: {
+        padding: 16,
+        gap: 14,
+    },
+    summaryTopRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 10,
+    },
+    summaryTitle: {
         flex: 1,
-        minHeight: 152,
-        borderRadius: 22,
+        fontSize: 17,
+        letterSpacing: -0.2,
+    },
+    summaryTimePill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 999,
+        borderWidth: 1,
+        flexShrink: 0,
+    },
+    summaryTimeText: {
+        fontSize: 12,
+        fontVariant: ["tabular-nums"],
+    },
+    summaryDotsRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 6,
+    },
+    summaryDot: {
+        flex: 1,
+        height: 28,
+        borderRadius: 9,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    summaryDotText: {
+        fontSize: 11,
+    },
+    optionCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        borderRadius: 20,
         borderWidth: 1.5,
         borderBottomWidth: 4,
         padding: 16,
-        justifyContent: "space-between",
-        gap: 16,
+        gap: 14,
     },
-    bentoTop: {
-        flexDirection: "row",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
-    },
-    bentoIconSquircle: {
+    optionIconSquircle: {
         width: 44,
         height: 44,
         borderRadius: 14,
         alignItems: "center",
         justifyContent: "center",
+        flexShrink: 0,
     },
-    bentoText: {
-        gap: 4,
+    optionTextWrap: {
+        flex: 1,
+        gap: 3,
     },
-    bentoTitle: { fontSize: 15, lineHeight: 20 },
-    bentoDesc: { fontSize: 12, lineHeight: 17 },
+    optionTitle: { fontSize: 15, lineHeight: 20 },
+    optionDesc: { fontSize: 12, lineHeight: 17 },
     daysRow: { flexDirection: "row", gap: 6 },
     dayTile: {
         flex: 1,
@@ -712,9 +879,17 @@ const styles = StyleSheet.create({
         borderWidth: 0,
     },
     timeTabRow: {
+        position: "relative",
         flexDirection: "row",
-        gap: 4,
+        alignItems: "center",
         padding: 4,
+        borderRadius: themeTokens.borderRadius.lg,
+    },
+    slidingPill: {
+        position: "absolute",
+        top: 4,
+        bottom: 4,
+        left: 4,
         borderRadius: themeTokens.borderRadius.lg,
     },
     timeTab: {
@@ -723,6 +898,7 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         borderRadius: themeTokens.borderRadius.lg,
         borderWidth: 0,
+        zIndex: 1,
     },
     pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 8 },
     linkPair: { alignItems: "center", gap: 6 },

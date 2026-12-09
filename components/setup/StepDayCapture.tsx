@@ -457,11 +457,15 @@ export function StepDayCapture({
                                     <View
                                         style={[
                                             styles.plusBadge,
-                                            {
-                                                backgroundColor: alreadyAdded
-                                                    ? theme.colors.primary
-                                                    : theme.colors.surfaceMuted,
-                                            },
+                                            alreadyAdded
+                                                ? {
+                                                      backgroundColor: theme.colors.surface,
+                                                      borderWidth: 2,
+                                                      borderColor: theme.colors.primary,
+                                                  }
+                                                : {
+                                                      backgroundColor: theme.colors.surfaceMuted,
+                                                  },
                                         ]}
                                     >
                                         <Ionicons
@@ -469,7 +473,7 @@ export function StepDayCapture({
                                             size={13}
                                             color={
                                                 alreadyAdded
-                                                    ? theme.colors.onPrimary
+                                                    ? theme.colors.primaryText
                                                     : theme.colors.textSecondary
                                             }
                                         />
@@ -885,11 +889,12 @@ const styles = StyleSheet.create({
         fontSize: 13.5,
     },
     plusBadge: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
+        width: 24,
+        height: 24,
+        borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
+        overflow: "hidden",
     },
     customRow: {
         flexDirection: "row",

@@ -1,16 +1,23 @@
-import React from "react";
+import React, { useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
+import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
+import { getRoutineIcon } from "../../utils/utils";
+import { formatDuration } from "../../utils/timeMath";
 import {
     DayIndex,
     DraftActivity,
     minutesToTime12h,
+    timeStrToMinutes,
 } from "../../utils/setupDraft";
 import { AppSwitch } from "../ui/AppSwitch";
+import { Button } from "../ui/Button";
+import { ModalSheet } from "../ui/ModalSheet";
+import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
 
@@ -73,13 +80,29 @@ export function StepActivityRecap({
 }: StepActivityRecapProps) {
     const { theme } = useTheme();
     const isFlexible = activity.flexibility === "flexible";
+    const [editSheet, setEditSheet] = useState<"days" | "time" | "variation" | null>(null);
+    const [sheetSlotIdx, setSheetSlotIdx] = useState(0);
+    const [sheetTimeTab, setSheetTimeTab] = useState<"start" | "end">("start");
 
     const primarySlot = activity.slots[0];
-    const primaryDaysLabel = primarySlot ? formatDaysList(primarySlot.days) : "—";
+    const allDays = Array.from(new Set(activity.slots.flatMap((s) => s.days)));
+    const primaryDaysLabel = allDays.length > 0 ? formatDaysList(allDays) : "—";
     const primaryStart = primarySlot?.start ?? 9 * 60;
-    const primaryEnd = (primaryStart + (primarySlot?.duration ?? 60)) % 1440;
-    const primaryTimeLabel = `${minutesToTime12h(primaryStart)} – ${minutesToTime12h(primaryEnd)}`;
-    const extraSlotsCount = Math.max(0, activity.slots.length - 1);
+    const primaryDuration = primarySlot?.duration ?? 60;
+    const primaryEnd = (primaryStart + primaryDuration) % 1440;
+    const primaryTimeLabel = `${minutesToTime12h(primaryStart)} → ${minutesToTime12h(primaryEnd)}`;
+    const accentColor = getCategoryColor(activity.imageKey, theme.isDarkMode) ?? theme.colors.primary;
+    const softTint = getSoftTint(accentColor, theme.isDarkMode ? "dark" : "light");
+    const iconName = getRoutineIcon(activity.imageKey);
+    const WEEK_PILLS: { day: DayIndex; label: string }[] = [
+        { day: 1, label: "M" },
+        { day: 2, label: "T" },
+        { day: 3, label: "W" },
+        { day: 4, label: "T" },
+        { day: 5, label: "F" },
+        { day: 6, label: "S" },
+        { day: 0, label: "S" },
+    ];
 
     const uncertainFields: string[] = [];
     if (activity.fieldStatus.days === "parsed-uncertain") uncertainFields.push("days");
@@ -149,124 +172,177 @@ export function StepActivityRecap({
                         style={styles.recapGradient}
                     >
                         <View style={styles.recapHeader}>
-                            <Text
-                                style={[
-                                    styles.recapTitle,
-                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                                ]}
-                            >
-                                {activity.title}
-                            </Text>
-                            {activity.updatedFromSpeech && (
-                                <View
-                                    style={[
-                                        styles.speechBadge,
-                                        { backgroundColor: theme.colors.surface },
-                                    ]}
-                                >
-                                    <Ionicons name="mic-outline" size={12} color={theme.colors.primaryText} />
+                            <View style={styles.recapTitleRow}>
+                                <View style={[styles.recapIconSquircle, { backgroundColor: softTint }]}>
+                                    <Ionicons name={iconName} size={22} color={accentColor} />
+                                </View>
+                                <View style={{ flex: 1, gap: 2 }}>
                                     <Text
-                                        style={{
-                                            color: theme.colors.primaryText,
-                                            fontFamily: theme.fonts.bold,
-                                            fontSize: 11,
-                                        }}
+                                        style={[
+                                            styles.recapTitle,
+                                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                        ]}
                                     >
-                                        Updated from speech
+                                        {activity.title}
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            styles.recapSubtitle,
+                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                                        ]}
+                                    >
+                                        {allDays.length === 7
+                                            ? "Every day"
+                                            : `${allDays.length} ${allDays.length === 1 ? "day" : "days"} a week`}
                                     </Text>
                                 </View>
-                            )}
-                        </View>
-
-                        {/* 2-Column Metadata Grid */}
-                        <View style={styles.metaGrid}>
+                            </View>
                             <View
                                 style={[
-                                    styles.metaTile,
+                                    styles.durationBadge,
                                     {
                                         backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.divider,
+                                        borderColor: theme.colors.primary,
                                     },
                                 ]}
                             >
-                                <View style={styles.metaTileTop}>
-                                    <View
-                                        style={[
-                                            styles.metaIconBadge,
-                                            { backgroundColor: theme.colors.primarySoft },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name="calendar-outline"
-                                            size={13}
-                                            color={theme.colors.primaryText}
-                                        />
-                                    </View>
-                                    <Text
-                                        style={[
-                                            styles.metaTileLabel,
-                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                                        ]}
-                                    >
-                                        Days
-                                    </Text>
-                                </View>
                                 <Text
                                     style={[
-                                        styles.metaTileValue,
-                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                        styles.durationBadgeText,
+                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
                                     ]}
-                                    numberOfLines={2}
                                 >
-                                    {primaryDaysLabel}
+                                    {formatDuration(primaryDuration)}
                                 </Text>
                             </View>
+                        </View>
 
+                        {activity.updatedFromSpeech && (
                             <View
                                 style={[
-                                    styles.metaTile,
-                                    {
-                                        backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.divider,
-                                    },
+                                    styles.speechBadge,
+                                    { backgroundColor: theme.colors.surface, alignSelf: "flex-start" },
                                 ]}
                             >
-                                <View style={styles.metaTileTop}>
-                                    <View
-                                        style={[
-                                            styles.metaIconBadge,
-                                            { backgroundColor: theme.colors.primarySoft },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name="time-outline"
-                                            size={13}
-                                            color={theme.colors.primaryText}
-                                        />
-                                    </View>
-                                    <Text
-                                        style={[
-                                            styles.metaTileLabel,
-                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                                        ]}
-                                    >
-                                        Time
-                                    </Text>
-                                </View>
+                                <Ionicons name="mic-outline" size={12} color={theme.colors.primaryText} />
                                 <Text
-                                    style={[
-                                        styles.metaTileValue,
-                                        {
-                                            color: theme.colors.text,
-                                            fontFamily: theme.fonts.bold,
-                                            fontVariant: ["tabular-nums"],
-                                        },
-                                    ]}
-                                    numberOfLines={2}
+                                    style={{
+                                        color: theme.colors.primaryText,
+                                        fontFamily: theme.fonts.bold,
+                                        fontSize: 11,
+                                    }}
                                 >
-                                    {primaryTimeLabel}
-                                    {extraSlotsCount > 0 ? ` (+${extraSlotsCount})` : ""}
+                                    Updated from speech
                                 </Text>
+                            </View>
+                        )}
+
+                        {/* Single-line Time Bar(s) + 7-Day Strip */}
+                        <View
+                            style={[
+                                styles.recapInfoCard,
+                                {
+                                    backgroundColor: theme.colors.surface,
+                                    borderColor: theme.colors.divider,
+                                },
+                            ]}
+                        >
+                            {activity.slots.map((slot, idx) => {
+                                const slotEnd = (slot.start + slot.duration) % 1440;
+                                const slotTimeLabel = `${minutesToTime12h(slot.start)} → ${minutesToTime12h(slotEnd)}`;
+                                return (
+                                    <React.Fragment key={slot.id ?? idx}>
+                                        {idx > 0 && (
+                                            <View
+                                                style={[
+                                                    styles.innerDivider,
+                                                    { backgroundColor: theme.colors.divider },
+                                                ]}
+                                            />
+                                        )}
+                                        <View style={styles.timeLineRow}>
+                                            <View
+                                                style={[
+                                                    styles.metaIconBadge,
+                                                    { backgroundColor: theme.colors.primarySoft },
+                                                ]}
+                                            >
+                                                <Ionicons
+                                                    name="time-outline"
+                                                    size={14}
+                                                    color={theme.colors.primaryText}
+                                                />
+                                            </View>
+                                            <View style={styles.timeLineContent}>
+                                                <Text
+                                                    numberOfLines={1}
+                                                    adjustsFontSizeToFit
+                                                    minimumFontScale={0.85}
+                                                    style={[
+                                                        styles.timeRangeText,
+                                                        {
+                                                            color: theme.colors.text,
+                                                            fontFamily: theme.fonts.bold,
+                                                        },
+                                                    ]}
+                                                >
+                                                    {slotTimeLabel}
+                                                </Text>
+                                                {activity.slots.length > 1 && (
+                                                    <Text
+                                                        style={[
+                                                            styles.slotMetaSubtext,
+                                                            {
+                                                                color: theme.colors.textSecondary,
+                                                                fontFamily: theme.fonts.medium,
+                                                            },
+                                                        ]}
+                                                    >
+                                                        {formatDaysList(slot.days)} · {formatDuration(slot.duration)}
+                                                    </Text>
+                                                )}
+                                            </View>
+                                        </View>
+                                    </React.Fragment>
+                                );
+                            })}
+
+                            <View style={[styles.innerDivider, { backgroundColor: theme.colors.divider }]} />
+
+                            {/* Visual 7-Day Strip */}
+                            <View style={styles.weekDotsRow}>
+                                {WEEK_PILLS.map((d) => {
+                                    const active = allDays.includes(d.day);
+                                    return (
+                                        <View
+                                            key={d.day}
+                                            style={[
+                                                styles.weekDot,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.weekDotText,
+                                                    {
+                                                        color: active
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: active
+                                                            ? theme.fonts.bold
+                                                            : theme.fonts.medium,
+                                                    },
+                                                ]}
+                                            >
+                                                {d.label}
+                                            </Text>
+                                        </View>
+                                    );
+                                })}
                             </View>
                         </View>
 
@@ -334,15 +410,17 @@ export function StepActivityRecap({
                         </View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text
+                                numberOfLines={1}
                                 style={{
                                     color: theme.colors.text,
                                     fontFamily: theme.fonts.bold,
                                     fontSize: 14,
                                 }}
                             >
-                                Can this move if something clashes?
+                                Flexible time
                             </Text>
                             <Text
+                                numberOfLines={1}
                                 style={{
                                     color: theme.colors.textSecondary,
                                     fontFamily: theme.fonts.regular,
@@ -350,8 +428,8 @@ export function StepActivityRecap({
                                 }}
                             >
                                 {isFlexible
-                                    ? "Flexible — we can shift it around fixed events"
-                                    : "Fixed — we'll protect this time slot"}
+                                    ? "Shifts around clashes"
+                                    : "Locked to this time"}
                             </Text>
                         </View>
                         <AppSwitch
@@ -366,7 +444,11 @@ export function StepActivityRecap({
                     </View>
 
                     <Pressable
-                        onPress={() => onEditField("days")}
+                        onPress={() => {
+                            Haptics.selectionAsync();
+                            setSheetSlotIdx(0);
+                            setEditSheet("days");
+                        }}
                         style={({ pressed }) => [
                             styles.settingsRow,
                             {
@@ -389,6 +471,7 @@ export function StepActivityRecap({
                             />
                         </View>
                         <Text
+                            numberOfLines={1}
                             style={[
                                 styles.rowLabel,
                                 { color: theme.colors.text, fontFamily: theme.fonts.medium },
@@ -403,7 +486,9 @@ export function StepActivityRecap({
                             ]}
                             numberOfLines={1}
                         >
-                            {primaryDaysLabel}
+                            {primaryDaysLabel.length <= 16
+                                ? primaryDaysLabel
+                                : `${allDays.length} days/wk`}
                         </Text>
                         <Ionicons
                             name="chevron-forward"
@@ -413,7 +498,12 @@ export function StepActivityRecap({
                     </Pressable>
 
                     <Pressable
-                        onPress={() => onEditField("time")}
+                        onPress={() => {
+                            Haptics.selectionAsync();
+                            setSheetSlotIdx(0);
+                            setSheetTimeTab("start");
+                            setEditSheet("time");
+                        }}
                         style={({ pressed }) => [
                             styles.settingsRow,
                             {
@@ -436,6 +526,7 @@ export function StepActivityRecap({
                             />
                         </View>
                         <Text
+                            numberOfLines={1}
                             style={[
                                 styles.rowLabel,
                                 { color: theme.colors.text, fontFamily: theme.fonts.medium },
@@ -454,7 +545,9 @@ export function StepActivityRecap({
                             ]}
                             numberOfLines={1}
                         >
-                            {primaryTimeLabel}
+                            {activity.slots.length > 1
+                                ? `${activity.slots.length} time slots`
+                                : primaryTimeLabel}
                         </Text>
                         <Ionicons
                             name="chevron-forward"
@@ -464,7 +557,12 @@ export function StepActivityRecap({
                     </Pressable>
 
                     <Pressable
-                        onPress={() => onEditField("variation")}
+                        onPress={() => {
+                            Haptics.selectionAsync();
+                            setSheetSlotIdx(0);
+                            setSheetTimeTab("start");
+                            setEditSheet("variation");
+                        }}
                         style={({ pressed }) => [
                             styles.settingsRow,
                             { opacity: pressed ? 0.7 : 1 },
@@ -483,12 +581,13 @@ export function StepActivityRecap({
                             />
                         </View>
                         <Text
+                            numberOfLines={1}
                             style={[
                                 styles.rowLabel,
-                                { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                                { flex: 1, color: theme.colors.text, fontFamily: theme.fonts.medium },
                             ]}
                         >
-                            Edit day differences
+                            Day variations
                         </Text>
                         <Ionicons
                             name="chevron-forward"
@@ -505,6 +604,494 @@ export function StepActivityRecap({
                 nextLabel="Looks right"
                 nextIcon={<Ionicons name="checkmark" size={18} color={theme.colors.onPrimary} />}
             />
+
+            {/* Inline Edit Days Sheet */}
+            <ModalSheet
+                visible={editSheet === "days"}
+                onClose={() => setEditSheet(null)}
+                title={`Edit days · ${activity.title}`}
+            >
+                {(() => {
+                    const safeIdx = Math.min(sheetSlotIdx, Math.max(0, activity.slots.length - 1));
+                    const activeSlot = activity.slots[safeIdx];
+                    if (!activeSlot) return null;
+                    return (
+                        <View style={styles.sheetBody}>
+                            {activity.slots.length > 1 && (
+                                <View style={styles.sheetSlotRow}>
+                                    {activity.slots.map((s, idx) => {
+                                        const selected = idx === safeIdx;
+                                        return (
+                                            <Pressable
+                                                key={s.id ?? idx}
+                                                onPress={() => {
+                                                    Haptics.selectionAsync();
+                                                    setSheetSlotIdx(idx);
+                                                }}
+                                                style={[
+                                                    styles.sheetSlotPill,
+                                                    {
+                                                        backgroundColor: selected
+                                                            ? theme.colors.primary
+                                                            : theme.colors.surfaceMuted,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={{
+                                                        color: selected
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: theme.fonts.bold,
+                                                        fontSize: 12,
+                                                    }}
+                                                >
+                                                    Slot {idx + 1} · {formatDaysList(s.days)}
+                                                </Text>
+                                            </Pressable>
+                                        );
+                                    })}
+                                </View>
+                            )}
+
+                            <View style={styles.sheetDaysRow}>
+                                {WEEK_PILLS.map((d) => {
+                                    const active = activeSlot.days.includes(d.day);
+                                    return (
+                                        <Pressable
+                                            key={d.day}
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                const nextDays = active
+                                                    ? activeSlot.days.filter((x) => x !== d.day)
+                                                    : [...activeSlot.days, d.day];
+                                                if (nextDays.length === 0) return;
+                                                onUpdateActivity({
+                                                    ...activity,
+                                                    slots: activity.slots.map((s, idx) =>
+                                                        idx === safeIdx ? { ...s, days: nextDays } : s
+                                                    ),
+                                                });
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.sheetDayTile,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primarySoft
+                                                        : theme.colors.surface,
+                                                    borderColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.divider,
+                                                },
+                                                pressed && { transform: [{ translateY: 2 }] },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    color: active
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                    fontSize: 14,
+                                                }}
+                                            >
+                                                {d.label}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            <Button
+                                title="Done"
+                                variant="primary"
+                                size="lg"
+                                fullWidth
+                                onPress={() => setEditSheet(null)}
+                            />
+                        </View>
+                    );
+                })()}
+            </ModalSheet>
+
+            {/* Inline Edit Time Sheet */}
+            <ModalSheet
+                visible={editSheet === "time"}
+                onClose={() => setEditSheet(null)}
+                title={`Edit time · ${activity.title}`}
+            >
+                {(() => {
+                    const safeIdx = Math.min(sheetSlotIdx, Math.max(0, activity.slots.length - 1));
+                    const activeSlot = activity.slots[safeIdx];
+                    if (!activeSlot) return null;
+                    const slotEnd = (activeSlot.start + activeSlot.duration) % 1440;
+                    return (
+                        <View style={styles.sheetBody}>
+                            {activity.slots.length > 1 && (
+                                <View style={styles.sheetSlotRow}>
+                                    {activity.slots.map((s, idx) => {
+                                        const selected = idx === safeIdx;
+                                        return (
+                                            <Pressable
+                                                key={s.id ?? idx}
+                                                onPress={() => {
+                                                    Haptics.selectionAsync();
+                                                    setSheetSlotIdx(idx);
+                                                }}
+                                                style={[
+                                                    styles.sheetSlotPill,
+                                                    {
+                                                        backgroundColor: selected
+                                                            ? theme.colors.primary
+                                                            : theme.colors.surfaceMuted,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={{
+                                                        color: selected
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: theme.fonts.bold,
+                                                        fontSize: 12,
+                                                    }}
+                                                >
+                                                    Slot {idx + 1} · {formatDaysList(s.days)}
+                                                </Text>
+                                            </Pressable>
+                                        );
+                                    })}
+                                </View>
+                            )}
+
+                            <View style={[styles.sheetTabRow, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <Pressable
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        setSheetTimeTab("start");
+                                    }}
+                                    style={[
+                                        styles.sheetTab,
+                                        sheetTimeTab === "start" && { backgroundColor: theme.colors.primary },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color:
+                                                sheetTimeTab === "start"
+                                                    ? theme.colors.onPrimary
+                                                    : theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 13,
+                                        }}
+                                    >
+                                        Starts · {minutesToTime12h(activeSlot.start)}
+                                    </Text>
+                                </Pressable>
+                                <Pressable
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        setSheetTimeTab("end");
+                                    }}
+                                    style={[
+                                        styles.sheetTab,
+                                        sheetTimeTab === "end" && { backgroundColor: theme.colors.primary },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color:
+                                                sheetTimeTab === "end"
+                                                    ? theme.colors.onPrimary
+                                                    : theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 13,
+                                        }}
+                                    >
+                                        Ends · {minutesToTime12h(slotEnd)}
+                                    </Text>
+                                </Pressable>
+                            </View>
+
+                            <View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <TimePicker
+                                    value={minutesToTime12h(
+                                        sheetTimeTab === "start" ? activeSlot.start : slotEnd
+                                    )}
+                                    onChange={(val) => {
+                                        const pickedMin = timeStrToMinutes(val);
+                                        if (sheetTimeTab === "start") {
+                                            onUpdateActivity({
+                                                ...activity,
+                                                slots: activity.slots.map((s, idx) =>
+                                                    idx === safeIdx ? { ...s, start: pickedMin } : s
+                                                ),
+                                            });
+                                        } else {
+                                            let nextDur = pickedMin - activeSlot.start;
+                                            if (nextDur <= 0) nextDur += 1440;
+                                            nextDur = Math.max(15, Math.min(23 * 60 + 45, nextDur));
+                                            onUpdateActivity({
+                                                ...activity,
+                                                slots: activity.slots.map((s, idx) =>
+                                                    idx === safeIdx ? { ...s, duration: nextDur } : s
+                                                ),
+                                            });
+                                        }
+                                    }}
+                                    showQuickChips={false}
+                                    showPreviewBadge={false}
+                                />
+                            </View>
+
+                            <Button
+                                title="Done"
+                                variant="primary"
+                                size="lg"
+                                fullWidth
+                                onPress={() => setEditSheet(null)}
+                            />
+                        </View>
+                    );
+                })()}
+            </ModalSheet>
+
+            {/* Inline Day Variations Sheet */}
+            <ModalSheet
+                visible={editSheet === "variation"}
+                onClose={() => setEditSheet(null)}
+                title={`Day variations · ${activity.title}`}
+            >
+                {(() => {
+                    const safeIdx = Math.min(sheetSlotIdx, Math.max(0, activity.slots.length - 1));
+                    const activeSlot = activity.slots[safeIdx];
+                    if (!activeSlot) return null;
+                    const slotEnd = (activeSlot.start + activeSlot.duration) % 1440;
+                    return (
+                        <View style={styles.sheetBody}>
+                            <View style={styles.sheetSlotRow}>
+                                {activity.slots.map((s, idx) => {
+                                    const selected = idx === safeIdx;
+                                    return (
+                                        <Pressable
+                                            key={s.id ?? idx}
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                setSheetSlotIdx(idx);
+                                            }}
+                                            style={[
+                                                styles.sheetSlotPill,
+                                                {
+                                                    backgroundColor: selected
+                                                        ? theme.colors.primary
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    color: selected
+                                                        ? theme.colors.onPrimary
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.bold,
+                                                    fontSize: 12,
+                                                }}
+                                            >
+                                                {formatDaysList(s.days)}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+
+                                <Pressable
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        const used = new Set(activity.slots.flatMap((s) => s.days));
+                                        const freeDay = ([6, 0, 5, 4, 3, 2, 1] as DayIndex[]).find(
+                                            (d) => !used.has(d)
+                                        );
+                                        const newSlotDays: DayIndex[] = freeDay !== undefined ? [freeDay] : [6];
+                                        const newSlot = {
+                                            id: `slot-${Date.now()}`,
+                                            days: newSlotDays,
+                                            start: activeSlot.start,
+                                            duration: activeSlot.duration,
+                                            repeat: activeSlot.repeat,
+                                        };
+                                        const nextSlots = [...activity.slots, newSlot];
+                                        onUpdateActivity({ ...activity, slots: nextSlots });
+                                        setSheetSlotIdx(nextSlots.length - 1);
+                                    }}
+                                    style={[
+                                        styles.sheetSlotPill,
+                                        { backgroundColor: theme.colors.primarySoft },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color: theme.colors.primaryText,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 12,
+                                        }}
+                                    >
+                                        + Add variation
+                                    </Text>
+                                </Pressable>
+                            </View>
+
+                            <View style={styles.sheetDaysRow}>
+                                {WEEK_PILLS.map((d) => {
+                                    const active = activeSlot.days.includes(d.day);
+                                    return (
+                                        <Pressable
+                                            key={d.day}
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                const nextDays = active
+                                                    ? activeSlot.days.filter((x) => x !== d.day)
+                                                    : [...activeSlot.days, d.day];
+                                                if (nextDays.length === 0) return;
+                                                onUpdateActivity({
+                                                    ...activity,
+                                                    slots: activity.slots.map((s, idx) =>
+                                                        idx === safeIdx ? { ...s, days: nextDays } : s
+                                                    ),
+                                                });
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.sheetDayTile,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primarySoft
+                                                        : theme.colors.surface,
+                                                    borderColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.divider,
+                                                },
+                                                pressed && { transform: [{ translateY: 2 }] },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    color: active
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                    fontSize: 14,
+                                                }}
+                                            >
+                                                {d.label}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            <View style={[styles.sheetTabRow, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <Pressable
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        setSheetTimeTab("start");
+                                    }}
+                                    style={[
+                                        styles.sheetTab,
+                                        sheetTimeTab === "start" && { backgroundColor: theme.colors.primary },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color:
+                                                sheetTimeTab === "start"
+                                                    ? theme.colors.onPrimary
+                                                    : theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 13,
+                                        }}
+                                    >
+                                        Starts · {minutesToTime12h(activeSlot.start)}
+                                    </Text>
+                                </Pressable>
+                                <Pressable
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        setSheetTimeTab("end");
+                                    }}
+                                    style={[
+                                        styles.sheetTab,
+                                        sheetTimeTab === "end" && { backgroundColor: theme.colors.primary },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color:
+                                                sheetTimeTab === "end"
+                                                    ? theme.colors.onPrimary
+                                                    : theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 13,
+                                        }}
+                                    >
+                                        Ends · {minutesToTime12h(slotEnd)}
+                                    </Text>
+                                </Pressable>
+                            </View>
+
+                            <View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <TimePicker
+                                    value={minutesToTime12h(
+                                        sheetTimeTab === "start" ? activeSlot.start : slotEnd
+                                    )}
+                                    onChange={(val) => {
+                                        const pickedMin = timeStrToMinutes(val);
+                                        if (sheetTimeTab === "start") {
+                                            onUpdateActivity({
+                                                ...activity,
+                                                slots: activity.slots.map((s, idx) =>
+                                                    idx === safeIdx ? { ...s, start: pickedMin } : s
+                                                ),
+                                            });
+                                        } else {
+                                            let nextDur = pickedMin - activeSlot.start;
+                                            if (nextDur <= 0) nextDur += 1440;
+                                            nextDur = Math.max(15, Math.min(23 * 60 + 45, nextDur));
+                                            onUpdateActivity({
+                                                ...activity,
+                                                slots: activity.slots.map((s, idx) =>
+                                                    idx === safeIdx ? { ...s, duration: nextDur } : s
+                                                ),
+                                            });
+                                        }
+                                    }}
+                                    showQuickChips={false}
+                                    showPreviewBadge={false}
+                                />
+                            </View>
+
+                            {activity.slots.length > 1 && (
+                                <Button
+                                    title="Remove this variation"
+                                    variant="destructive"
+                                    size="md"
+                                    fullWidth
+                                    onPress={() => {
+                                        const nextSlots = activity.slots.filter((_, idx) => idx !== safeIdx);
+                                        onUpdateActivity({ ...activity, slots: nextSlots });
+                                        setSheetSlotIdx(Math.max(0, safeIdx - 1));
+                                    }}
+                                />
+                            )}
+
+                            <Button
+                                title="Done"
+                                variant="primary"
+                                size="lg"
+                                fullWidth
+                                onPress={() => setEditSheet(null)}
+                            />
+                        </View>
+                    );
+                })()}
+            </ModalSheet>
         </View>
     );
 }
@@ -526,10 +1113,33 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 8,
-        flexWrap: "wrap",
+        gap: 10,
     },
-    recapTitle: { fontSize: 20 },
+    recapTitleRow: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+    },
+    recapIconSquircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    recapTitle: { fontSize: 21, letterSpacing: -0.3 },
+    recapSubtitle: { fontSize: 13 },
+    durationBadge: {
+        paddingHorizontal: 11,
+        paddingVertical: 5,
+        borderRadius: 999,
+        borderWidth: 1.5,
+    },
+    durationBadgeText: {
+        fontSize: 12,
+        fontVariant: ["tabular-nums"],
+    },
     speechBadge: {
         flexDirection: "row",
         alignItems: "center",
@@ -538,35 +1148,65 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 999,
     },
-    metaGrid: {
-        flexDirection: "row",
-        gap: 10,
-    },
-    metaTile: {
-        flex: 1,
+    recapInfoCard: {
         borderRadius: 18,
         borderWidth: 1.5,
-        padding: 12,
-        gap: 6,
+        padding: 14,
+        gap: 12,
     },
-    metaTileTop: {
+    timeLineRow: {
         flexDirection: "row",
         alignItems: "center",
+        gap: 10,
+    },
+    timeLineContent: {
+        flex: 1,
+        gap: 2,
+    },
+    timeRangeText: {
+        fontSize: 16,
+        fontVariant: ["tabular-nums"],
+        letterSpacing: -0.2,
+    },
+    slotMetaSubtext: {
+        fontSize: 12,
+    },
+    slotMetaPill: {
+        paddingHorizontal: 9,
+        paddingVertical: 4,
+        borderRadius: 999,
+        flexShrink: 0,
+    },
+    slotMetaPillText: {
+        fontSize: 11,
+        fontVariant: ["tabular-nums"],
+    },
+    innerDivider: {
+        height: StyleSheet.hairlineWidth,
+        width: "100%",
+    },
+    weekDotsRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
         gap: 6,
     },
-    metaIconBadge: {
-        width: 24,
-        height: 24,
-        borderRadius: 8,
+    weekDot: {
+        flex: 1,
+        height: 32,
+        borderRadius: 10,
         alignItems: "center",
         justifyContent: "center",
     },
-    metaTileLabel: {
+    weekDotText: {
         fontSize: 12,
     },
-    metaTileValue: {
-        fontSize: 14,
-        lineHeight: 19,
+    metaIconBadge: {
+        width: 26,
+        height: 26,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
     },
     uncertainBox: {
         flexDirection: "row",
@@ -597,11 +1237,57 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     rowLabel: {
-        flex: 1,
+        flexShrink: 0,
         fontSize: 14,
     },
     rowValue: {
+        flex: 1,
+        textAlign: "right",
         fontSize: 13,
-        maxWidth: 150,
+    },
+    sheetBody: {
+        gap: 16,
+        paddingBottom: 8,
+    },
+    sheetSlotRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+    },
+    sheetSlotPill: {
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 999,
+    },
+    sheetDaysRow: {
+        flexDirection: "row",
+        gap: 6,
+    },
+    sheetDayTile: {
+        flex: 1,
+        height: 52,
+        borderRadius: 14,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    sheetTabRow: {
+        flexDirection: "row",
+        padding: 4,
+        borderRadius: 999,
+        gap: 4,
+    },
+    sheetTab: {
+        flex: 1,
+        height: 40,
+        borderRadius: 999,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    sheetPickerWrap: {
+        borderRadius: 18,
+        paddingVertical: 8,
+        alignItems: "center",
     },
 });

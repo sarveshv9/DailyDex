@@ -41,6 +41,16 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
     }
 }
 
+const DAY_SHORT: Record<DayIndex, string> = {
+    0: "Sun",
+    1: "Mon",
+    2: "Tue",
+    3: "Wed",
+    4: "Thu",
+    5: "Fri",
+    6: "Sat",
+};
+
 const DAY_TABS: Array<{ day: DayIndex; label: string }> = [
     { day: 1, label: "Mon" },
     { day: 2, label: "Tue" },
@@ -435,32 +445,6 @@ export function StepTimelineReview({
                                 {textAltView ? "Timeline view" : "List view"}
                             </Text>
                         </Pressable>
-                        <Pressable
-                            onPress={() => {
-                                setCopyTargets([]);
-                                setCopyOpen(true);
-                            }}
-                            hitSlop={8}
-                            style={[
-                                styles.toolPill,
-                                { backgroundColor: theme.colors.primarySoft },
-                            ]}
-                        >
-                            <Ionicons
-                                name="copy-outline"
-                                size={14}
-                                color={theme.colors.primaryText}
-                            />
-                            <Text
-                                style={{
-                                    color: theme.colors.primaryText,
-                                    fontFamily: theme.fonts.bold,
-                                    fontSize: 12,
-                                }}
-                            >
-                                Copy day to…
-                            </Text>
-                        </Pressable>
                     </View>
                 </View>
             </View>
@@ -562,8 +546,8 @@ export function StepTimelineReview({
             <ModalSheet
                 visible={copyOpen}
                 onClose={() => setCopyOpen(false)}
-                title="Copy this day to…"
-                subtitle="Select the days you want to match this schedule"
+                title={`Repeat ${DAY_SHORT[selectedDay]}'s schedule`}
+                subtitle={`Choose which days should match ${DAY_SHORT[selectedDay]}`}
             >
                 <View style={{ gap: 14, paddingBottom: 8 }}>
                     <View style={styles.dayTabsRow}>
