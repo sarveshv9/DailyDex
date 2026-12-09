@@ -14,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
+import { showDialog } from "../../stores/dialogStore";
 import {
     ALL_DAYS,
     DayIndex,
@@ -97,7 +98,22 @@ export function StepDayVariation({
     };
 
     const saveCurrentOverride = (andAddAnother: boolean) => {
-        if (editingDays.length === 0) return;
+        if (editingDays.length === 0) {
+            if (!andAddAnother && dayProfile.overrides.length > 0) {
+                onContinue();
+            }
+            return;
+        }
+        if (editingWake === editingSleep) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            showDialog({
+                title: "Identical Times",
+                message:
+                    "Your wake time and sleep time cannot be the same. Please set a restorative sleep window.",
+                tone: "warning",
+            });
+            return;
+        }
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         const override: DayOverride = {
             id: `ov-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -108,22 +124,24 @@ export function StepDayVariation({
         const { profile, movedDays } = upsertDayOverride(dayProfile, override);
         onChangeDayProfile(profile);
 
-        if (movedDays.length > 0) {
-            const names = DAY_CHIPS.filter((c) => movedDays.includes(c.day))
-                .map((c) => c.label)
-                .join(", ");
-            setMovedNotice(`Moved ${names} to this schedule.`);
-        } else {
-            setMovedNotice(null);
-        }
-
         if (andAddAnother) {
             const taken = new Set(profile.overrides.flatMap((o) => o.days));
             const remaining = ALL_DAYS.filter((d) => !taken.has(d));
             setEditingDays(remaining.slice(0, 1));
             setEditingWake(defaultWakePlus1);
             setEditingSleep(defaultSleepPlus1);
+            if (remaining.length === 0) {
+                setMovedNotice("All 7 days already have custom schedules. Tap Looks good to continue.");
+            } else if (movedDays.length > 0) {
+                const names = DAY_CHIPS.filter((c) => movedDays.includes(c.day))
+                    .map((c) => c.label)
+                    .join(", ");
+                setMovedNotice(`Moved ${names} to this schedule.`);
+            } else {
+                setMovedNotice(null);
+            }
         } else {
+            setMovedNotice(null);
             onContinue();
         }
     };
@@ -584,7 +602,11 @@ export function StepDayVariation({
                     }
                 }}
                 nextLabel={mode === "ask" ? "Same every day" : "Looks good"}
-                nextDisabled={mode === "edit" && editingDays.length === 0}
+                nextDisabled={
+                    mode === "edit" &&
+                    editingDays.length === 0 &&
+                    dayProfile.overrides.length === 0
+                }
             />
         </View>
     );

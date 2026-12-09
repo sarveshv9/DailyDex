@@ -47,7 +47,23 @@ export function StepActivitySplits({
     const durationMin = primarySlot?.duration ?? 60;
     const endMin = (startMin + durationMin) % 1440;
 
+    const breakValidationError = (() => {
+        if (sheetKind !== "break") return null;
+        const relStart = (pickStart - startMin + 1440) % 1440;
+        if (relStart >= durationMin) {
+            return `Pick a break time inside ${minutesToTime12h(startMin)} – ${minutesToTime12h(endMin)}.`;
+        }
+        if (relStart === 0 && pickDur >= durationMin) {
+            return "Break must be shorter than the session itself.";
+        }
+        return null;
+    })();
+
     const handleSaveSheet = () => {
+        if (breakValidationError) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            return;
+        }
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         if (sheetKind === "break") {
             const nextBreaks = [
@@ -438,11 +454,24 @@ export function StepActivitySplits({
                             </Pressable>
                         ))}
                     </View>
+                    {breakValidationError && (
+                        <Text
+                            style={{
+                                color: theme.colors.dangerText,
+                                fontFamily: theme.fonts.medium,
+                                fontSize: 12.5,
+                                textAlign: "center",
+                            }}
+                        >
+                            {breakValidationError}
+                        </Text>
+                    )}
                     <Button
                         title="Save"
                         variant="primary"
                         size="lg"
                         fullWidth
+                        disabled={Boolean(breakValidationError)}
                         onPress={handleSaveSheet}
                     />
                 </View>
