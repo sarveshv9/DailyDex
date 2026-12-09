@@ -9,10 +9,10 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../context/ThemeContext";
-import { themeTokens } from "../../../constants/themeTokens";
 import * as Haptics from "../../../utils/haptics";
+import { Button } from "../../ui/Button";
 import { ModalSheet } from "../../ui/ModalSheet";
-import { InteractiveTimeCard } from "../../SetupTimeSteps";
+import { TimePicker } from "../../ui/TimePicker";
 import {
     computeDurationBetween,
     computeEndTime,
@@ -146,7 +146,6 @@ export function ActivityEditorSheet({
                             {
                                 color: theme.colors.text,
                                 backgroundColor: theme.colors.surfaceMuted,
-                                borderColor: theme.colors.border,
                                 fontFamily: theme.fonts.medium,
                             },
                         ]}
@@ -173,10 +172,6 @@ export function ActivityEditorSheet({
                                         activeTab === "start"
                                             ? theme.colors.primarySoft
                                             : theme.colors.surfaceMuted,
-                                    borderColor:
-                                        activeTab === "start"
-                                            ? theme.colors.primary
-                                            : theme.colors.border,
                                 },
                             ]}
                             accessibilityRole="button"
@@ -230,10 +225,6 @@ export function ActivityEditorSheet({
                                         activeTab === "end"
                                             ? theme.colors.primarySoft
                                             : theme.colors.surfaceMuted,
-                                    borderColor:
-                                        activeTab === "end"
-                                            ? theme.colors.primary
-                                            : theme.colors.border,
                                 },
                             ]}
                             accessibilityRole="button"
@@ -272,13 +263,13 @@ export function ActivityEditorSheet({
 
                     {/* Compact Single Time Picker */}
                     <View style={styles.pickerWrap}>
-                        <InteractiveTimeCard
-                            time={activeTab === "start" ? startTime : endTime}
+                        <TimePicker
+                            value={activeTab === "start" ? startTime : endTime}
                             onChange={
                                 activeTab === "start" ? handleStartTimeChange : setEndTime
                             }
-                            isSleepStep={false}
-                            isEmbedded={true}
+                            showQuickChips={false}
+                            showPreviewBadge={false}
                         />
                     </View>
 
@@ -300,9 +291,6 @@ export function ActivityEditorSheet({
                                             backgroundColor: selected
                                                 ? theme.colors.primarySoft
                                                 : theme.colors.surfaceMuted,
-                                            borderColor: selected
-                                                ? theme.colors.primary
-                                                : theme.colors.border,
                                         },
                                     ]}
                                 >
@@ -343,7 +331,6 @@ export function ActivityEditorSheet({
                             {
                                 color: theme.colors.text,
                                 backgroundColor: theme.colors.surfaceMuted,
-                                borderColor: theme.colors.border,
                                 fontFamily: theme.fonts.regular,
                             },
                         ]}
@@ -358,44 +345,29 @@ export function ActivityEditorSheet({
                 {/* Actions */}
                 <View style={styles.actionsRow}>
                     {isEditing && onDelete && (
-                        <Pressable
+                        <Button
+                            variant="destructive"
+                            size="lg"
                             onPress={handleDelete}
-                            style={[
-                                styles.deleteBtn,
-                                {
-                                    backgroundColor: theme.colors.dangerSoft,
-                                    borderColor: theme.colors.danger,
-                                },
-                            ]}
-                            accessibilityRole="button"
-                            accessibilityLabel="Remove activity"
+                            style={styles.deleteBtn}
                         >
                             <Ionicons
                                 name="trash-outline"
                                 size={18}
-                                color={theme.colors.dangerText}
+                                color={theme.colors.danger}
                             />
-                        </Pressable>
+                        </Button>
                     )}
 
-                    <Pressable
-                        onPress={handleSave}
-                        style={[
-                            styles.saveBtn,
-                            { backgroundColor: theme.colors.primary },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={isEditing ? "Save changes" : "Add to my day"}
-                    >
-                        <Text
-                            style={[
-                                styles.saveBtnText,
-                                { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold },
-                            ]}
-                        >
-                            {isEditing ? "Save Changes" : "Add to My Day"}
-                        </Text>
-                    </Pressable>
+                    <View style={{ flex: 1 }}>
+                        <Button
+                            title={isEditing ? "Save Changes" : "Add to My Day"}
+                            variant="primary"
+                            size="lg"
+                            fullWidth
+                            onPress={handleSave}
+                        />
+                    </View>
                 </View>
             </ScrollView>
         </ModalSheet>
@@ -416,10 +388,10 @@ const styles = StyleSheet.create({
         letterSpacing: 0.6,
     },
     textInput: {
-        height: 44,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        paddingHorizontal: 12,
+        height: 48,
+        borderRadius: 18,
+        borderWidth: 0,
+        paddingHorizontal: 16,
         fontSize: 15,
     },
     timeSummaryRow: {
@@ -430,9 +402,9 @@ const styles = StyleSheet.create({
     timeTab: {
         flex: 1,
         paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        paddingVertical: 10,
+        borderRadius: 16,
+        borderWidth: 0,
     },
     timeTabLabel: {
         fontSize: 11,
@@ -452,8 +424,8 @@ const styles = StyleSheet.create({
     durationChip: {
         paddingHorizontal: 12,
         paddingVertical: 6,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1,
+        borderRadius: 999,
+        borderWidth: 0,
     },
     durationChipText: {
         fontSize: 12,
@@ -465,21 +437,7 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     deleteBtn: {
-        width: 48,
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    saveBtn: {
-        flex: 1,
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    saveBtnText: {
-        fontSize: 15,
+        width: 54,
+        paddingHorizontal: 0,
     },
 });

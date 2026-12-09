@@ -1,8 +1,5 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -14,9 +11,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { ActivityTemplate, CategoryKey } from "./types";
 import { CATEGORIES } from "./CategoryTabs";
 import { useTheme } from "../../../context/ThemeContext";
-import { themeTokens } from "../../../constants/themeTokens";
+import { getSharedStyles } from "../../../styles/shared";
 import { getRoutineIcon } from "../../../utils/utils";
 import * as Haptics from "../../../utils/haptics";
+import { Button } from "../../ui/Button";
+import { ModalSheet } from "../../ui/ModalSheet";
 
 const ICON_CHOICES = [
     "star",
@@ -67,6 +66,7 @@ function CustomHabitContent({
     onSelectExisting,
 }: CustomHabitContentProps) {
     const { theme } = useTheme();
+    const shared = useMemo(() => getSharedStyles(theme), [theme]);
     const [name, setName] = useState(initialName);
     const [category, setCategory] = useState<CategoryKey>(
         initialCategory || "morning"
@@ -106,267 +106,141 @@ function CustomHabitContent({
     };
 
     return (
-        <View
-            style={[
-                styles.sheetCard,
-                {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
-                },
-            ]}
-        >
-                        {/* Drag Handle Bar matching TaskModal */}
-                        <View
-                            style={[
-                                styles.dragHandle,
-                                { backgroundColor: theme.colors.border },
-                            ]}
-                        />
+        <View style={styles.contentWrap}>
+            {/* Name Input */}
+            <Text style={shared.inputLabel}>HABIT NAME</Text>
+            <View style={shared.inputWrapper}>
+                <TextInput
+                    style={shared.textInput}
+                    placeholder="e.g. Cold Plunge, Read 1 chapter..."
+                    placeholderTextColor={theme.colors.textSecondary}
+                    value={name}
+                    onChangeText={setName}
+                    maxLength={32}
+                    autoFocus
+                    accessibilityLabel="Habit name"
+                />
+            </View>
 
-                        {/* Header */}
-                        <View style={styles.sheetHeader}>
+            {/* Category Selector */}
+            <Text style={[shared.inputLabel, { marginTop: 14 }]}>CATEGORY</Text>
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoryPillsRow}
+            >
+                {CATEGORIES.map((cat) => {
+                    const isChosen = category === cat.key;
+                    return (
+                        <Pressable
+                            key={cat.key}
+                            onPress={() => {
+                                Haptics.selectionAsync();
+                                setCategory(cat.key);
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Select category ${cat.label}`}
+                            style={[
+                                styles.categoryPill,
+                                {
+                                    backgroundColor: isChosen
+                                        ? theme.colors.primary
+                                        : theme.colors.surfaceMuted,
+                                },
+                            ]}
+                        >
+                            <Ionicons
+                                name={cat.icon}
+                                size={13}
+                                color={
+                                    isChosen
+                                        ? theme.colors.onPrimary
+                                        : theme.colors.textSecondary
+                                }
+                                style={{ marginRight: 5 }}
+                            />
                             <Text
                                 style={[
-                                    styles.sheetTitle,
+                                    styles.categoryPillText,
                                     {
-                                        color: theme.colors.text,
-                                        fontFamily: theme.fonts.bold,
+                                        color: isChosen
+                                            ? theme.colors.onPrimary
+                                            : theme.colors.text,
+                                        fontFamily: isChosen
+                                            ? theme.fonts.bold
+                                            : theme.fonts.medium,
                                     },
                                 ]}
                             >
-                                Create Custom Habit
+                                {cat.label}
                             </Text>
-                            <Pressable
-                                onPress={onClose}
-                                hitSlop={10}
-                                style={[
-                                    styles.closeCircleBtn,
-                                    {
-                                        backgroundColor:
-                                            theme.colors.surfaceMuted,
-                                        borderColor: theme.colors.border,
-                                    },
-                                ]}
-                                accessibilityRole="button"
-                                accessibilityLabel="Cancel"
-                            >
-                                <Ionicons
-                                    name="close"
-                                    size={18}
-                                    color={theme.colors.textSecondary}
-                                />
-                            </Pressable>
-                        </View>
+                        </Pressable>
+                    );
+                })}
+            </ScrollView>
 
-                        {/* Name Input */}
-                        <Text
+            {/* Optional Icon Picker */}
+            <Text style={[shared.inputLabel, { marginTop: 14 }]}>
+                ICON (OPTIONAL)
+            </Text>
+            <View style={styles.iconsGrid}>
+                {ICON_CHOICES.map((key) => {
+                    const isSelected = selectedIcon === key;
+                    return (
+                        <Pressable
+                            key={key}
+                            onPress={() => {
+                                Haptics.selectionAsync();
+                                setSelectedIcon(key);
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Select icon ${key}`}
                             style={[
-                                styles.sectionLabel,
+                                styles.iconChoice,
                                 {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.bold,
+                                    backgroundColor: isSelected
+                                        ? theme.colors.primary
+                                        : theme.colors.surfaceMuted,
                                 },
                             ]}
                         >
-                            HABIT NAME
-                        </Text>
-                        <TextInput
-                            style={[
-                                styles.textInput,
-                                {
-                                    backgroundColor: theme.colors.surfaceMuted,
-                                    borderColor: theme.colors.border,
-                                    color: theme.colors.text,
-                                    fontFamily: theme.fonts.medium,
-                                },
-                            ]}
-                            placeholder="e.g. Cold Plunge, Read 1 chapter..."
-                            placeholderTextColor={theme.colors.textSecondary}
-                            value={name}
-                            onChangeText={setName}
-                            maxLength={32}
-                            autoFocus
-                            accessibilityLabel="Habit name"
-                        />
+                            <Ionicons
+                                name={getRoutineIcon(key)}
+                                size={18}
+                                color={
+                                    isSelected
+                                        ? theme.colors.onPrimary
+                                        : theme.colors.text
+                                }
+                            />
+                        </Pressable>
+                    );
+                })}
+            </View>
 
-                        {/* Category Selector */}
-                        <Text
-                            style={[
-                                styles.sectionLabel,
-                                {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.bold,
-                                    marginTop: 14,
-                                },
-                            ]}
-                        >
-                            CATEGORY
-                        </Text>
-                        <ScrollView
-                            horizontal
-                            showsHorizontalScrollIndicator={false}
-                            contentContainerStyle={styles.categoryPillsRow}
-                        >
-                            {CATEGORIES.map((cat) => {
-                                const isChosen = category === cat.key;
-                                return (
-                                    <Pressable
-                                        key={cat.key}
-                                        onPress={() => {
-                                            Haptics.selectionAsync();
-                                            setCategory(cat.key);
-                                        }}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`Select category ${cat.label}`}
-                                        style={[
-                                            styles.categoryPill,
-                                            {
-                                                backgroundColor: isChosen
-                                                    ? theme.colors.primary
-                                                    : theme.colors.surfaceMuted,
-                                                borderColor: isChosen
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name={cat.icon}
-                                            size={13}
-                                            color={
-                                                isChosen
-                                                    ? theme.colors.onPrimary
-                                                    : theme.colors.textSecondary
-                                            }
-                                            style={{ marginRight: 5 }}
-                                        />
-                                        <Text
-                                            style={[
-                                                styles.categoryPillText,
-                                                {
-                                                    color: isChosen
-                                                        ? theme.colors.onPrimary
-                                                        : theme.colors.text,
-                                                    fontFamily: isChosen
-                                                        ? theme.fonts.bold
-                                                        : theme.fonts.medium,
-                                                },
-                                            ]}
-                                        >
-                                            {cat.label}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </ScrollView>
-
-                        {/* Optional Icon Picker */}
-                        <Text
-                            style={[
-                                styles.sectionLabel,
-                                {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.bold,
-                                    marginTop: 14,
-                                },
-                            ]}
-                        >
-                            ICON (OPTIONAL)
-                        </Text>
-                        <View style={styles.iconsGrid}>
-                            {ICON_CHOICES.map((key) => {
-                                const isSelected = selectedIcon === key;
-                                return (
-                                    <Pressable
-                                        key={key}
-                                        onPress={() => {
-                                            Haptics.selectionAsync();
-                                            setSelectedIcon(key);
-                                        }}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`Select icon ${key}`}
-                                        style={[
-                                            styles.iconChoice,
-                                            {
-                                                backgroundColor: isSelected
-                                                    ? theme.colors.primary
-                                                    : theme.colors.surfaceMuted,
-                                                borderColor: isSelected
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name={getRoutineIcon(key)}
-                                            size={18}
-                                            color={
-                                                isSelected
-                                                    ? theme.colors.onPrimary
-                                                    : theme.colors.text
-                                            }
-                                        />
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-
-                        {/* Actions */}
-                        <View style={styles.actionsRow}>
-                            <Pressable
-                                style={[
-                                    styles.cancelBtn,
-                                    {
-                                        backgroundColor:
-                                            theme.colors.surfaceMuted,
-                                        borderColor: theme.colors.border,
-                                    },
-                                ]}
-                                onPress={onClose}
-                                accessibilityRole="button"
-                                accessibilityLabel="Cancel"
-                            >
-                                <Text
-                                    style={[
-                                        styles.cancelBtnText,
-                                        {
-                                            color: theme.colors.textSecondary,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    Cancel
-                                </Text>
-                            </Pressable>
-
-                            <Pressable
-                                style={[
-                                    styles.saveBtn,
-                                    {
-                                        backgroundColor: theme.colors.primary,
-                                        opacity:
-                                            name.trim().length > 0 ? 1 : 0.45,
-                                    },
-                                ]}
-                                disabled={name.trim().length === 0}
-                                onPress={handleSave}
-                                accessibilityRole="button"
-                                accessibilityLabel="Add Habit"
-                            >
-                                <Text
-                                    style={[
-                                        styles.saveBtnText,
-                                        {
-                                            color: theme.colors.onPrimary,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    Add Habit
-                                </Text>
-                            </Pressable>
-                        </View>
-                    </View>
+            {/* Actions */}
+            <View style={styles.actionsRow}>
+                <View style={{ flex: 1 }}>
+                    <Button
+                        title="Cancel"
+                        variant="secondary"
+                        size="lg"
+                        fullWidth
+                        onPress={onClose}
+                    />
+                </View>
+                <View style={{ flex: 2 }}>
+                    <Button
+                        title="Add Habit"
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        disabled={name.trim().length === 0}
+                        onPress={handleSave}
+                    />
+                </View>
+            </View>
+        </View>
     );
 }
 
@@ -379,113 +253,30 @@ export function CustomHabitSheet({
     onSaveNew,
     onSelectExisting,
 }: CustomHabitSheetProps) {
-    const { theme } = useTheme();
-
     return (
-        <Modal
+        <ModalSheet
             visible={visible}
-            transparent
-            animationType="fade"
-            statusBarTranslucent
-            onRequestClose={onClose}
+            onClose={onClose}
+            title="Create Custom Habit"
         >
-            <View style={styles.overlay}>
-                <Pressable
-                    style={[
-                        styles.backdrop,
-                        {
-                            backgroundColor: theme.isDarkMode
-                                ? "rgba(0, 0, 0, 0.75)"
-                                : "rgba(0, 0, 0, 0.45)",
-                        },
-                    ]}
-                    onPress={onClose}
-                    accessibilityRole="button"
-                    accessibilityLabel="Close custom habit sheet"
+            {visible && (
+                <CustomHabitContent
+                    initialCategory={initialCategory}
+                    initialName={initialName}
+                    existingTemplates={existingTemplates}
+                    onClose={onClose}
+                    onSaveNew={onSaveNew}
+                    onSelectExisting={onSelectExisting}
                 />
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
-                    style={styles.sheetContainer}
-                >
-                    {visible && (
-                        <CustomHabitContent
-                            initialCategory={initialCategory}
-                            initialName={initialName}
-                            existingTemplates={existingTemplates}
-                            onClose={onClose}
-                            onSaveNew={onSaveNew}
-                            onSelectExisting={onSelectExisting}
-                        />
-                    )}
-                </KeyboardAvoidingView>
-            </View>
-        </Modal>
+            )}
+        </ModalSheet>
     );
 }
 
 const styles = StyleSheet.create({
-    overlay: {
-        flex: 1,
-        justifyContent: "flex-end",
-    },
-    backdrop: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-    },
-    sheetContainer: {
-        width: "100%",
-        paddingHorizontal: 16,
-        paddingBottom: Platform.OS === "android" ? 20 : 16,
-    },
-    sheetCard: {
-        borderRadius: 28,
-        borderWidth: 1.5,
-        padding: 22,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.16,
-        shadowRadius: 14,
-        elevation: 8,
-    },
-    dragHandle: {
-        width: 38,
-        height: 4.5,
-        borderRadius: 3,
-        alignSelf: "center",
-        marginBottom: 14,
-    },
-    sheetHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: 16,
-    },
-    sheetTitle: {
-        fontSize: 19,
-        letterSpacing: -0.2,
-    },
-    closeCircleBtn: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    sectionLabel: {
-        fontSize: 11,
-        letterSpacing: 1.1,
-        marginBottom: 8,
-    },
-    textInput: {
-        height: 50,
-        borderRadius: 14,
-        borderWidth: 1.5,
-        paddingHorizontal: 16,
-        fontSize: 15,
+    contentWrap: {
+        paddingTop: 4,
+        paddingBottom: 6,
     },
     categoryPillsRow: {
         gap: 8,
@@ -496,8 +287,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         paddingHorizontal: 14,
         paddingVertical: 8,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1.5,
+        borderRadius: 999,
+        borderWidth: 0,
         minHeight: 38,
     },
     categoryPillText: {
@@ -513,7 +304,7 @@ const styles = StyleSheet.create({
         width: 38,
         height: 38,
         borderRadius: 12,
-        borderWidth: 1.5,
+        borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -521,31 +312,5 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         gap: 12,
         marginTop: 22,
-    },
-    cancelBtn: {
-        flex: 1,
-        height: 50,
-        borderRadius: 16,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    cancelBtnText: {
-        fontSize: 15,
-    },
-    saveBtn: {
-        flex: 2,
-        height: 50,
-        borderRadius: 16,
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 4,
-        elevation: 2,
-    },
-    saveBtnText: {
-        fontSize: 15,
     },
 });

@@ -74,7 +74,6 @@ export function DayCanvasTimeline({
                         styles.summaryPill,
                         {
                             backgroundColor: theme.colors.surfaceMuted,
-                            borderColor: theme.colors.border,
                         },
                     ]}
                 >
@@ -97,7 +96,6 @@ export function DayCanvasTimeline({
                     styles.canvasCard,
                     {
                         backgroundColor: theme.colors.surface,
-                        borderColor: theme.colors.border,
                     },
                 ]}
             >
@@ -151,7 +149,6 @@ export function DayCanvasTimeline({
                                 styles.emptyCanvasBox,
                                 {
                                     backgroundColor: theme.colors.surfaceMuted,
-                                    borderColor: theme.colors.border,
                                     opacity: pressed ? 0.85 : 1,
                                 },
                             ]}
@@ -298,10 +295,6 @@ export function DayCanvasTimeline({
                                             backgroundColor: isMajor
                                                 ? theme.colors.surfaceMuted
                                                 : theme.colors.surface,
-                                            borderColor:
-                                                overflowsSleep || overlapsPrevious
-                                                    ? theme.colors.warning
-                                                    : theme.colors.border,
                                             opacity: pressed ? 0.88 : 1,
                                         },
                                     ]}
@@ -518,15 +511,15 @@ const styles = StyleSheet.create({
     summaryPill: {
         paddingHorizontal: 10,
         paddingVertical: 4,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1,
+        borderRadius: 999,
+        borderWidth: 0,
     },
     summaryPillText: {
         fontSize: 12,
     },
     canvasCard: {
-        borderRadius: themeTokens.borderRadius.xl,
-        borderWidth: 1,
+        borderRadius: 24,
+        borderWidth: 0,
         paddingHorizontal: 14,
         paddingVertical: 14,
     },
@@ -586,9 +579,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 10,
         padding: 14,
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1,
-        borderStyle: "dashed",
+        borderRadius: 18,
+        borderWidth: 0,
     },
     emptyTitle: {
         fontSize: 14,
@@ -646,8 +638,8 @@ const styles = StyleSheet.create({
         flex: 1,
         marginLeft: 10,
         flexDirection: "row",
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1,
+        borderRadius: 18,
+        borderWidth: 0,
         overflow: "hidden",
         marginVertical: 2,
     },

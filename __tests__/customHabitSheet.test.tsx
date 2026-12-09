@@ -37,6 +37,39 @@ jest.mock("../utils/haptics", () => ({
     },
 }));
 
+jest.mock("react-native-reanimated", () => {
+    const { View, Text } = require("react-native");
+    return {
+        __esModule: true,
+        default: {
+            View,
+            Text,
+            createAnimatedComponent: (c: any) => c,
+        },
+        useSharedValue: (init: any) => ({ value: init }),
+        useAnimatedStyle: () => ({}),
+        withTiming: (val: any) => val,
+        runOnJS: (fn: any) => fn,
+        Easing: {
+            out: () => () => {},
+            in: () => () => {},
+            bezier: () => () => {},
+            quad: () => {},
+        },
+    };
+});
+
+jest.mock("react-native-safe-area-context", () => ({
+    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+    SafeAreaProvider: ({ children }: any) => children,
+}));
+
+jest.mock("expo-notifications", () => ({
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(),
+    AndroidImportance: { MAX: 5 },
+}));
+
 import { ThemeProvider } from "../context/ThemeContext";
 import { useThemeStore } from "../stores/themeStore";
 import { CustomHabitSheet } from "../components/setup/stepPick/CustomHabitSheet";

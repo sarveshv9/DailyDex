@@ -16,6 +16,8 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { Platform } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import { useSpeechToText } from "../../hooks/useSpeechToText";
@@ -34,6 +36,7 @@ interface DayComposerProps {
     wakeTime: string;
     sleepTime: string;
     placeholder?: string;
+    gradientSurface?: boolean;
     onParsed: (items: ParsedActivityInput[], unparsedNotes: string[]) => void;
 }
 
@@ -158,6 +161,7 @@ export function DayComposer({
     wakeTime,
     sleepTime,
     placeholder = 'e.g. "Work 9 to 5 on weekdays, half day Saturday, gym in the evening"',
+    gradientSurface = false,
     onParsed,
 }: DayComposerProps) {
     const { theme } = useTheme();
@@ -244,6 +248,141 @@ export function DayComposer({
         onParsed(items, unparsed);
     };
 
+    const boxContent = (
+        <>
+            <View style={[styles.headerRow, { borderBottomColor: theme.colors.divider }]}>
+                <View style={styles.headerLeft}>
+                    <View
+                        style={[
+                            styles.headerIconSquircle,
+                            { backgroundColor: theme.colors.primarySoft },
+                        ]}
+                    >
+                        <Ionicons
+                            name="sparkles-outline"
+                            size={15}
+                            color={theme.colors.primaryText}
+                        />
+                    </View>
+                    <Text
+                        style={[
+                            styles.headerLabel,
+                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                        ]}
+                    >
+                        Quick capture
+                    </Text>
+                </View>
+
+                <Pressable
+                    onPress={handleToggleMic}
+                    style={[
+                        styles.micBtn,
+                        {
+                            backgroundColor:
+                                isListening || isPreparing
+                                    ? themeTokens.colors.danger
+                                    : theme.colors.primarySoft,
+                        },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                        isListening || isPreparing
+                            ? "Stop voice dictation"
+                            : "Start voice dictation"
+                    }
+                >
+                    {isListening && (
+                        <Animated.View
+                            style={[
+                                styles.recDot,
+                                { backgroundColor: themeTokens.colors.white },
+                                dotStyle,
+                            ]}
+                        />
+                    )}
+                    <Ionicons
+                        name={isListening || isPreparing ? "stop" : "mic"}
+                        size={15}
+                        color={
+                            isListening || isPreparing
+                                ? themeTokens.colors.white
+                                : theme.colors.primaryText
+                        }
+                    />
+                    <Text
+                        style={[
+                            styles.micText,
+                            {
+                                color:
+                                    isListening || isPreparing
+                                        ? themeTokens.colors.white
+                                        : theme.colors.primaryText,
+                                fontFamily: theme.fonts.bold,
+                            },
+                        ]}
+                    >
+                        {isListening
+                            ? `Listening${volume > 0.2 ? "…" : ""}`
+                            : isPreparing
+                            ? "Starting…"
+                            : "Speak"}
+                    </Text>
+                </Pressable>
+            </View>
+
+            <TextInput
+                style={[
+                    styles.input,
+                    { color: theme.colors.text, fontFamily: theme.fonts.regular },
+                ]}
+                placeholder={placeholder}
+                placeholderTextColor={theme.colors.textSecondary}
+                value={text}
+                onChangeText={(v) => {
+                    setText(v);
+                    if (notice) setNotice(null);
+                    if (speechError) clearSpeechError();
+                }}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+                accessibilityLabel="Describe your day"
+            />
+
+            <View style={[styles.toolbar, { borderTopColor: theme.colors.divider }]}>
+                <Pressable
+                    onPress={handleSubmit}
+                    disabled={!text.trim()}
+                    style={[
+                        styles.addBtn,
+                        {
+                            backgroundColor: text.trim()
+                                ? theme.colors.primary
+                                : theme.colors.surfaceMuted,
+                        },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add from description"
+                >
+                    <Text
+                        style={[
+                            styles.addBtnText,
+                            {
+                                color: text.trim()
+                                    ? theme.colors.onPrimary
+                                    : theme.colors.textSecondary,
+                                fontFamily: theme.fonts.bold,
+                            },
+                        ]}
+                    >
+                        Add to day
+                    </Text>
+                </Pressable>
+            </View>
+        </>
+    );
+
     return (
         <View style={styles.wrapper}>
             <View
@@ -251,115 +390,32 @@ export function DayComposer({
                     styles.box,
                     {
                         backgroundColor: theme.colors.surface,
-                        borderColor: isListening ? theme.colors.primary : theme.colors.border,
+                        borderWidth: isListening ? 1.5 : 0,
+                        borderColor: isListening ? theme.colors.primary : undefined,
                     },
+                    Platform.select({
+                        ios: {
+                            shadowColor: "#000",
+                            shadowOffset: { width: 0, height: 2 },
+                            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+                            shadowRadius: 8,
+                        },
+                        android: { elevation: 2 },
+                        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
+                    }),
                 ]}
             >
-                <TextInput
-                    style={[
-                        styles.input,
-                        { color: theme.colors.text, fontFamily: theme.fonts.regular },
-                    ]}
-                    placeholder={placeholder}
-                    placeholderTextColor={theme.colors.textSecondary}
-                    value={text}
-                    onChangeText={(v) => {
-                        setText(v);
-                        if (notice) setNotice(null);
-                        if (speechError) clearSpeechError();
-                    }}
-                    multiline
-                    numberOfLines={3}
-                    textAlignVertical="top"
-                    accessibilityLabel="Describe your day"
-                />
-
-                <View style={[styles.toolbar, { borderTopColor: theme.colors.divider }]}>
-                    <Pressable
-                        onPress={handleToggleMic}
-                        style={[
-                            styles.micBtn,
-                            {
-                                backgroundColor:
-                                    isListening || isPreparing
-                                        ? themeTokens.colors.danger
-                                        : theme.colors.primarySoft,
-                            },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                            isListening || isPreparing
-                                ? "Stop voice dictation"
-                                : "Start voice dictation"
-                        }
+                {gradientSurface ? (
+                    <LinearGradient
+                        colors={[theme.colors.primarySoft, theme.colors.surface]}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.2, y: 0.95 }}
                     >
-                        {isListening && (
-                            <Animated.View
-                                style={[
-                                    styles.recDot,
-                                    { backgroundColor: themeTokens.colors.white },
-                                    dotStyle,
-                                ]}
-                            />
-                        )}
-                        <Ionicons
-                            name={isListening || isPreparing ? "stop" : "mic"}
-                            size={15}
-                            color={
-                                isListening || isPreparing
-                                    ? themeTokens.colors.white
-                                    : theme.colors.primaryText
-                            }
-                        />
-                        <Text
-                            style={[
-                                styles.micText,
-                                {
-                                    color:
-                                        isListening || isPreparing
-                                            ? themeTokens.colors.white
-                                            : theme.colors.primaryText,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            {isListening
-                                ? `Listening${volume > 0.2 ? "…" : ""}`
-                                : isPreparing
-                                ? "Starting…"
-                                : "Speak"}
-                        </Text>
-                    </Pressable>
-
-                    <Pressable
-                        onPress={handleSubmit}
-                        disabled={!text.trim()}
-                        style={[
-                            styles.addBtn,
-                            {
-                                backgroundColor: text.trim()
-                                    ? theme.colors.primary
-                                    : theme.colors.surfaceMuted,
-                            },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Add from description"
-                    >
-                        <Text
-                            style={[
-                                styles.addBtnText,
-                                {
-                                    color: text.trim()
-                                        ? theme.colors.onPrimary
-                                        : theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            Add to day
-                        </Text>
-                    </Pressable>
-                </View>
+                        {boxContent}
+                    </LinearGradient>
+                ) : (
+                    boxContent
+                )}
             </View>
 
             {speechError && (
@@ -390,9 +446,33 @@ export function DayComposer({
 const styles = StyleSheet.create({
     wrapper: { gap: 6 },
     box: {
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1.5,
+        borderRadius: 20,
+        borderWidth: 0,
         overflow: "hidden",
+    },
+    headerRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        gap: 8,
+    },
+    headerLeft: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    headerIconSquircle: {
+        width: 28,
+        height: 28,
+        borderRadius: 9,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    headerLabel: {
+        fontSize: 13,
     },
     input: {
         paddingHorizontal: 14,
@@ -405,8 +485,8 @@ const styles = StyleSheet.create({
     toolbar: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 10,
+        justifyContent: "flex-end",
+        paddingHorizontal: 12,
         paddingVertical: 8,
         borderTopWidth: StyleSheet.hairlineWidth,
         gap: 8,
@@ -420,14 +500,14 @@ const styles = StyleSheet.create({
         borderRadius: themeTokens.borderRadius.full,
     },
     recDot: { width: 7, height: 7, borderRadius: 4 },
-    micText: { fontSize: 12.5 },
+    micText: { fontSize: 12 },
     addBtn: {
         paddingHorizontal: 14,
         height: 36,
-        borderRadius: themeTokens.borderRadius.full,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
     },
-    addBtnText: { fontSize: 12.5 },
+    addBtnText: { fontSize: 12 },
     errorText: { fontSize: 12, lineHeight: 17, paddingHorizontal: 4 },
 });

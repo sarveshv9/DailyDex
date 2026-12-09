@@ -11,9 +11,12 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
+import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
+import { getRoutineIcon } from "../../utils/utils";
 import {
     DayIndex,
     DraftActivity,
@@ -27,8 +30,11 @@ import {
     suggestPlacements,
     timeStrToMinutes,
 } from "../../utils/setupDraft";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
+import { TimePicker } from "../ui/TimePicker";
+import { Button } from "../ui/Button";
 import { ModalSheet } from "../ui/ModalSheet";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -59,6 +65,16 @@ const DAY_SHORT: Record<DayIndex, string> = {
     6: "Sat",
 };
 
+const DAY_LETTER: Record<DayIndex, string> = {
+    0: "S",
+    1: "M",
+    2: "T",
+    3: "W",
+    4: "T",
+    5: "F",
+    6: "S",
+};
+
 interface StepGoalsProps {
     draft: SetupDraft;
     onChangeDraft: (next: SetupDraft) => void;
@@ -75,6 +91,7 @@ export function StepGoals({
     onSkipAll,
 }: StepGoalsProps) {
     const { theme } = useTheme();
+    const mode = theme.isDarkMode ? "dark" : "light";
 
     const [subStep, setSubStep] = useState<"entry" | "pick" | "freq" | "window" | "suggest">(
         draft.goals.length > 0 ? "pick" : "entry"
@@ -222,52 +239,41 @@ export function StepGoals({
         return list.sort((a, b) => a.placement.start - b.placement.start);
     }, [draft.goals, selectedDayTab]);
 
+    const cardShadow = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        REVIEW · WHAT MATTERS
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    {subStep === "entry"
-                        ? "Is there anything you want to make more time for?"
-                        : subStep === "pick"
-                        ? "What would you like to fit into your week?"
-                        : subStep === "freq" && currentGoal
-                        ? `How often do you want to do ${currentGoal.title}?`
-                        : subStep === "window" && currentGoal
-                        ? `When do you like to do ${currentGoal.title}?`
-                        : "Here are a few open slots"}
-                </Text>
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="flag-outline"
+                    eyebrow="REVIEW · WHAT MATTERS"
+                    title={
+                        subStep === "entry"
+                            ? "Is there anything you want to make more time for?"
+                            : subStep === "pick"
+                            ? "What would you like to fit into your week?"
+                            : subStep === "freq" && currentGoal
+                            ? `How often do you want to do ${currentGoal.title}?`
+                            : subStep === "window" && currentGoal
+                            ? `When do you like to do ${currentGoal.title}?`
+                            : "Here are a few open slots"
+                    }
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
             </View>
 
             <ScrollView
@@ -277,76 +283,144 @@ export function StepGoals({
                 keyboardShouldPersistTaps="handled"
             >
                 {subStep === "entry" && (
-                    <View style={{ gap: 14 }}>
-                        <Pressable
-                            onPress={() => {
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                onContinue();
-                            }}
-                            style={[
-                                styles.choiceCard,
-                                {
-                                    backgroundColor: theme.colors.primarySoft,
-                                    borderColor: theme.colors.primary,
-                                },
-                            ]}
-                        >
-                            <View style={[styles.iconWrap, { backgroundColor: theme.colors.primary }]}>
-                                <Ionicons name="arrow-forward" size={20} color={theme.colors.onPrimary} />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                                    Not right now
-                                </Text>
-                                <Text style={[styles.choiceDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
-                                    Go straight to your schedule timeline
-                                </Text>
-                            </View>
-                        </Pressable>
-
+                    <View style={styles.entryStack}>
                         <Pressable
                             onPress={() => {
                                 Haptics.selectionAsync();
                                 setSubStep("pick");
                             }}
-                            style={[
-                                styles.choiceCard,
+                            style={({ pressed }) => [
+                                styles.heroEntryOuter,
                                 {
-                                    backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
+                                    backgroundColor: theme.colors.primarySoft,
+                                    borderColor: theme.colors.primary,
+                                    transform: pressed ? [{ translateY: 2 }] : [],
                                 },
                             ]}
                         >
-                            <View style={[styles.iconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-                                <Ionicons name="sparkles-outline" size={20} color={theme.colors.primary} />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                                    Yes, help me find time
-                                </Text>
-                                <Text style={[styles.choiceDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
-                                    Pick personal goals and we&apos;ll suggest open slots
-                                </Text>
+                            <LinearGradient
+                                colors={[theme.colors.primarySoft, theme.colors.surface]}
+                                start={{ x: 0.1, y: 0 }}
+                                end={{ x: 0.2, y: 0.95 }}
+                                style={styles.heroEntryGradient}
+                            >
+                                <View style={styles.entryRow}>
+                                    <View style={[styles.iconSquircle, { backgroundColor: theme.colors.primary }]}>
+                                        <Ionicons name="sparkles-outline" size={20} color={theme.colors.onPrimary} />
+                                    </View>
+                                    <View style={styles.entryTextCol}>
+                                        <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                            Yes, pick goals
+                                        </Text>
+                                        <Text
+                                            style={[styles.choiceDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}
+                                        >
+                                            Find open slots for what matters
+                                        </Text>
+                                    </View>
+                                    <View style={[styles.chevronPill, { backgroundColor: theme.colors.primary }]}>
+                                        <Ionicons name="chevron-forward" size={16} color={theme.colors.onPrimary} />
+                                    </View>
+                                </View>
+
+                                <View style={[styles.entryDivider, { backgroundColor: theme.colors.divider }]} />
+
+                                <View style={styles.previewChipRow}>
+                                    {["Reading", "Workout", "Meditation", "Side project"].map((label) => (
+                                        <View
+                                            key={label}
+                                            style={[
+                                                styles.previewChip,
+                                                {
+                                                    backgroundColor: theme.isDarkMode
+                                                        ? "rgba(255,255,255,0.08)"
+                                                        : "rgba(255,255,255,0.85)",
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.previewChipText,
+                                                    { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                                                ]}
+                                            >
+                                                {label}
+                                            </Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            </LinearGradient>
+                        </Pressable>
+
+                        <Pressable
+                            onPress={() => {
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                onContinue();
+                            }}
+                            style={({ pressed }) => [
+                                styles.secondaryEntryCard,
+                                {
+                                    backgroundColor: theme.colors.surface,
+                                    borderColor: theme.colors.border,
+                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                },
+                            ]}
+                        >
+                            <View style={styles.entryRow}>
+                                <View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                    <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
+                                </View>
+                                <View style={styles.entryTextCol}>
+                                    <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                        Not right now
+                                    </Text>
+                                    <Text
+                                        style={[styles.choiceDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}
+                                    >
+                                        Jump straight to your timeline
+                                    </Text>
+                                </View>
+                                <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                             </View>
                         </Pressable>
                     </View>
                 )}
 
                 {subStep === "pick" && (
-                    <View style={{ gap: 14 }}>
-                        <View style={styles.chipGrid}>
+                    <View
+                        style={[
+                            styles.sectionCard,
+                            cardShadow,
+                            { backgroundColor: theme.colors.surface },
+                        ]}
+                    >
+                        <Text
+                            style={[
+                                styles.sectionLabel,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            Pick your goals
+                        </Text>
+                        <View style={styles.goalGrid}>
                             {GOAL_PRESETS.map((preset) => {
                                 const selected = draft.goals.some(
                                     (g) =>
                                         normalizeActivityTitle(g.title) ===
                                         normalizeActivityTitle(preset.title)
                                 );
+                                const accentColor =
+                                    getCategoryColor(preset.imageKey, theme.isDarkMode) ??
+                                    theme.colors.primary;
+                                const softTint = getSoftTint(accentColor, mode);
+                                const iconName = getRoutineIcon(preset.imageKey);
+
                                 return (
                                     <Pressable
                                         key={preset.id}
                                         onPress={() => toggleGoalPreset(preset)}
-                                        style={[
-                                            styles.chip,
+                                        style={({ pressed }) => [
+                                            styles.goalPickTile,
                                             {
                                                 backgroundColor: selected
                                                     ? theme.colors.primarySoft
@@ -354,41 +428,159 @@ export function StepGoals({
                                                 borderColor: selected
                                                     ? theme.colors.primary
                                                     : theme.colors.border,
+                                                transform: pressed ? [{ translateY: 2 }] : [],
                                             },
                                         ]}
                                     >
-                                        <Ionicons
-                                            name={selected ? "checkmark-circle" : "add-circle-outline"}
-                                            size={18}
-                                            color={selected ? theme.colors.primary : theme.colors.textSecondary}
-                                        />
-                                        <Text
-                                            style={{
-                                                color: selected ? theme.colors.primaryText : theme.colors.text,
-                                                fontFamily: selected ? theme.fonts.bold : theme.fonts.medium,
-                                                fontSize: 14,
-                                            }}
-                                        >
-                                            {preset.title}
-                                        </Text>
+                                        <View style={styles.goalPickTop}>
+                                            <View
+                                                style={[
+                                                    styles.goalPickIcon,
+                                                    {
+                                                        backgroundColor: selected
+                                                            ? theme.colors.primary
+                                                            : softTint,
+                                                    },
+                                                ]}
+                                            >
+                                                <Ionicons
+                                                    name={selected ? "checkmark" : iconName}
+                                                    size={16}
+                                                    color={selected ? theme.colors.onPrimary : accentColor}
+                                                />
+                                            </View>
+                                            <View
+                                                style={[
+                                                    styles.durationPill,
+                                                    {
+                                                        backgroundColor: selected
+                                                            ? theme.colors.primary
+                                                            : theme.colors.surfaceMuted,
+                                                    },
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={{
+                                                        color: selected
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: theme.fonts.bold,
+                                                        fontSize: 11,
+                                                    }}
+                                                >
+                                                    {preset.defaultMin}m
+                                                </Text>
+                                            </View>
+                                        </View>
+                                        <View style={{ gap: 2 }}>
+                                            <Text
+                                                numberOfLines={1}
+                                                style={{
+                                                    color: selected
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                    fontSize: 14.5,
+                                                }}
+                                            >
+                                                {preset.title}
+                                            </Text>
+                                            <Text
+                                                numberOfLines={1}
+                                                style={{
+                                                    color: selected
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.regular,
+                                                    fontSize: 11.5,
+                                                }}
+                                            >
+                                                {preset.defaultDays}× per week
+                                            </Text>
+                                        </View>
                                     </Pressable>
                                 );
                             })}
 
                             <Pressable
                                 onPress={() => setCustomOpen((p) => !p)}
-                                style={[
-                                    styles.chip,
+                                style={({ pressed }) => [
+                                    styles.goalPickTile,
                                     {
-                                        backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.primary,
+                                        backgroundColor: customOpen
+                                            ? theme.colors.primarySoft
+                                            : theme.colors.surface,
+                                        borderColor: customOpen
+                                            ? theme.colors.primary
+                                            : theme.colors.border,
+                                        transform: pressed ? [{ translateY: 2 }] : [],
                                     },
                                 ]}
                             >
-                                <Ionicons name="add" size={18} color={theme.colors.primary} />
-                                <Text style={{ color: theme.colors.primaryText, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                                    Custom
-                                </Text>
+                                <View style={styles.goalPickTop}>
+                                    <View
+                                        style={[
+                                            styles.goalPickIcon,
+                                            {
+                                                backgroundColor: customOpen
+                                                    ? theme.colors.primary
+                                                    : theme.colors.primarySoft,
+                                            },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="add"
+                                            size={18}
+                                            color={customOpen ? theme.colors.onPrimary : theme.colors.primary}
+                                        />
+                                    </View>
+                                    <View
+                                        style={[
+                                            styles.durationPill,
+                                            {
+                                                backgroundColor: customOpen
+                                                    ? theme.colors.primary
+                                                    : theme.colors.surfaceMuted,
+                                            },
+                                        ]}
+                                    >
+                                        <Text
+                                            style={{
+                                                color: customOpen
+                                                    ? theme.colors.onPrimary
+                                                    : theme.colors.textSecondary,
+                                                fontFamily: theme.fonts.bold,
+                                                fontSize: 11,
+                                            }}
+                                        >
+                                            Custom
+                                        </Text>
+                                    </View>
+                                </View>
+                                <View style={{ gap: 2 }}>
+                                    <Text
+                                        numberOfLines={1}
+                                        style={{
+                                            color: customOpen ? theme.colors.primaryText : theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 14.5,
+                                        }}
+                                    >
+                                        Custom goal
+                                    </Text>
+                                    <Text
+                                        numberOfLines={1}
+                                        style={{
+                                            color: customOpen
+                                                ? theme.colors.primaryText
+                                                : theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.regular,
+                                            fontSize: 11.5,
+                                        }}
+                                    >
+                                        Add your own
+                                    </Text>
+                                </View>
                             </Pressable>
                         </View>
 
@@ -396,7 +588,7 @@ export function StepGoals({
                             <View
                                 style={[
                                     styles.customRow,
-                                    { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                                    { backgroundColor: theme.colors.surfaceMuted },
                                 ]}
                             >
                                 <TextInput
@@ -439,7 +631,7 @@ export function StepGoals({
                             <View
                                 style={[
                                     styles.dupCard,
-                                    { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border },
+                                    { backgroundColor: theme.colors.surfaceMuted },
                                 ]}
                             >
                                 <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 13 }}>
@@ -471,10 +663,16 @@ export function StepGoals({
                     <View
                         style={[
                             styles.goalCard,
-                            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                            cardShadow,
+                            { backgroundColor: theme.colors.surface },
                         ]}
                     >
-                        <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.bold, fontSize: 12 }}>
+                        <Text
+                            style={[
+                                styles.sectionLabel,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
                             {currentGoal.title} · {goalCardIdx + 1} of {draft.goals.length}
                         </Text>
 
@@ -494,7 +692,14 @@ export function StepGoals({
                                         ),
                                     });
                                 }}
-                                style={[styles.stepBtn, { backgroundColor: theme.colors.surfaceMuted }]}
+                                style={({ pressed }) => [
+                                    styles.stepBtn,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderColor: theme.colors.border,
+                                        transform: pressed ? [{ translateY: 2 }] : [],
+                                    },
+                                ]}
                             >
                                 <Ionicons name="remove" size={20} color={theme.colors.text} />
                             </Pressable>
@@ -513,7 +718,14 @@ export function StepGoals({
                                         ),
                                     });
                                 }}
-                                style={[styles.stepBtn, { backgroundColor: theme.colors.surfaceMuted }]}
+                                style={({ pressed }) => [
+                                    styles.stepBtn,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderColor: theme.colors.border,
+                                        transform: pressed ? [{ translateY: 2 }] : [],
+                                    },
+                                ]}
                             >
                                 <Ionicons name="add" size={20} color={theme.colors.text} />
                             </Pressable>
@@ -537,13 +749,16 @@ export function StepGoals({
                                                 ),
                                             });
                                         }}
-                                        style={[
+                                        style={({ pressed }) => [
                                             styles.durChip,
                                             {
                                                 backgroundColor: active
                                                     ? theme.colors.primarySoft
-                                                    : theme.colors.surfaceMuted,
-                                                borderColor: active ? theme.colors.primary : theme.colors.border,
+                                                    : theme.colors.surface,
+                                                borderColor: active
+                                                    ? theme.colors.primary
+                                                    : theme.colors.border,
+                                                transform: pressed ? [{ translateY: 2 }] : [],
                                             },
                                         ]}
                                     >
@@ -564,7 +779,7 @@ export function StepGoals({
                 )}
 
                 {subStep === "window" && currentGoal && (
-                    <View style={{ gap: 10 }}>
+                    <View style={styles.windowGrid}>
                         {(
                             [
                                 { key: "morning", label: "Morning", icon: "sunny-outline" },
@@ -588,24 +803,42 @@ export function StepGoals({
                                             ),
                                         });
                                     }}
-                                    style={[
-                                        styles.windowCard,
+                                    style={({ pressed }) => [
+                                        styles.windowTile,
                                         {
                                             backgroundColor: active
                                                 ? theme.colors.primarySoft
                                                 : theme.colors.surface,
-                                            borderColor: active ? theme.colors.primary : theme.colors.border,
+                                            borderColor: active
+                                                ? theme.colors.primary
+                                                : theme.colors.border,
+                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                 >
-                                    <Ionicons
-                                        name={opt.icon}
-                                        size={20}
-                                        color={active ? theme.colors.primary : theme.colors.textSecondary}
-                                    />
+                                    <View style={styles.bentoTopRow}>
+                                        <View
+                                            style={[
+                                                styles.goalPickIcon,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name={opt.icon}
+                                                size={18}
+                                                color={active ? theme.colors.onPrimary : theme.colors.textSecondary}
+                                            />
+                                        </View>
+                                        {active && (
+                                            <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} />
+                                        )}
+                                    </View>
                                     <Text
                                         style={{
-                                            flex: 1,
                                             color: active ? theme.colors.primaryText : theme.colors.text,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 15,
@@ -613,9 +846,6 @@ export function StepGoals({
                                     >
                                         {opt.label}
                                     </Text>
-                                    {active && (
-                                        <Ionicons name="checkmark" size={18} color={theme.colors.primary} />
-                                    )}
                                 </Pressable>
                             );
                         })}
@@ -624,192 +854,249 @@ export function StepGoals({
 
                 {subStep === "suggest" && (
                     <View style={{ gap: 14 }}>
-                        {/* Day tabs for ghost preview */}
-                        <View style={styles.dayTabsRow}>
-                            {([1, 2, 3, 4, 5, 6, 0] as DayIndex[]).map((d) => {
-                                const active = selectedDayTab === d;
-                                return (
-                                    <Pressable
-                                        key={d}
-                                        onPress={() => setSelectedDayTab(d)}
+                        <View
+                            style={[
+                                styles.sectionCard,
+                                cardShadow,
+                                { backgroundColor: theme.colors.surface },
+                            ]}
+                        >
+                            <Text
+                                style={[
+                                    styles.sectionLabel,
+                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                Weekly preview
+                            </Text>
+                            {/* 7-column weekly strip */}
+                            <View style={styles.dayTabsRow}>
+                                {([1, 2, 3, 4, 5, 6, 0] as DayIndex[]).map((d) => {
+                                    const active = selectedDayTab === d;
+                                    const hasPlacement = draft.goals.some((g) =>
+                                        g.placements.some((p) => p.day === d)
+                                    );
+                                    return (
+                                        <Pressable
+                                            key={d}
+                                            onPress={() => setSelectedDayTab(d)}
+                                            style={({ pressed }) => [
+                                                styles.dayStripTile,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primarySoft
+                                                        : theme.colors.surface,
+                                                    borderColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.border,
+                                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    color: active
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.bold,
+                                                    fontSize: 13,
+                                                }}
+                                            >
+                                                {DAY_LETTER[d]}
+                                            </Text>
+                                            <View
+                                                style={[
+                                                    styles.dayStripDot,
+                                                    {
+                                                        backgroundColor: hasPlacement
+                                                            ? theme.colors.primary
+                                                            : "transparent",
+                                                    },
+                                                ]}
+                                            />
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            {/* Ghost preview for selected day */}
+                            <View
+                                style={[
+                                    styles.dayPreviewBox,
+                                    { backgroundColor: theme.colors.surfaceMuted },
+                                ]}
+                            >
+                                {expandedSelectedDay.blocks.map((b) => (
+                                    <Text
+                                        key={b.id}
+                                        style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 12 }}
+                                    >
+                                        • {b.title} ({minutesToTime12h(b.start)} –{" "}
+                                        {minutesToTime12h((b.start + b.duration) % 1440)})
+                                    </Text>
+                                ))}
+                                {ghostPlacementsForDay.map(({ goal, placement }) => (
+                                    <View
+                                        key={placement.id}
                                         style={[
-                                            styles.dayTab,
+                                            styles.ghostBlock,
                                             {
-                                                backgroundColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.surfaceMuted,
+                                                borderColor: theme.colors.primary,
+                                                backgroundColor: placement.accepted
+                                                    ? theme.colors.primarySoft
+                                                    : "transparent",
                                             },
                                         ]}
                                     >
                                         <Text
                                             style={{
-                                                color: active
-                                                    ? theme.colors.onPrimary
-                                                    : theme.colors.textSecondary,
+                                                color: theme.colors.primaryText,
                                                 fontFamily: theme.fonts.bold,
                                                 fontSize: 12,
                                             }}
                                         >
-                                            {DAY_SHORT[d]}
+                                            {placement.accepted ? "✓ Accepted: " : "Suggested: "}
+                                            {goal.title} · {minutesToTime12h(placement.start)} ({placement.duration}m)
                                         </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-
-                        {/* Ghost preview for selected day */}
-                        <View
-                            style={[
-                                styles.dayPreviewBox,
-                                { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-                            ]}
-                        >
-                            {expandedSelectedDay.blocks.map((b) => (
-                                <Text
-                                    key={b.id}
-                                    style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 12.5 }}
-                                >
-                                    • {b.title} ({minutesToTime12h(b.start)} –{" "}
-                                    {minutesToTime12h((b.start + b.duration) % 1440)})
-                                </Text>
-                            ))}
-                            {ghostPlacementsForDay.map(({ goal, placement }) => (
-                                <View
-                                    key={placement.id}
-                                    style={[
-                                        styles.ghostBlock,
-                                        {
-                                            borderColor: theme.colors.primary,
-                                            backgroundColor: placement.accepted
-                                                ? theme.colors.primarySoft
-                                                : "transparent",
-                                        },
-                                    ]}
-                                >
-                                    <Text
-                                        style={{
-                                            color: theme.colors.primaryText,
-                                            fontFamily: theme.fonts.bold,
-                                            fontSize: 12.5,
-                                        }}
-                                    >
-                                        {placement.accepted ? "✓ Accepted: " : "Suggested: "}
-                                        {goal.title} · {minutesToTime12h(placement.start)} ({placement.duration}m)
-                                    </Text>
-                                </View>
-                            ))}
-                            {expandedSelectedDay.blocks.length === 0 &&
-                                ghostPlacementsForDay.length === 0 && (
-                                    <Text style={{ color: theme.colors.textSecondary, fontSize: 12.5 }}>
-                                        Open day ({minutesToTime12h(expandedSelectedDay.wake)} –{" "}
-                                        {minutesToTime12h(expandedSelectedDay.sleep)})
-                                    </Text>
-                                )}
+                                    </View>
+                                ))}
+                                {expandedSelectedDay.blocks.length === 0 &&
+                                    ghostPlacementsForDay.length === 0 && (
+                                        <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 12 }}>
+                                            Open day ({minutesToTime12h(expandedSelectedDay.wake)} –{" "}
+                                            {minutesToTime12h(expandedSelectedDay.sleep)})
+                                        </Text>
+                                    )}
+                            </View>
                         </View>
 
                         {/* Per-goal suggestion list */}
-                        {draft.goals.map((goal) => (
-                            <View
-                                key={goal.id}
-                                style={[
-                                    styles.goalSugCard,
-                                    { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-                                ]}
-                            >
-                                <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 15 }}>
-                                    {goal.title}
-                                </Text>
-                                {goal.statusMessage && (
-                                    <Text style={{ color: theme.colors.warningText, fontFamily: theme.fonts.medium, fontSize: 12.5 }}>
-                                        {goal.statusMessage}
-                                    </Text>
-                                )}
-                                {goal.placements.map((p) => (
-                                    <View key={p.id} style={styles.placementRow}>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 13.5 }}>
-                                                {DAY_SHORT[p.day]} at {minutesToTime12h(p.start)} ({p.duration}m)
-                                            </Text>
-                                            {p.fallbackNote && (
-                                                <Text style={{ color: theme.colors.textSecondary, fontSize: 11.5 }}>
-                                                    {p.fallbackNote}
-                                                </Text>
-                                            )}
+                        {draft.goals.map((goal) => {
+                            const accentColor =
+                                getCategoryColor(goal.imageKey, theme.isDarkMode) ??
+                                theme.colors.primary;
+                            const softTint = getSoftTint(accentColor, mode);
+                            const iconName = getRoutineIcon(goal.imageKey);
+
+                            return (
+                                <View
+                                    key={goal.id}
+                                    style={[
+                                        styles.goalSugCard,
+                                        cardShadow,
+                                        { backgroundColor: theme.colors.surface },
+                                    ]}
+                                >
+                                    <View style={styles.goalSugHeader}>
+                                        <View style={[styles.goalPickIcon, { backgroundColor: softTint }]}>
+                                            <Ionicons name={iconName} size={16} color={accentColor} />
                                         </View>
-                                        <View style={{ flexDirection: "row", gap: 6 }}>
-                                            <Pressable
-                                                onPress={() => {
-                                                    Haptics.selectionAsync();
-                                                    onChangeDraft({
-                                                        ...draft,
-                                                        goals: draft.goals.map((g) =>
-                                                            g.id === goal.id
-                                                                ? {
-                                                                      ...g,
-                                                                      placements: g.placements.map((x) =>
-                                                                          x.id === p.id
-                                                                              ? { ...x, accepted: !x.accepted }
-                                                                              : x
-                                                                      ),
-                                                                  }
-                                                                : g
-                                                        ),
-                                                    });
-                                                }}
-                                                style={[
-                                                    styles.miniBtn,
-                                                    {
-                                                        backgroundColor: p.accepted
-                                                            ? theme.colors.primary
-                                                            : theme.colors.primarySoft,
-                                                    },
-                                                ]}
-                                            >
-                                                <Text
-                                                    style={{
-                                                        color: p.accepted
-                                                            ? theme.colors.onPrimary
-                                                            : theme.colors.primaryText,
-                                                        fontFamily: theme.fonts.bold,
-                                                        fontSize: 12,
-                                                    }}
-                                                >
-                                                    {p.accepted ? "Accepted" : "Accept"}
-                                                </Text>
-                                            </Pressable>
-                                            <Pressable
-                                                onPress={() => setMoveTarget({ goalId: goal.id, placement: p })}
-                                                style={[styles.miniBtn, { backgroundColor: theme.colors.surfaceMuted }]}
-                                            >
-                                                <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 12 }}>
-                                                    Move
-                                                </Text>
-                                            </Pressable>
-                                            <Pressable
-                                                onPress={() => {
-                                                    onChangeDraft({
-                                                        ...draft,
-                                                        goals: draft.goals.map((g) =>
-                                                            g.id === goal.id
-                                                                ? {
-                                                                      ...g,
-                                                                      placements: g.placements.filter(
-                                                                          (x) => x.id !== p.id
-                                                                      ),
-                                                                  }
-                                                                : g
-                                                        ),
-                                                    });
-                                                }}
-                                                style={[styles.miniBtn, { backgroundColor: theme.colors.surfaceMuted }]}
-                                            >
-                                                <Ionicons name="close" size={14} color={theme.colors.textSecondary} />
-                                            </Pressable>
+                                        <Text style={{ flex: 1, color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 15 }}>
+                                            {goal.title}
+                                        </Text>
+                                        <View style={[styles.durationPill, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                            <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.bold, fontSize: 11 }}>
+                                                {goal.timesPerWeek}× · {goal.durationMin}m
+                                            </Text>
                                         </View>
                                     </View>
-                                ))}
-                            </View>
-                        ))}
+                                    {goal.statusMessage && (
+                                        <Text style={{ color: theme.colors.warningText, fontFamily: theme.fonts.medium, fontSize: 12 }}>
+                                            {goal.statusMessage}
+                                        </Text>
+                                    )}
+                                    {goal.placements.map((p, pIdx) => (
+                                        <React.Fragment key={p.id}>
+                                            {pIdx > 0 && (
+                                                <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.divider }} />
+                                            )}
+                                            <View style={styles.placementRow}>
+                                                <View style={{ flex: 1 }}>
+                                                    <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 14 }}>
+                                                        {DAY_SHORT[p.day]} at {minutesToTime12h(p.start)} ({p.duration}m)
+                                                    </Text>
+                                                    {p.fallbackNote && (
+                                                        <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 12 }}>
+                                                            {p.fallbackNote}
+                                                        </Text>
+                                                    )}
+                                                </View>
+                                                <View style={{ flexDirection: "row", gap: 6 }}>
+                                                    <Pressable
+                                                        onPress={() => {
+                                                            Haptics.selectionAsync();
+                                                            onChangeDraft({
+                                                                ...draft,
+                                                                goals: draft.goals.map((g) =>
+                                                                    g.id === goal.id
+                                                                        ? {
+                                                                              ...g,
+                                                                              placements: g.placements.map((x) =>
+                                                                                  x.id === p.id
+                                                                                      ? { ...x, accepted: !x.accepted }
+                                                                                      : x
+                                                                              ),
+                                                                          }
+                                                                        : g
+                                                                ),
+                                                            });
+                                                        }}
+                                                        style={[
+                                                            styles.miniBtn,
+                                                            {
+                                                                backgroundColor: p.accepted
+                                                                    ? theme.colors.primary
+                                                                    : theme.colors.primarySoft,
+                                                            },
+                                                        ]}
+                                                    >
+                                                        <Text
+                                                            style={{
+                                                                color: p.accepted
+                                                                    ? theme.colors.onPrimary
+                                                                    : theme.colors.primaryText,
+                                                                fontFamily: theme.fonts.bold,
+                                                                fontSize: 12,
+                                                            }}
+                                                        >
+                                                            {p.accepted ? "Accepted" : "Accept"}
+                                                        </Text>
+                                                    </Pressable>
+                                                    <Pressable
+                                                        onPress={() => setMoveTarget({ goalId: goal.id, placement: p })}
+                                                        style={[styles.miniBtn, { backgroundColor: theme.colors.surfaceMuted }]}
+                                                    >
+                                                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 12 }}>
+                                                            Move
+                                                        </Text>
+                                                    </Pressable>
+                                                    <Pressable
+                                                        onPress={() => {
+                                                            onChangeDraft({
+                                                                ...draft,
+                                                                goals: draft.goals.map((g) =>
+                                                                    g.id === goal.id
+                                                                        ? {
+                                                                              ...g,
+                                                                              placements: g.placements.filter(
+                                                                                  (x) => x.id !== p.id
+                                                                              ),
+                                                                          }
+                                                                        : g
+                                                                ),
+                                                            });
+                                                        }}
+                                                        style={[styles.miniBtn, { backgroundColor: theme.colors.surfaceMuted }]}
+                                                    >
+                                                        <Ionicons name="close" size={14} color={theme.colors.textSecondary} />
+                                                    </Pressable>
+                                                </View>
+                                            </View>
+                                        </React.Fragment>
+                                    ))}
+                                </View>
+                            );
+                        })}
 
                         <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 4 }}>
                             <Pressable
@@ -841,77 +1128,50 @@ export function StepGoals({
                 )}
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        if (subStep === "suggest") setSubStep("window");
-                        else if (subStep === "window") setSubStep("freq");
-                        else if (subStep === "freq" && goalCardIdx > 0) setGoalCardIdx(goalCardIdx - 1);
-                        else if (subStep === "freq") setSubStep("pick");
-                        else if (subStep === "pick") setSubStep("entry");
-                        else onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                {subStep !== "entry" && (
-                    <Pressable
-                        style={[
-                            styles.nextBtn,
-                            { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                        ]}
-                        onPress={() => {
-                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                            if (subStep === "pick") {
-                                if (draft.goals.length === 0) {
-                                    onContinue();
-                                } else {
-                                    setGoalCardIdx(0);
-                                    setSubStep("freq");
-                                }
-                            } else if (subStep === "freq") {
-                                if (goalCardIdx < draft.goals.length - 1) {
-                                    setGoalCardIdx(goalCardIdx + 1);
-                                } else {
-                                    setGoalCardIdx(0);
-                                    setSubStep("window");
-                                }
-                            } else if (subStep === "window") {
-                                if (goalCardIdx < draft.goals.length - 1) {
-                                    setGoalCardIdx(goalCardIdx + 1);
-                                } else {
-                                    runSuggestions(seed);
-                                }
-                            } else {
-                                commitAcceptedGoalsAndContinue(draft.goals);
-                            }
-                        }}
-                    >
-                        <Text style={[styles.nextBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                            {subStep === "pick" && draft.goals.length === 0
-                                ? "Not right now"
-                                : subStep === "suggest"
-                                ? "Continue"
-                                : "Next"}
-                        </Text>
-                        <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                    </Pressable>
-                )}
-            </View>
+            <SetupBottomBar
+                onBack={() => {
+                    if (subStep === "suggest") setSubStep("window");
+                    else if (subStep === "window") setSubStep("freq");
+                    else if (subStep === "freq" && goalCardIdx > 0) setGoalCardIdx(goalCardIdx - 1);
+                    else if (subStep === "freq") setSubStep("pick");
+                    else if (subStep === "pick") setSubStep("entry");
+                    else onBack();
+                }}
+                onNext={() => {
+                    if (subStep === "entry") {
+                        onContinue();
+                    } else if (subStep === "pick") {
+                        if (draft.goals.length === 0) {
+                            onContinue();
+                        } else {
+                            setGoalCardIdx(0);
+                            setSubStep("freq");
+                        }
+                    } else if (subStep === "freq") {
+                        if (goalCardIdx < draft.goals.length - 1) {
+                            setGoalCardIdx(goalCardIdx + 1);
+                        } else {
+                            setGoalCardIdx(0);
+                            setSubStep("window");
+                        }
+                    } else if (subStep === "window") {
+                        if (goalCardIdx < draft.goals.length - 1) {
+                            setGoalCardIdx(goalCardIdx + 1);
+                        } else {
+                            runSuggestions(seed);
+                        }
+                    } else {
+                        commitAcceptedGoalsAndContinue(draft.goals);
+                    }
+                }}
+                nextLabel={
+                    subStep === "entry" || (subStep === "pick" && draft.goals.length === 0)
+                        ? "Not right now"
+                        : subStep === "suggest"
+                        ? "Continue"
+                        : "Next"
+                }
+            />
 
             <ModalSheet
                 visible={moveTarget !== null}
@@ -922,8 +1182,8 @@ export function StepGoals({
                 {moveTarget && (
                     <View style={{ gap: 14, paddingBottom: 8 }}>
                         <View style={{ alignItems: "center", backgroundColor: theme.colors.surfaceMuted, borderRadius: 14, paddingVertical: 8 }}>
-                            <InteractiveTimeCard
-                                time={minutesToTime12h(moveTarget.placement.start)}
+                            <TimePicker
+                                value={minutesToTime12h(moveTarget.placement.start)}
                                 onChange={(val: string) => {
                                     const nextStart = timeStrToMinutes(val);
                                     setMoveTarget((prev) =>
@@ -935,11 +1195,15 @@ export function StepGoals({
                                             : null
                                     );
                                 }}
-                                isSleepStep={false}
-                                isEmbedded={true}
+                                showQuickChips={false}
+                                showPreviewBadge={false}
                             />
                         </View>
-                        <Pressable
+                        <Button
+                            title="Save & Accept"
+                            variant="primary"
+                            size="lg"
+                            fullWidth
                             onPress={() => {
                                 onChangeDraft({
                                     ...draft,
@@ -958,18 +1222,7 @@ export function StepGoals({
                                 });
                                 setMoveTarget(null);
                             }}
-                            style={{
-                                height: 48,
-                                borderRadius: themeTokens.borderRadius.md,
-                                backgroundColor: theme.colors.primary,
-                                alignItems: "center",
-                                justifyContent: "center",
-                            }}
-                        >
-                            <Text style={{ color: theme.colors.onPrimary, fontFamily: theme.fonts.bold, fontSize: 15 }}>
-                                Save &amp; Accept
-                            </Text>
-                        </Pressable>
+                        />
                     </View>
                 )}
             </ModalSheet>
@@ -979,74 +1232,203 @@ export function StepGoals({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 24 },
-    choiceCard: {
-        flexDirection: "row",
-        alignItems: "center",
+    header: { paddingHorizontal: 22, paddingTop: 12 },
+    scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 24 },
+    sectionCard: {
+        borderRadius: 24,
         padding: 18,
-        borderRadius: themeTokens.borderRadius.xl,
-        borderWidth: 1.5,
-        gap: 14,
-        minHeight: 84,
+        gap: 12,
     },
-    iconWrap: {
-        width: 42,
-        height: 42,
-        borderRadius: 12,
+    sectionLabel: {
+        fontSize: 13.5,
+    },
+    entryStack: {
+        gap: 14,
+    },
+    heroEntryOuter: {
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        overflow: "hidden",
+    },
+    heroEntryGradient: {
+        padding: 20,
+        gap: 14,
+    },
+    entryRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+    },
+    entryTextCol: {
+        flex: 1,
+        gap: 4,
+    },
+    chevronPill: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
         alignItems: "center",
         justifyContent: "center",
     },
-    choiceTitle: { fontSize: 16 },
-    choiceDesc: { fontSize: 13, marginTop: 2 },
-    chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-    chip: {
+    entryDivider: {
+        height: StyleSheet.hairlineWidth,
+        width: "100%",
+    },
+    previewChipRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+    },
+    previewChip: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
+    },
+    previewChipText: {
+        fontSize: 12,
+    },
+    secondaryEntryCard: {
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        padding: 18,
+    },
+    howItWorksCard: {
+        borderRadius: 24,
+        padding: 18,
+        gap: 12,
+    },
+    howRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 7,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        minHeight: 46,
-        borderRadius: themeTokens.borderRadius.full,
+        gap: 12,
+    },
+    howIcon: {
+        width: 34,
+        height: 34,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    howTextCol: {
+        flex: 1,
+        gap: 2,
+    },
+    howTitle: {
+        fontSize: 14,
+    },
+    howDesc: {
+        fontSize: 12,
+        lineHeight: 17,
+    },
+    bentoGrid: {
+        flexDirection: "row",
+        gap: 12,
+    },
+    bentoCard: {
+        flex: 1,
+        minHeight: 148,
+        padding: 18,
+        borderRadius: 24,
+        borderWidth: 0,
+        justifyContent: "space-between",
+        gap: 14,
+    },
+    bentoTopRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+    iconSquircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    bentoTextWrap: {
+        gap: 4,
+    },
+    choiceTitle: { fontSize: 16, lineHeight: 20 },
+    choiceDesc: { fontSize: 12.5, lineHeight: 17 },
+    goalGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: 10,
+    },
+    goalPickTile: {
+        width: "48%",
+        borderRadius: 20,
         borderWidth: 1.5,
+        borderBottomWidth: 4,
+        padding: 14,
+        gap: 12,
+        justifyContent: "space-between",
+    },
+    goalPickTop: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 8,
+    },
+    goalPickIcon: {
+        width: 34,
+        height: 34,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    durationPill: {
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+    },
+    windowGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: 12,
+    },
+    windowTile: {
+        width: "48%",
+        minHeight: 106,
+        padding: 16,
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        justifyContent: "space-between",
+        gap: 12,
     },
     customRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
         padding: 6,
-        paddingLeft: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        paddingLeft: 16,
+        minHeight: 48,
+        borderRadius: 18,
+        borderWidth: 0,
     },
-    customInput: { flex: 1, height: 38, fontSize: 14 },
+    customInput: { flex: 1, height: 38, fontSize: 15 },
     customAddBtn: {
         paddingHorizontal: 14,
         height: 36,
-        borderRadius: themeTokens.borderRadius.sm,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
     },
     dupCard: {
         padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: 16,
+        borderWidth: 0,
         gap: 8,
     },
     goalCard: {
         padding: 18,
-        borderRadius: themeTokens.borderRadius.xl,
-        borderWidth: 1.5,
+        borderRadius: 24,
+        borderWidth: 0,
         gap: 14,
     },
     stepperRow: {
@@ -1059,6 +1441,8 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 22,
+        borderWidth: 1.5,
+        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1066,8 +1450,9 @@ const styles = StyleSheet.create({
     durChip: {
         flex: 1,
         height: 40,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1,
+        borderRadius: 999,
+        borderWidth: 1.5,
+        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1076,22 +1461,30 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 12,
         padding: 16,
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1.5,
+        borderRadius: 16,
+        borderWidth: 0,
         minHeight: 58,
     },
     dayTabsRow: { flexDirection: "row", gap: 6 },
-    dayTab: {
+    dayStripTile: {
         flex: 1,
-        height: 36,
-        borderRadius: 10,
+        height: 50,
+        borderRadius: 14,
+        borderWidth: 1.5,
+        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
+        gap: 4,
+    },
+    dayStripDot: {
+        width: 5,
+        height: 5,
+        borderRadius: 2.5,
     },
     dayPreviewBox: {
         padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: 16,
+        borderWidth: 0,
         gap: 6,
     },
     ghostBlock: {
@@ -1102,55 +1495,27 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
     },
     goalSugCard: {
-        padding: 14,
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1,
-        gap: 8,
+        padding: 18,
+        borderRadius: 24,
+        borderWidth: 0,
+        gap: 10,
+    },
+    goalSugHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
     },
     placementRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        paddingTop: 4,
+        paddingVertical: 6,
     },
     miniBtn: {
         paddingHorizontal: 10,
         height: 32,
-        borderRadius: 8,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
     },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
 });

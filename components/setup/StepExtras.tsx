@@ -28,14 +28,17 @@ import {
     SetupDraft,
     timeStrToMinutes,
 } from "../../utils/setupDraft";
+import { Button } from "../ui/Button";
 import { ModalSheet } from "../ui/ModalSheet";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
+import { TimePicker } from "../ui/TimePicker";
 import {
     ActivityShortcut,
     OPTIONAL_ACTIVITY_SHORTCUTS,
 } from "./dayCanvasUtils";
 import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -218,52 +221,32 @@ export function StepExtras({
         setDescribeOpen(false);
     };
 
+    const cardShadow = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        YOUR ROUTINE · OPTIONAL
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    Anything else you&apos;d like to include?
-                </Text>
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    Smaller daily rituals—tap any to set a quick time, or continue as is.
-                </Text>
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="sparkles-outline"
+                    eyebrow="YOUR ROUTINE · OPTIONAL"
+                    title="Anything else you'd like to include?"
+                    subtitle="Smaller daily rituals—tap any to set a quick time, or continue as is."
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
             </View>
 
             <ScrollView
@@ -272,125 +255,174 @@ export function StepExtras({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                <View style={styles.chipGrid}>
-                    {OPTIONAL_ACTIVITY_SHORTCUTS.map((shortcut) => {
-                        const norm = normalizeActivityTitle(shortcut.task);
-                        const existing = !shortcut.isCustom
-                            ? draft.activities.find((a) => normalizeActivityTitle(a.title) === norm)
-                            : undefined;
-                        const isSelected = Boolean(existing);
-                        const accentColor =
-                            getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
-                            theme.colors.primary;
-                        const softTint = getSoftTint(accentColor, mode);
-                        const iconName = getRoutineIcon(shortcut.imageKey);
+                <View
+                    style={[
+                        styles.sectionCard,
+                        cardShadow,
+                        { backgroundColor: theme.colors.surface },
+                    ]}
+                >
+                    <Text
+                        style={[
+                            styles.sectionLabel,
+                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                        ]}
+                    >
+                        Quick rituals
+                    </Text>
+                    <View style={styles.ritualGrid}>
+                        {OPTIONAL_ACTIVITY_SHORTCUTS.map((shortcut) => {
+                            const norm = normalizeActivityTitle(shortcut.task);
+                            const existing = !shortcut.isCustom
+                                ? draft.activities.find((a) => normalizeActivityTitle(a.title) === norm)
+                                : undefined;
+                            const isSelected = Boolean(existing);
+                            const accentColor =
+                                getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
+                                theme.colors.primary;
+                            const softTint = getSoftTint(accentColor, mode);
+                            const iconName = getRoutineIcon(shortcut.imageKey);
+                            const durationMins = existing?.slots[0]?.duration ?? shortcut.defaultDuration;
 
-                        return (
-                            <Pressable
-                                key={shortcut.id}
-                                onPress={() => openQuickPicker(shortcut)}
-                                style={({ pressed }) => [
-                                    styles.chip,
-                                    {
-                                        backgroundColor: isSelected
-                                            ? theme.colors.primarySoft
-                                            : theme.colors.surface,
-                                        borderColor: isSelected
-                                            ? theme.colors.primary
-                                            : shortcut.isCustom
-                                            ? theme.colors.primary
-                                            : theme.colors.border,
-                                        opacity: pressed ? 0.85 : 1,
-                                    },
-                                ]}
-                            >
-                                <View
-                                    style={[
-                                        styles.chipIcon,
+                            return (
+                                <Pressable
+                                    key={shortcut.id}
+                                    onPress={() => openQuickPicker(shortcut)}
+                                    style={({ pressed }) => [
+                                        styles.ritualTile,
                                         {
                                             backgroundColor: isSelected
-                                                ? theme.colors.primary
-                                                : shortcut.isCustom
                                                 ? theme.colors.primarySoft
-                                                : softTint,
+                                                : theme.colors.surface,
+                                            borderColor: isSelected
+                                                ? theme.colors.primary
+                                                : theme.colors.border,
+                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                 >
-                                    <Ionicons
-                                        name={
-                                            isSelected
-                                                ? "checkmark"
-                                                : shortcut.isCustom
-                                                ? "add"
-                                                : iconName
-                                        }
-                                        size={15}
-                                        color={
-                                            isSelected
-                                                ? theme.colors.onPrimary
-                                                : shortcut.isCustom
-                                                ? theme.colors.primary
-                                                : accentColor
-                                        }
-                                    />
-                                </View>
-                                <View>
-                                    <Text
-                                        style={[
-                                            styles.chipLabel,
-                                            {
-                                                color: isSelected
-                                                    ? theme.colors.primaryText
-                                                    : theme.colors.text,
-                                                fontFamily: isSelected
-                                                    ? theme.fonts.bold
-                                                    : theme.fonts.medium,
-                                            },
-                                        ]}
-                                    >
-                                        {shortcut.label}
-                                    </Text>
-                                    {existing && existing.slots[0] && (
-                                        <Text
-                                            style={{
-                                                fontSize: 11,
-                                                color: theme.colors.primaryText,
-                                                fontFamily: theme.fonts.regular,
-                                            }}
+                                    <View style={styles.ritualTopRow}>
+                                        <View
+                                            style={[
+                                                styles.ritualIcon,
+                                                {
+                                                    backgroundColor: isSelected
+                                                        ? theme.colors.primary
+                                                        : shortcut.isCustom
+                                                        ? theme.colors.primarySoft
+                                                        : softTint,
+                                                },
+                                            ]}
                                         >
-                                            {minutesToTime12h(existing.slots[0].start)} ·{" "}
-                                            {existing.slots[0].duration}m
-                                        </Text>
-                                    )}
-                                </View>
-                            </Pressable>
-                        );
-                    })}
-                </View>
+                                            <Ionicons
+                                                name={
+                                                    isSelected
+                                                        ? "checkmark"
+                                                        : shortcut.isCustom
+                                                        ? "add"
+                                                        : iconName
+                                                }
+                                                size={16}
+                                                color={
+                                                    isSelected
+                                                        ? theme.colors.onPrimary
+                                                        : shortcut.isCustom
+                                                        ? theme.colors.primary
+                                                        : accentColor
+                                                }
+                                            />
+                                        </View>
+                                        <View
+                                            style={[
+                                                styles.durationBadge,
+                                                {
+                                                    backgroundColor: isSelected
+                                                        ? theme.colors.primary
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.durationBadgeText,
+                                                    {
+                                                        color: isSelected
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: theme.fonts.bold,
+                                                    },
+                                                ]}
+                                            >
+                                                {shortcut.isCustom ? "Custom" : `${durationMins}m`}
+                                            </Text>
+                                        </View>
+                                    </View>
 
-                <Pressable
-                    onPress={() => {
-                        Haptics.selectionAsync();
-                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                        setDescribeOpen((p) => !p);
-                    }}
-                    style={styles.describeToggle}
-                >
-                    <Ionicons
-                        name="chatbubble-ellipses-outline"
-                        size={15}
-                        color={theme.colors.primaryText}
-                    />
-                    <Text
-                        style={{
-                            color: theme.colors.primaryText,
-                            fontFamily: theme.fonts.bold,
-                            fontSize: 13,
+                                    <View style={styles.ritualBody}>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.ritualTitle,
+                                                {
+                                                    color: isSelected
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                },
+                                            ]}
+                                        >
+                                            {shortcut.label}
+                                        </Text>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.ritualMeta,
+                                                {
+                                                    color: isSelected
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: isSelected
+                                                        ? theme.fonts.medium
+                                                        : theme.fonts.regular,
+                                                },
+                                            ]}
+                                        >
+                                            {existing && existing.slots[0]
+                                                ? minutesToTime12h(existing.slots[0].start)
+                                                : shortcut.isCustom
+                                                ? "Add your own"
+                                                : "Tap to set"}
+                                        </Text>
+                                    </View>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+
+                    <Pressable
+                        onPress={() => {
+                            Haptics.selectionAsync();
+                            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                            setDescribeOpen((p) => !p);
                         }}
+                        style={styles.describeToggle}
                     >
-                        {describeOpen ? "Hide description" : "Describe it instead"}
-                    </Text>
-                </Pressable>
+                        <Ionicons
+                            name="chatbubble-ellipses-outline"
+                            size={15}
+                            color={theme.colors.primaryText}
+                        />
+                        <Text
+                            style={{
+                                color: theme.colors.primaryText,
+                                fontFamily: theme.fonts.bold,
+                                fontSize: 13,
+                            }}
+                        >
+                            {describeOpen ? "Hide description" : "Describe it instead"}
+                        </Text>
+                    </Pressable>
+                </View>
 
                 {describeOpen && (
                     <DayComposer
@@ -406,46 +438,15 @@ export function StepExtras({
                 <MiniTimelineStrip wakeTime={wakeStr} sleepTime={sleepStr} blocks={previewBlocks} />
             </View>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        onContinue();
-                    }}
-                >
-                    <Text style={[styles.nextBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                        {extraActivities.length === 0
-                            ? "Nothing else, continue"
-                            : `Continue (${extraActivities.length} added)`}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </View>
+            <SetupBottomBar
+                onBack={onBack}
+                onNext={onContinue}
+                nextLabel={
+                    extraActivities.length === 0
+                        ? "Nothing else, continue"
+                        : `Continue (${extraActivities.length} added)`
+                }
+            />
 
             <ModalSheet
                 visible={picker !== null}
@@ -464,7 +465,6 @@ export function StepExtras({
                                     {
                                         color: theme.colors.text,
                                         backgroundColor: theme.colors.surfaceMuted,
-                                        borderColor: theme.colors.border,
                                         fontFamily: theme.fonts.medium,
                                     },
                                 ]}
@@ -485,15 +485,15 @@ export function StepExtras({
                                 paddingVertical: 8,
                             }}
                         >
-                            <InteractiveTimeCard
-                                time={minutesToTime12h(picker.startMin)}
+                            <TimePicker
+                                value={minutesToTime12h(picker.startMin)}
                                 onChange={(val: string) =>
                                     setPicker((prev) =>
                                         prev ? { ...prev, startMin: timeStrToMinutes(val) } : null
                                     )
                                 }
-                                isSleepStep={false}
-                                isEmbedded={true}
+                                showQuickChips={false}
+                                showPreviewBadge={false}
                             />
                         </View>
                         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -508,15 +508,16 @@ export function StepExtras({
                                                 prev ? { ...prev, duration: mins } : null
                                             );
                                         }}
-                                        style={[
+                                        style={({ pressed }) => [
                                             styles.durChip,
                                             {
                                                 backgroundColor: active
                                                     ? theme.colors.primarySoft
-                                                    : theme.colors.surfaceMuted,
+                                                    : theme.colors.surface,
                                                 borderColor: active
                                                     ? theme.colors.primary
                                                     : theme.colors.border,
+                                                transform: pressed ? [{ translateY: 2 }] : [],
                                             },
                                         ]}
                                     >
@@ -537,36 +538,23 @@ export function StepExtras({
                         </View>
                         <View style={{ flexDirection: "row", gap: 10 }}>
                             {picker.existingId && (
-                                <Pressable
+                                <Button
+                                    variant="destructive"
+                                    size="lg"
                                     onPress={handleRemoveQuickPicker}
-                                    style={[
-                                        styles.sheetDeleteBtn,
-                                        {
-                                            backgroundColor: theme.colors.dangerSoft,
-                                            borderColor: theme.colors.danger,
-                                        },
-                                    ]}
-                                >
-                                    <Ionicons name="trash-outline" size={18} color={theme.colors.dangerText} />
-                                </Pressable>
+                                    icon={<Ionicons name="trash-outline" size={18} color={theme.colors.danger} />}
+                                    style={{ width: 54, paddingHorizontal: 0 }}
+                                />
                             )}
-                            <Pressable
-                                onPress={handleSaveQuickPicker}
-                                style={[
-                                    styles.sheetSaveBtn,
-                                    { backgroundColor: theme.colors.primary },
-                                ]}
-                            >
-                                <Text
-                                    style={{
-                                        color: theme.colors.onPrimary,
-                                        fontFamily: theme.fonts.bold,
-                                        fontSize: 15,
-                                    }}
-                                >
-                                    {picker.existingId ? "Update" : "Add to My Day"}
-                                </Text>
-                            </Pressable>
+                            <View style={{ flex: 1 }}>
+                                <Button
+                                    title={picker.existingId ? "Update" : "Add to My Day"}
+                                    variant="primary"
+                                    size="lg"
+                                    onPress={handleSaveQuickPicker}
+                                    fullWidth
+                                />
+                            </View>
                         </View>
                     </View>
                 )}
@@ -577,39 +565,61 @@ export function StepExtras({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
+    header: { paddingHorizontal: 22, paddingTop: 12 },
+    scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 20, gap: 14 },
+    sectionCard: {
+        borderRadius: 24,
+        padding: 18,
+        gap: 12,
+    },
+    sectionLabel: {
+        fontSize: 13.5,
+    },
+    ritualGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: 10,
+    },
+    ritualTile: {
+        width: "48%",
+        borderRadius: 20,
+        padding: 14,
+        gap: 12,
+        justifyContent: "space-between",
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+    },
+    ritualTopRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30, marginBottom: 4 },
-    subtitle: { fontSize: 14, lineHeight: 20 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 20, gap: 14 },
-    chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-    chip: {
-        flexDirection: "row",
-        alignItems: "center",
         gap: 8,
-        paddingLeft: 8,
-        paddingRight: 14,
-        paddingVertical: 10,
-        minHeight: 46,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1.5,
     },
-    chipIcon: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
+    ritualIcon: {
+        width: 34,
+        height: 34,
+        borderRadius: 11,
         alignItems: "center",
         justifyContent: "center",
     },
-    chipLabel: { fontSize: 14 },
+    durationBadge: {
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 999,
+    },
+    durationBadgeText: {
+        fontSize: 11,
+    },
+    ritualBody: {
+        gap: 2,
+    },
+    ritualTitle: {
+        fontSize: 14.5,
+    },
+    ritualMeta: {
+        fontSize: 11.5,
+    },
     describeToggle: {
         flexDirection: "row",
         alignItems: "center",
@@ -618,66 +628,19 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
     },
     stripWrap: { paddingHorizontal: 20, paddingBottom: 10 },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
     sheetInput: {
-        height: 44,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        paddingHorizontal: 12,
+        minHeight: 48,
+        borderRadius: 18,
+        borderWidth: 0,
+        paddingHorizontal: 16,
         fontSize: 15,
     },
     durChip: {
         flex: 1,
-        height: 38,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    sheetDeleteBtn: {
-        width: 48,
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    sheetSaveBtn: {
-        flex: 1,
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
+        height: 40,
+        borderRadius: 999,
+        borderWidth: 1.5,
+        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
     },

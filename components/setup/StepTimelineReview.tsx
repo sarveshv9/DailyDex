@@ -28,6 +28,9 @@ import { computeDurationBetween, computeEndTime } from "./dayCanvasUtils";
 import { DayCanvasTimeline } from "./dayCanvas/DayCanvasTimeline";
 import { ActivityEditorDraft, ActivityEditorSheet } from "./dayCanvas/ActivityEditorSheet";
 import { ModalSheet } from "../ui/ModalSheet";
+import { Button } from "../ui/Button";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -88,6 +91,14 @@ export function StepTimelineReview({
 
     const wakeStr = minutesToTime12h(expanded.wake);
     const sleepStr = minutesToTime12h(expanded.sleep);
+
+    const dayBlockCounts = useMemo(() => {
+        const counts: Record<number, number> = {};
+        for (const t of DAY_TABS) {
+            counts[t.day] = expandToDay(draft, t.day).blocks.length;
+        }
+        return counts;
+    }, [draft]);
 
     const dayBlocks: ParsedDayBlock[] = useMemo(
         () =>
@@ -308,118 +319,149 @@ export function StepTimelineReview({
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        REVIEW · TIMELINE
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="today-outline"
+                    eyebrow="REVIEW · TIMELINE"
+                    title="Here's your day."
+                    subtitle="Tap a gap to fill it, or switch days below."
+                    skipLabel="Skip All"
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                />
+
+                {/* Mon - Sun Day Tabs + Tools Frame */}
+                <View
+                    style={[
+                        styles.dayControlsCard,
+                        {
+                            backgroundColor: theme.colors.surface,
+                            borderColor: theme.colors.divider,
+                        },
+                        Platform.select({
+                            ios: {
+                                shadowColor: "#000",
+                                shadowOffset: { width: 0, height: 3 },
+                                shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+                                shadowRadius: 8,
+                            },
+                            android: { elevation: 2 },
+                            web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+                        }),
+                    ]}
+                >
+                    <View style={styles.dayTabsRow}>
+                        {DAY_TABS.map((t) => {
+                            const active = selectedDay === t.day;
+                            const count = dayBlockCounts[t.day] ?? 0;
+                            return (
+                                <Pressable
+                                    key={t.day}
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        setSelectedDay(t.day);
+                                    }}
+                                    style={({ pressed }) => [
+                                        styles.dayTab,
+                                        {
+                                            backgroundColor: active
+                                                ? theme.colors.primarySoft
+                                                : theme.colors.surfaceMuted,
+                                            borderColor: active
+                                                ? theme.colors.primary
+                                                : theme.colors.divider,
+                                        },
+                                        pressed && { transform: [{ translateY: 2 }] },
+                                    ]}
+                                    accessibilityRole="tab"
+                                    accessibilityState={{ selected: active }}
+                                    accessibilityLabel={`${t.label}, ${count} activities`}
+                                >
+                                    <Text
+                                        style={{
+                                            color: active
+                                                ? theme.colors.primaryText
+                                                : theme.colors.textSecondary,
+                                            fontFamily: active
+                                                ? theme.fonts.bold
+                                                : theme.fonts.medium,
+                                            fontSize: 11,
+                                        }}
+                                    >
+                                        {t.label}
+                                    </Text>
+                                    <Text
+                                        style={{
+                                            color: active
+                                                ? theme.colors.primaryText
+                                                : count > 0
+                                                ? theme.colors.text
+                                                : theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 13,
+                                            fontVariant: ["tabular-nums"],
+                                        }}
+                                    >
+                                        {count}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+
+                    <View style={[styles.toolsRow, { borderTopColor: theme.colors.divider }]}>
+                        <Pressable
+                            onPress={() => setTextAltView((v) => !v)}
+                            hitSlop={8}
                             style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                                styles.toolPill,
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    Here&apos;s your day.
-                </Text>
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    Tap a gap to fill it, or switch days below.
-                </Text>
-
-                {/* Mon - Sun Day Tabs */}
-                <View style={styles.dayTabsRow}>
-                    {DAY_TABS.map((t) => {
-                        const active = selectedDay === t.day;
-                        return (
-                            <Pressable
-                                key={t.day}
-                                onPress={() => {
-                                    Haptics.selectionAsync();
-                                    setSelectedDay(t.day);
+                            <Ionicons
+                                name={textAltView ? "time-outline" : "list-outline"}
+                                size={14}
+                                color={theme.colors.primaryText}
+                            />
+                            <Text
+                                style={{
+                                    color: theme.colors.text,
+                                    fontFamily: theme.fonts.medium,
+                                    fontSize: 12,
                                 }}
-                                style={[
-                                    styles.dayTab,
-                                    {
-                                        backgroundColor: active
-                                            ? theme.colors.primary
-                                            : theme.colors.surfaceMuted,
-                                    },
-                                ]}
-                                accessibilityRole="tab"
-                                accessibilityState={{ selected: active }}
-                                accessibilityLabel={t.label}
                             >
-                                <Text
-                                    style={{
-                                        color: active
-                                            ? theme.colors.onPrimary
-                                            : theme.colors.textSecondary,
-                                        fontFamily: theme.fonts.bold,
-                                        fontSize: 12,
-                                    }}
-                                >
-                                    {t.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
-
-                <View style={styles.toolsRow}>
-                    <Pressable onPress={() => setTextAltView((v) => !v)} hitSlop={8}>
-                        <Text
-                            style={{
-                                color: theme.colors.primaryText,
-                                fontFamily: theme.fonts.medium,
-                                fontSize: 12.5,
+                                {textAltView ? "Timeline view" : "List view"}
+                            </Text>
+                        </Pressable>
+                        <Pressable
+                            onPress={() => {
+                                setCopyTargets([]);
+                                setCopyOpen(true);
                             }}
+                            hitSlop={8}
+                            style={[
+                                styles.toolPill,
+                                { backgroundColor: theme.colors.primarySoft },
+                            ]}
                         >
-                            {textAltView ? "Timeline view" : "List view (accessible)"}
-                        </Text>
-                    </Pressable>
-                    <Pressable
-                        onPress={() => {
-                            setCopyTargets([]);
-                            setCopyOpen(true);
-                        }}
-                        hitSlop={8}
-                    >
-                        <Text
-                            style={{
-                                color: theme.colors.primaryText,
-                                fontFamily: theme.fonts.medium,
-                                fontSize: 12.5,
-                            }}
-                        >
-                            Copy this day to…
-                        </Text>
-                    </Pressable>
+                            <Ionicons
+                                name="copy-outline"
+                                size={14}
+                                color={theme.colors.primaryText}
+                            />
+                            <Text
+                                style={{
+                                    color: theme.colors.primaryText,
+                                    fontFamily: theme.fonts.bold,
+                                    fontSize: 12,
+                                }}
+                            >
+                                Copy day to…
+                            </Text>
+                        </Pressable>
+                    </View>
                 </View>
             </View>
 
@@ -428,91 +470,73 @@ export function StepTimelineReview({
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                {textAltView ? (
-                    <View style={{ gap: 8 }}>
-                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                            Wake Up: {wakeStr}
-                        </Text>
-                        {dayBlocks.length === 0 ? (
-                            <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>
-                                No activities scheduled for this day.
+                <View
+                    style={[
+                        styles.timelineFrame,
+                        {
+                            backgroundColor: theme.colors.surface,
+                            borderColor: theme.colors.divider,
+                        },
+                        Platform.select({
+                            ios: {
+                                shadowColor: "#000",
+                                shadowOffset: { width: 0, height: 3 },
+                                shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+                                shadowRadius: 8,
+                            },
+                            android: { elevation: 2 },
+                            web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+                        }),
+                    ]}
+                >
+                    {textAltView ? (
+                        <View style={{ gap: 8, padding: 6 }}>
+                            <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
+                                Wake Up: {wakeStr}
                             </Text>
-                        ) : (
-                            dayBlocks.map((b) => (
-                                <Pressable
-                                    key={b.id}
-                                    onPress={() => openEditBlock(b)}
-                                    style={[
-                                        styles.textAltRow,
-                                        {
-                                            backgroundColor: theme.colors.surface,
-                                            borderColor: theme.colors.border,
-                                        },
-                                    ]}
-                                >
-                                    <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                                        {b.task}
-                                    </Text>
-                                    <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>
-                                        {b.time} – {computeEndTime(b.time, b.duration)} ({b.duration}m)
-                                    </Text>
-                                </Pressable>
-                            ))
-                        )}
-                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                            Sleep: {sleepStr}
-                        </Text>
-                    </View>
-                ) : (
-                    <DayCanvasTimeline
-                        wakeTime={wakeStr}
-                        sleepTime={sleepStr}
-                        blocks={dayBlocks}
-                        onEditBlock={openEditBlock}
-                        onTapGap={openGapEditor}
-                        onAddCustom={openAddCustom}
-                    />
-                )}
+                            {dayBlocks.length === 0 ? (
+                                <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 13 }}>
+                                    No activities scheduled for this day.
+                                </Text>
+                            ) : (
+                                dayBlocks.map((b) => (
+                                    <Pressable
+                                        key={b.id}
+                                        onPress={() => openEditBlock(b)}
+                                        style={[
+                                            styles.textAltRow,
+                                            {
+                                                backgroundColor: theme.colors.surfaceMuted,
+                                            },
+                                        ]}
+                                    >
+                                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
+                                            {b.task}
+                                        </Text>
+                                        <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 13 }}>
+                                            {b.time} – {computeEndTime(b.time, b.duration)} ({b.duration}m)
+                                        </Text>
+                                    </Pressable>
+                                ))
+                            )}
+                            <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
+                                Sleep: {sleepStr}
+                            </Text>
+                        </View>
+                    ) : (
+                        <DayCanvasTimeline
+                            wakeTime={wakeStr}
+                            sleepTime={sleepStr}
+                            blocks={dayBlocks}
+                            onEditBlock={openEditBlock}
+                            onTapGap={openGapEditor}
+                            onAddCustom={openAddCustom}
+                        />
+                    )}
+                </View>
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        onContinue();
-                    }}
-                >
-                    <Text style={[styles.nextBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                        Continue
-                    </Text>
-                    <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </View>
+            <SetupBottomBar onBack={onBack} onNext={onContinue} />
 
             {editingTarget && editorVisible && (
                 <View style={styles.scopeBar}>
@@ -555,19 +579,23 @@ export function StepTimelineReview({
                                                 : [...prev, t.day]
                                         )
                                     }
-                                    style={[
+                                    style={({ pressed }) => [
                                         styles.dayTab,
                                         {
                                             backgroundColor: active
-                                                ? theme.colors.primary
+                                                ? theme.colors.primarySoft
                                                 : theme.colors.surfaceMuted,
+                                            borderColor: active
+                                                ? theme.colors.primary
+                                                : theme.colors.divider,
                                         },
+                                        pressed && { transform: [{ translateY: 2 }] },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color: active
-                                                ? theme.colors.onPrimary
+                                                ? theme.colors.primaryText
                                                 : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 12,
@@ -579,33 +607,14 @@ export function StepTimelineReview({
                             );
                         })}
                     </View>
-                    <Pressable
-                        onPress={handleCopyDay}
+                    <Button
+                        title="Copy Schedule"
+                        variant="primary"
+                        size="lg"
+                        fullWidth
                         disabled={copyTargets.length === 0}
-                        style={{
-                            height: 48,
-                            borderRadius: themeTokens.borderRadius.md,
-                            backgroundColor:
-                                copyTargets.length > 0
-                                    ? theme.colors.primary
-                                    : theme.colors.surfaceMuted,
-                            alignItems: "center",
-                            justifyContent: "center",
-                        }}
-                    >
-                        <Text
-                            style={{
-                                color:
-                                    copyTargets.length > 0
-                                        ? theme.colors.onPrimary
-                                        : theme.colors.textSecondary,
-                                fontFamily: theme.fonts.bold,
-                                fontSize: 15,
-                            }}
-                        >
-                            Copy Schedule
-                        </Text>
-                    </Pressable>
+                        onPress={handleCopyDay}
+                    />
                 </View>
             </ModalSheet>
         </View>
@@ -614,36 +623,53 @@ export function StepTimelineReview({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 8 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 6,
+    header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
+    dayControlsCard: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+        padding: 12,
+        gap: 10,
     },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30, marginBottom: 4 },
-    subtitle: { fontSize: 13.5, lineHeight: 19, marginBottom: 10 },
     dayTabsRow: { flexDirection: "row", gap: 6 },
     dayTab: {
         flex: 1,
-        height: 36,
-        borderRadius: 10,
+        minHeight: 50,
+        paddingVertical: 7,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
         alignItems: "center",
         justifyContent: "center",
+        gap: 2,
     },
     toolsRow: {
         flexDirection: "row",
+        alignItems: "center",
         justifyContent: "space-between",
+        gap: 8,
         paddingTop: 10,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    toolPill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: 999,
     },
     scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
-    textAltRow: {
+    timelineFrame: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
         padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+    },
+    textAltRow: {
+        padding: 14,
+        borderRadius: 18,
+        borderWidth: 0,
         gap: 2,
     },
     scopeBar: {
@@ -655,37 +681,4 @@ const styles = StyleSheet.create({
         zIndex: 999,
     },
     scopePill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
 });

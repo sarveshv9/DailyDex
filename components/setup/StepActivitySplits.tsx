@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
@@ -9,8 +10,11 @@ import {
     minutesToTime12h,
     timeStrToMinutes,
 } from "../../utils/setupDraft";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
+import { TimePicker } from "../ui/TimePicker";
 import { ModalSheet } from "../ui/ModalSheet";
+import { Button } from "../ui/Button";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 interface StepActivitySplitsProps {
     activity: DraftActivity;
@@ -38,6 +42,10 @@ export function StepActivitySplits({
 
     const existingBreaks = activity.slots[0]?.breaks ?? [];
     const hasSecondSession = activity.slots.length > 1;
+    const primarySlot = activity.slots[0];
+    const startMin = primarySlot?.start ?? 9 * 60;
+    const durationMin = primarySlot?.duration ?? 60;
+    const endMin = (startMin + durationMin) % 1440;
 
     const handleSaveSheet = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -77,184 +85,312 @@ export function StepActivitySplits({
 
     const hasSplits = existingBreaks.length > 0 || hasSecondSession;
 
+    const cardElevation = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        {activity.title} · {activityIndex + 1} of {totalActivities}
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    Any breaks or a second session?
-                </Text>
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    Optional—like a lunch break inside {activity.title} or an evening session.
-                </Text>
-            </View>
-
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                <Pressable
-                    onPress={() => {
-                        Haptics.selectionAsync();
-                        setPickStart(13 * 60);
-                        setPickDur(60);
-                        setSheetKind("break");
+                <SetupStepHeader
+                    eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
+                    title="Any breaks or a second session?"
+                    subtitle={`Optional—like a lunch break inside ${activity.title} or an evening session.`}
+                    icon="cut-outline"
+                    gradientHero={true}
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
                     }}
+                    skipLabel="Skip All"
+                />
+
+                {/* Visual Session Block Bar Card */}
+                <View
                     style={[
-                        styles.actionCard,
-                        {
-                            backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.border,
-                        },
+                        styles.blockCard,
+                        { borderColor: theme.colors.divider },
+                        cardElevation,
                     ]}
                 >
-                    <View style={[styles.iconWrap, { backgroundColor: theme.colors.primarySoft }]}>
-                        <Ionicons name="cafe-outline" size={20} color={theme.colors.primary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                        <Text style={[styles.cardTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                            Add a break inside it
-                        </Text>
-                        <Text style={[styles.cardDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
-                            e.g. Lunch 1:00 PM to 2:00 PM
-                        </Text>
-                    </View>
-                    <Ionicons name="add" size={20} color={theme.colors.primary} />
-                </Pressable>
-
-                <Pressable
-                    onPress={() => {
-                        Haptics.selectionAsync();
-                        setPickStart(19 * 60);
-                        setPickDur(60);
-                        setSheetKind("second");
-                    }}
-                    style={[
-                        styles.actionCard,
-                        {
-                            backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.border,
-                        },
-                    ]}
-                >
-                    <View style={[styles.iconWrap, { backgroundColor: theme.colors.primarySoft }]}>
-                        <Ionicons name="repeat-outline" size={20} color={theme.colors.primary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                        <Text style={[styles.cardTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                            I do it twice a day
-                        </Text>
-                        <Text style={[styles.cardDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
-                            Add a second session on the same days
-                        </Text>
-                    </View>
-                    <Ionicons name="add" size={20} color={theme.colors.primary} />
-                </Pressable>
-
-                {existingBreaks.map((brk) => (
-                    <View
-                        key={brk.id}
-                        style={[
-                            styles.addedItem,
-                            { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border },
-                        ]}
+                    <LinearGradient
+                        colors={[theme.colors.primarySoft, theme.colors.surface]}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.2, y: 0.95 }}
+                        style={styles.blockGradient}
                     >
-                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 13 }}>
-                            Break: {minutesToTime12h(brk.start)} ({brk.duration}m)
+                        <Text
+                            style={[
+                                styles.blockEyebrow,
+                                { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            Session flow
                         </Text>
-                    </View>
-                ))}
 
-                {activity.slots.slice(1).map((s) => (
-                    <View
-                        key={s.id}
-                        style={[
-                            styles.addedItem,
-                            { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border },
+                        <View
+                            style={[
+                                styles.blockBar,
+                                { backgroundColor: theme.colors.surface },
+                            ]}
+                        >
+                            <Text
+                                style={[
+                                    styles.blockTime,
+                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                {minutesToTime12h(startMin)}
+                            </Text>
+
+                            <View style={styles.blockMiddle}>
+                                <View style={[styles.blockLine, { backgroundColor: theme.colors.border }]} />
+                                {!hasSplits ? (
+                                    <View
+                                        style={[
+                                            styles.blockBadge,
+                                            { backgroundColor: theme.colors.surfaceMuted },
+                                        ]}
+                                    >
+                                        <Text
+                                            style={[
+                                                styles.blockBadgeText,
+                                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                                            ]}
+                                        >
+                                            Continuous
+                                        </Text>
+                                    </View>
+                                ) : (
+                                    <View style={styles.badgesWrap}>
+                                        {existingBreaks.map((brk) => (
+                                            <View
+                                                key={brk.id}
+                                                style={[
+                                                    styles.blockBadge,
+                                                    { backgroundColor: theme.colors.primarySoft },
+                                                ]}
+                                            >
+                                                <Ionicons name="cafe-outline" size={11} color={theme.colors.primaryText} />
+                                                <Text
+                                                    style={[
+                                                        styles.blockBadgeText,
+                                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                                    ]}
+                                                >
+                                                    {minutesToTime12h(brk.start)} · {brk.duration}m
+                                                </Text>
+                                            </View>
+                                        ))}
+                                        {activity.slots.slice(1).map((s) => (
+                                            <View
+                                                key={s.id}
+                                                style={[
+                                                    styles.blockBadge,
+                                                    { backgroundColor: theme.colors.primarySoft },
+                                                ]}
+                                            >
+                                                <Ionicons name="repeat-outline" size={11} color={theme.colors.primaryText} />
+                                                <Text
+                                                    style={[
+                                                        styles.blockBadgeText,
+                                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                                    ]}
+                                                >
+                                                    +2nd {minutesToTime12h(s.start)}
+                                                </Text>
+                                            </View>
+                                        ))}
+                                    </View>
+                                )}
+                                <View style={[styles.blockLine, { backgroundColor: theme.colors.border }]} />
+                                <Ionicons name="caret-forward" size={10} color={theme.colors.primaryText} />
+                            </View>
+
+                            <Text
+                                style={[
+                                    styles.blockTime,
+                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                {minutesToTime12h(endMin)}
+                            </Text>
+                        </View>
+                    </LinearGradient>
+                </View>
+
+                {/* 2-Column Side-by-Side Bento Grid */}
+                <View style={styles.bentoGrid}>
+                    <Pressable
+                        onPress={() => {
+                            Haptics.selectionAsync();
+                            setPickStart(13 * 60);
+                            setPickDur(60);
+                            setSheetKind("break");
+                        }}
+                        style={({ pressed }) => [
+                            styles.bentoCard,
+                            {
+                                backgroundColor:
+                                    existingBreaks.length > 0
+                                        ? theme.colors.primarySoft
+                                        : theme.colors.surface,
+                                borderColor:
+                                    existingBreaks.length > 0
+                                        ? theme.colors.primary
+                                        : theme.colors.divider,
+                            },
+                            cardElevation,
+                            pressed && { transform: [{ translateY: 2 }] },
                         ]}
+                        accessibilityRole="button"
                     >
-                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 13 }}>
-                            Second session: {minutesToTime12h(s.start)} ({s.duration}m)
-                        </Text>
-                    </View>
-                ))}
+                        <View style={styles.bentoTop}>
+                            <View
+                                style={[
+                                    styles.iconWrap,
+                                    {
+                                        backgroundColor:
+                                            existingBreaks.length > 0
+                                                ? theme.colors.primary
+                                                : theme.colors.primarySoft,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    name="cafe-outline"
+                                    size={20}
+                                    color={
+                                        existingBreaks.length > 0
+                                            ? theme.colors.onPrimary
+                                            : theme.colors.primaryText
+                                    }
+                                />
+                            </View>
+                            <View
+                                style={[
+                                    styles.addBadge,
+                                    {
+                                        backgroundColor:
+                                            existingBreaks.length > 0
+                                                ? theme.colors.primary
+                                                : theme.colors.primarySoft,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    name={existingBreaks.length > 0 ? "checkmark" : "add"}
+                                    size={16}
+                                    color={
+                                        existingBreaks.length > 0
+                                            ? theme.colors.onPrimary
+                                            : theme.colors.primaryText
+                                    }
+                                />
+                            </View>
+                        </View>
+                        <View style={styles.bentoText}>
+                            <Text style={[styles.cardTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                Add a break
+                            </Text>
+                            <Text style={[styles.cardDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
+                                e.g. Lunch 1:00 – 2:00 PM
+                            </Text>
+                        </View>
+                    </Pressable>
+
+                    <Pressable
+                        onPress={() => {
+                            Haptics.selectionAsync();
+                            setPickStart(19 * 60);
+                            setPickDur(60);
+                            setSheetKind("second");
+                        }}
+                        style={({ pressed }) => [
+                            styles.bentoCard,
+                            {
+                                backgroundColor: hasSecondSession
+                                    ? theme.colors.primarySoft
+                                    : theme.colors.surface,
+                                borderColor: hasSecondSession
+                                    ? theme.colors.primary
+                                    : theme.colors.divider,
+                            },
+                            cardElevation,
+                            pressed && { transform: [{ translateY: 2 }] },
+                        ]}
+                        accessibilityRole="button"
+                    >
+                        <View style={styles.bentoTop}>
+                            <View
+                                style={[
+                                    styles.iconWrap,
+                                    {
+                                        backgroundColor: hasSecondSession
+                                            ? theme.colors.primary
+                                            : theme.colors.primarySoft,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    name="repeat-outline"
+                                    size={20}
+                                    color={
+                                        hasSecondSession
+                                            ? theme.colors.onPrimary
+                                            : theme.colors.primaryText
+                                    }
+                                />
+                            </View>
+                            <View
+                                style={[
+                                    styles.addBadge,
+                                    {
+                                        backgroundColor: hasSecondSession
+                                            ? theme.colors.primary
+                                            : theme.colors.primarySoft,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    name={hasSecondSession ? "checkmark" : "add"}
+                                    size={16}
+                                    color={
+                                        hasSecondSession
+                                            ? theme.colors.onPrimary
+                                            : theme.colors.primaryText
+                                    }
+                                />
+                            </View>
+                        </View>
+                        <View style={styles.bentoText}>
+                            <Text style={[styles.cardTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                Split into 2 sessions
+                            </Text>
+                            <Text style={[styles.cardDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
+                                Add a second session on the same days
+                            </Text>
+                        </View>
+                    </Pressable>
+                </View>
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        onContinue();
-                    }}
-                >
-                    <Text style={[styles.nextBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                        {hasSplits ? "Continue" : "No, that's it"}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </View>
+            <SetupBottomBar
+                onBack={onBack}
+                onNext={onContinue}
+                nextLabel={hasSplits ? "Continue" : "No, that's it"}
+            />
 
             <ModalSheet
                 visible={sheetKind !== null}
@@ -264,36 +400,37 @@ export function StepActivitySplits({
             >
                 <View style={{ gap: 14, paddingBottom: 8 }}>
                     <View style={{ alignItems: "center", backgroundColor: theme.colors.surfaceMuted, borderRadius: 14, paddingVertical: 8 }}>
-                        <InteractiveTimeCard
-                            time={minutesToTime12h(pickStart)}
+                        <TimePicker
+                            value={minutesToTime12h(pickStart)}
                             onChange={(val: string) => setPickStart(timeStrToMinutes(val))}
-                            isSleepStep={false}
-                            isEmbedded={true}
+                            showQuickChips={false}
+                            showPreviewBadge={false}
                         />
                     </View>
                     <View style={{ flexDirection: "row", gap: 8 }}>
                         {[30, 45, 60, 90].map((m) => (
                             <Pressable
                                 key={m}
-                                onPress={() => setPickDur(m)}
-                                style={{
-                                    flex: 1,
-                                    height: 38,
-                                    borderRadius: 19,
-                                    borderWidth: 1,
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    backgroundColor:
-                                        pickDur === m ? theme.colors.primarySoft : theme.colors.surfaceMuted,
-                                    borderColor:
-                                        pickDur === m ? theme.colors.primary : theme.colors.border,
+                                onPress={() => {
+                                    Haptics.selectionAsync();
+                                    setPickDur(m);
                                 }}
+                                style={({ pressed }) => [
+                                    styles.durationPill,
+                                    {
+                                        backgroundColor:
+                                            pickDur === m ? theme.colors.primarySoft : theme.colors.surface,
+                                        borderColor:
+                                            pickDur === m ? theme.colors.primary : theme.colors.divider,
+                                    },
+                                    pressed && { transform: [{ translateY: 1 }] },
+                                ]}
                             >
                                 <Text
                                     style={{
                                         color: pickDur === m ? theme.colors.primaryText : theme.colors.textSecondary,
                                         fontFamily: theme.fonts.bold,
-                                        fontSize: 12.5,
+                                        fontSize: 12,
                                     }}
                                 >
                                     {m}m
@@ -301,20 +438,13 @@ export function StepActivitySplits({
                             </Pressable>
                         ))}
                     </View>
-                    <Pressable
+                    <Button
+                        title="Save"
+                        variant="primary"
+                        size="lg"
+                        fullWidth
                         onPress={handleSaveSheet}
-                        style={{
-                            height: 48,
-                            borderRadius: themeTokens.borderRadius.md,
-                            backgroundColor: theme.colors.primary,
-                            alignItems: "center",
-                            justifyContent: "center",
-                        }}
-                    >
-                        <Text style={{ color: theme.colors.onPrimary, fontFamily: theme.fonts.bold, fontSize: 15 }}>
-                            Save
-                        </Text>
-                    </Pressable>
+                    />
                 </View>
             </ModalSheet>
         </View>
@@ -323,26 +453,79 @@ export function StepActivitySplits({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30, marginBottom: 4 },
-    subtitle: { fontSize: 14, lineHeight: 20 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 24, gap: 12 },
-    actionCard: {
-        flexDirection: "row",
-        alignItems: "center",
-        padding: 16,
-        borderRadius: themeTokens.borderRadius.xl,
+    scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 14 },
+    blockCard: {
+        borderRadius: 24,
         borderWidth: 1.5,
+        borderBottomWidth: 4,
+        overflow: "hidden",
+    },
+    blockGradient: {
+        padding: 18,
+        gap: 10,
+    },
+    blockEyebrow: {
+        fontSize: 13,
+    },
+    blockBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        borderRadius: 16,
+        gap: 8,
+    },
+    blockTime: {
+        fontSize: 13,
+        fontVariant: ["tabular-nums"],
+    },
+    blockMiddle: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 4,
+    },
+    blockLine: {
+        flex: 1,
+        height: 1.5,
+        minWidth: 6,
+    },
+    badgesWrap: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: 4,
+    },
+    blockBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    blockBadgeText: {
+        fontSize: 11,
+    },
+    bentoGrid: {
+        flexDirection: "row",
         gap: 12,
+    },
+    bentoCard: {
+        flex: 1,
+        minHeight: 144,
+        borderRadius: 22,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        padding: 16,
+        justifyContent: "space-between",
+        gap: 14,
+    },
+    bentoTop: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
     },
     iconWrap: {
         width: 40,
@@ -351,44 +534,25 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-    cardTitle: { fontSize: 15.5 },
-    cardDesc: { fontSize: 12.5, marginTop: 2 },
-    addedItem: {
-        padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
+    addBadge: {
+        width: 28,
+        height: 28,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
     },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
+    bentoText: {
+        gap: 4,
+    },
+    cardTitle: { fontSize: 15, lineHeight: 20 },
+    cardDesc: { fontSize: 12, lineHeight: 16 },
+    durationPill: {
         flex: 1,
-        flexDirection: "row",
+        height: 40,
+        borderRadius: themeTokens.borderRadius.full,
+        borderWidth: 1.5,
+        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
     },
-    nextBtnText: { fontSize: 15 },
 });

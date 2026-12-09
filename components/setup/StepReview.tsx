@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -9,11 +10,15 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
 import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
+import { Button } from "../ui/Button";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 import {
     ALL_DAYS,
     DayIndex,
@@ -23,17 +28,16 @@ import {
     timeStrToMinutes,
 } from "../../utils/setupDraft";
 import { formatDuration } from "../../utils/timeMath";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
-import { formatActivitySummaryLine } from "./StepActivityRecap";
+import { TimePicker } from "../ui/TimePicker";
 
-const WEEKDAYS_ORDER: Array<{ label: string; day: DayIndex }> = [
-    { label: "Mon", day: 1 },
-    { label: "Tue", day: 2 },
-    { label: "Wed", day: 3 },
-    { label: "Thu", day: 4 },
-    { label: "Fri", day: 5 },
-    { label: "Sat", day: 6 },
-    { label: "Sun", day: 0 },
+const WEEKDAYS_ORDER: Array<{ label: string; short: string; day: DayIndex }> = [
+    { label: "Mon", short: "M", day: 1 },
+    { label: "Tue", short: "T", day: 2 },
+    { label: "Wed", short: "W", day: 3 },
+    { label: "Thu", short: "T", day: 4 },
+    { label: "Fri", short: "F", day: 5 },
+    { label: "Sat", short: "S", day: 6 },
+    { label: "Sun", short: "S", day: 0 },
 ];
 
 const DURATION_CHOICES = [15, 30, 60, 120, 240, 480];
@@ -60,6 +64,10 @@ export function StepReview({
 
     const wakeStr = minutesToTime12h(draft.dayProfile.default.wake);
     const sleepStr = minutesToTime12h(draft.dayProfile.default.sleep);
+    const awakeMinutes =
+        ((draft.dayProfile.default.sleep - draft.dayProfile.default.wake + 1440) % 1440) ||
+        1440;
+    const awakeLabel = `${formatDuration(awakeMinutes)} awake`;
 
     const updateActivity = (id: string, updater: (act: DraftActivity) => DraftActivity) => {
         onChangeDraft({
@@ -78,49 +86,18 @@ export function StepReview({
     return (
         <View style={{ flex: 1 }}>
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        REVIEW · FINALIZE
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    Your Zen Schedule
-                </Text>
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    Grouped by activity. Tap Edit on any card if you want to adjust details.
-                </Text>
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="layers-outline"
+                    eyebrow="REVIEW · FINALIZE"
+                    title="Your Zen Schedule"
+                    subtitle="Grouped by activity. Tap Edit on any card if you want to adjust details."
+                    skipLabel="Skip All"
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                />
             </View>
 
             <ScrollView
@@ -128,29 +105,160 @@ export function StepReview({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                {/* Wake & Sleep Anchor Summary Card */}
+                {/* Split 2-Column Wake & Sleep Hero Card */}
                 <View
                     style={[
                         styles.anchorSummary,
-                        { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+                        {
+                            backgroundColor: theme.colors.surface,
+                            borderColor: theme.colors.divider,
+                        },
+                        Platform.select({
+                            ios: {
+                                shadowColor: "#000",
+                                shadowOffset: { width: 0, height: 3 },
+                                shadowOpacity: theme.isDarkMode ? 0.25 : 0.05,
+                                shadowRadius: 10,
+                            },
+                            android: { elevation: 2 },
+                            web: { boxShadow: "0 2px 12px rgba(0,0,0,0.05)" },
+                        }),
                     ]}
                 >
-                    <View style={styles.anchorRow}>
-                        <Ionicons name="sunny-outline" size={18} color={theme.colors.warning} />
-                        <Text style={{ flex: 1, color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                            Wake Up: {wakeStr}
-                        </Text>
-                        <Ionicons name="moon-outline" size={17} color={theme.colors.primary} />
-                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                            Sleep: {sleepStr}
-                        </Text>
-                    </View>
-                    {draft.dayProfile.overrides.length > 0 && (
-                        <Text style={{ color: theme.colors.textSecondary, fontSize: 12, marginTop: 4 }}>
-                            +{draft.dayProfile.overrides.length} custom day schedule
-                            {draft.dayProfile.overrides.length > 1 ? "s" : ""}
-                        </Text>
-                    )}
+                    <LinearGradient
+                        colors={[theme.colors.primarySoft, theme.colors.surface]}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.2, y: 0.95 }}
+                        style={styles.anchorGradient}
+                    >
+                        <View style={styles.anchorSplitRow}>
+                            {/* Wake Column */}
+                            <View style={styles.anchorCol}>
+                                <View style={styles.anchorColHeader}>
+                                    <View
+                                        style={[
+                                            styles.anchorSquircle,
+                                            {
+                                                backgroundColor: theme.isDarkMode
+                                                    ? "rgba(255, 255, 255, 0.12)"
+                                                    : "rgba(255, 255, 255, 0.85)",
+                                            },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="sunny-outline"
+                                            size={17}
+                                            color={theme.colors.warning}
+                                        />
+                                    </View>
+                                    <Text
+                                        style={[
+                                            styles.anchorColLabel,
+                                            {
+                                                color: theme.colors.textSecondary,
+                                                fontFamily: theme.fonts.bold,
+                                            },
+                                        ]}
+                                    >
+                                        Wake up
+                                    </Text>
+                                </View>
+                                <Text
+                                    style={[
+                                        styles.anchorTimeText,
+                                        {
+                                            color: theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                        },
+                                    ]}
+                                >
+                                    {wakeStr}
+                                </Text>
+                            </View>
+
+                            {/* Central Awake-Hours Pill */}
+                            <View
+                                style={[
+                                    styles.awakePill,
+                                    {
+                                        backgroundColor: theme.isDarkMode
+                                            ? "rgba(255, 255, 255, 0.12)"
+                                            : "rgba(255, 255, 255, 0.88)",
+                                    },
+                                ]}
+                            >
+                                <Text
+                                    style={{
+                                        color: theme.colors.primaryText,
+                                        fontFamily: theme.fonts.bold,
+                                        fontSize: 11,
+                                        fontVariant: ["tabular-nums"],
+                                    }}
+                                >
+                                    {awakeLabel}
+                                </Text>
+                            </View>
+
+                            {/* Sleep Column */}
+                            <View style={[styles.anchorCol, { alignItems: "flex-end" }]}>
+                                <View style={styles.anchorColHeader}>
+                                    <Text
+                                        style={[
+                                            styles.anchorColLabel,
+                                            {
+                                                color: theme.colors.textSecondary,
+                                                fontFamily: theme.fonts.bold,
+                                            },
+                                        ]}
+                                    >
+                                        Wind down
+                                    </Text>
+                                    <View
+                                        style={[
+                                            styles.anchorSquircle,
+                                            {
+                                                backgroundColor: theme.isDarkMode
+                                                    ? "rgba(255, 255, 255, 0.12)"
+                                                    : "rgba(255, 255, 255, 0.85)",
+                                            },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="moon-outline"
+                                            size={16}
+                                            color={theme.colors.primaryText}
+                                        />
+                                    </View>
+                                </View>
+                                <Text
+                                    style={[
+                                        styles.anchorTimeText,
+                                        {
+                                            color: theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                        },
+                                    ]}
+                                >
+                                    {sleepStr}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {draft.dayProfile.overrides.length > 0 && (
+                            <Text
+                                style={{
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.regular,
+                                    fontSize: 12,
+                                    marginTop: 10,
+                                    textAlign: "center",
+                                }}
+                            >
+                                +{draft.dayProfile.overrides.length} custom day schedule
+                                {draft.dayProfile.overrides.length > 1 ? "s" : ""}
+                            </Text>
+                        )}
+                    </LinearGradient>
                 </View>
 
                 <View style={styles.list}>
@@ -170,10 +278,18 @@ export function StepReview({
                                     styles.card,
                                     {
                                         backgroundColor: theme.colors.surface,
-                                        borderColor: isOpen
-                                            ? theme.colors.primary
-                                            : theme.colors.border,
+                                        borderColor: theme.colors.divider,
                                     },
+                                    Platform.select({
+                                        ios: {
+                                            shadowColor: "#000",
+                                            shadowOffset: { width: 0, height: 3 },
+                                            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+                                            shadowRadius: 8,
+                                        },
+                                        android: { elevation: 2 },
+                                        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+                                    }),
                                 ]}
                             >
                                 <View style={styles.cardTop}>
@@ -195,7 +311,7 @@ export function StepReview({
                                                 color={accentColor}
                                             />
                                         </View>
-                                        <View style={{ flex: 1 }}>
+                                        <View style={{ flex: 1, gap: 6 }}>
                                             <Text
                                                 style={[
                                                     styles.cardTask,
@@ -205,18 +321,83 @@ export function StepReview({
                                             >
                                                 {act.title}
                                             </Text>
-                                            <Text
-                                                style={[
-                                                    styles.cardMeta,
-                                                    {
-                                                        color: theme.colors.textSecondary,
-                                                        fontFamily: theme.fonts.medium,
-                                                    },
-                                                ]}
-                                                numberOfLines={2}
-                                            >
-                                                {formatActivitySummaryLine(act)}
-                                            </Text>
+                                            <View style={styles.cardBadgesRow}>
+                                                <View
+                                                    style={[
+                                                        styles.timeDurationBadge,
+                                                        { backgroundColor: theme.colors.surfaceMuted },
+                                                    ]}
+                                                >
+                                                    <Ionicons
+                                                        name="time-outline"
+                                                        size={12}
+                                                        color={theme.colors.textSecondary}
+                                                    />
+                                                    <Text
+                                                        style={{
+                                                            color: theme.colors.textSecondary,
+                                                            fontFamily: theme.fonts.medium,
+                                                            fontSize: 11.5,
+                                                            fontVariant: ["tabular-nums"],
+                                                        }}
+                                                    >
+                                                        {primarySlot
+                                                            ? `${minutesToTime12h(primarySlot.start)} · ${formatDuration(duration)}`
+                                                            : formatDuration(duration)}
+                                                    </Text>
+                                                </View>
+                                                {act.slots.length > 1 && (
+                                                    <View
+                                                        style={[
+                                                            styles.timeDurationBadge,
+                                                            { backgroundColor: theme.colors.primarySoft },
+                                                        ]}
+                                                    >
+                                                        <Text
+                                                            style={{
+                                                                color: theme.colors.primaryText,
+                                                                fontFamily: theme.fonts.bold,
+                                                                fontSize: 11,
+                                                            }}
+                                                        >
+                                                            +{act.slots.length - 1} slot
+                                                            {act.slots.length > 2 ? "s" : ""}
+                                                        </Text>
+                                                    </View>
+                                                )}
+                                            </View>
+                                            <View style={styles.miniDaysRow}>
+                                                {WEEKDAYS_ORDER.map((wd) => {
+                                                    const active = days.includes(wd.day);
+                                                    return (
+                                                        <View
+                                                            key={wd.day}
+                                                            style={[
+                                                                styles.miniDayPill,
+                                                                {
+                                                                    backgroundColor: active
+                                                                        ? theme.colors.primarySoft
+                                                                        : theme.colors.surfaceMuted,
+                                                                },
+                                                            ]}
+                                                        >
+                                                            <Text
+                                                                style={{
+                                                                    color: active
+                                                                        ? theme.colors.primaryText
+                                                                        : theme.colors.textSecondary,
+                                                                    fontFamily: active
+                                                                        ? theme.fonts.bold
+                                                                        : theme.fonts.medium,
+                                                                    fontSize: 10,
+                                                                }}
+                                                            >
+                                                                {wd.short}
+                                                            </Text>
+                                                        </View>
+                                                    );
+                                                })}
+                                            </View>
                                         </View>
                                     </View>
 
@@ -253,11 +434,11 @@ export function StepReview({
                                         <View style={[styles.divider, { backgroundColor: theme.colors.divider }]} />
 
                                         <Text style={[styles.expandedLabel, { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold }]}>
-                                            Start Time
+                                            Start time
                                         </Text>
                                         <View style={[styles.timePickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-                                            <InteractiveTimeCard
-                                                time={minutesToTime12h(primarySlot.start)}
+                                            <TimePicker
+                                                value={minutesToTime12h(primarySlot.start)}
                                                 onChange={(val: string) =>
                                                     updateActivity(act.id, (a) => ({
                                                         ...a,
@@ -268,8 +449,8 @@ export function StepReview({
                                                         ),
                                                     }))
                                                 }
-                                                isSleepStep={false}
-                                                isEmbedded={true}
+                                                showQuickChips={false}
+                                                showPreviewBadge={false}
                                             />
                                         </View>
 
@@ -296,9 +477,6 @@ export function StepReview({
                                                                 backgroundColor: active
                                                                     ? theme.colors.primary
                                                                     : theme.colors.surfaceMuted,
-                                                                borderColor: active
-                                                                    ? theme.colors.primary
-                                                                    : theme.colors.border,
                                                             },
                                                         ]}
                                                     >
@@ -319,7 +497,7 @@ export function StepReview({
                                         </View>
 
                                         <Text style={[styles.expandedLabel, { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold, marginTop: 14 }]}>
-                                            Days of Week
+                                            Days of the week
                                         </Text>
                                         <View style={styles.daysRow}>
                                             {WEEKDAYS_ORDER.map((wd) => {
@@ -345,9 +523,6 @@ export function StepReview({
                                                                 backgroundColor: active
                                                                     ? theme.colors.primary
                                                                     : theme.colors.surfaceMuted,
-                                                                borderColor: active
-                                                                    ? theme.colors.primary
-                                                                    : theme.colors.border,
                                                             },
                                                         ]}
                                                     >
@@ -390,7 +565,6 @@ export function StepReview({
                                                 styles.notesInput,
                                                 {
                                                     backgroundColor: theme.colors.surfaceMuted,
-                                                    borderColor: theme.colors.border,
                                                     color: theme.colors.text,
                                                     fontFamily: theme.fonts.regular,
                                                 },
@@ -404,19 +578,19 @@ export function StepReview({
                                             multiline
                                         />
 
-                                        <Pressable
-                                            style={[styles.removeBtn, { backgroundColor: theme.colors.dangerSoft }]}
-                                            onPress={() => {
-                                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                                setExpandedId(null);
-                                                removeActivity(act.id);
-                                            }}
-                                        >
-                                            <Ionicons name="trash-outline" size={16} color={theme.colors.dangerText} />
-                                            <Text style={{ color: theme.colors.dangerText, fontFamily: theme.fonts.bold, fontSize: 13 }}>
-                                                Remove
-                                            </Text>
-                                        </Pressable>
+                                        <View style={{ marginTop: 12 }}>
+                                            <Button
+                                                title="Remove"
+                                                variant="destructive"
+                                                size="md"
+                                                fullWidth
+                                                icon={<Ionicons name="trash-outline" size={16} color={theme.colors.danger} />}
+                                                onPress={() => {
+                                                    setExpandedId(null);
+                                                    removeActivity(act.id);
+                                                }}
+                                            />
+                                        </View>
                                     </View>
                                 )}
                             </View>
@@ -424,108 +598,123 @@ export function StepReview({
                     })}
                 </View>
 
-                <Pressable
-                    style={[
-                        styles.addHabitBtn,
-                        { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-                    ]}
-                    onPress={() => {
-                        Haptics.selectionAsync();
-                        onOpenAddHabit();
-                    }}
-                >
-                    <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
-                    <Text style={{ color: theme.colors.primaryText, fontFamily: theme.fonts.bold, fontSize: 14 }}>
-                        Add a habit
-                    </Text>
-                </Pressable>
+                <Button
+                    title="Add a habit"
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    icon={<Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />}
+                    onPress={onOpenAddHabit}
+                />
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                    ]}
-                    onPress={() => {
-                        Haptics.celebrateAsync();
-                        onContinue();
-                    }}
-                >
-                    <Text style={[styles.nextBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                        Finish Setup
-                    </Text>
-                    <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </View>
+            <SetupBottomBar
+                onBack={onBack}
+                nextLabel="Finish Setup"
+                onNext={() => {
+                    Haptics.celebrateAsync();
+                    onContinue();
+                }}
+            />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 25, lineHeight: 32, marginBottom: 4 },
-    subtitle: { fontSize: 13.5, lineHeight: 19 },
-    scrollContent: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 28, gap: 12 },
+    header: { paddingHorizontal: 20, paddingTop: 12 },
+    scrollContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 28, gap: 12 },
     anchorSummary: {
-        padding: 14,
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1,
-    },
-    anchorRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    list: { gap: 10 },
-    card: {
-        borderRadius: themeTokens.borderRadius.lg,
+        borderRadius: 24,
         borderWidth: 1.5,
+        borderBottomWidth: 3.5,
         overflow: "hidden",
     },
-    cardTop: {
+    anchorGradient: {
+        padding: 16,
+    },
+    anchorSplitRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: 13,
-        gap: 10,
+        gap: 8,
     },
-    cardLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
-    cardIconWrap: {
-        width: 38,
-        height: 38,
-        borderRadius: 11,
+    anchorCol: {
+        flex: 1,
+        gap: 6,
+    },
+    anchorColHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+    },
+    anchorColLabel: {
+        fontSize: 12,
+    },
+    anchorTimeText: {
+        fontSize: 18,
+        lineHeight: 22,
+        fontVariant: ["tabular-nums"],
+    },
+    awakePill: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
+    },
+    anchorSquircle: {
+        width: 30,
+        height: 30,
+        borderRadius: 10,
         alignItems: "center",
         justifyContent: "center",
     },
-    cardTask: { fontSize: 15, marginBottom: 2 },
-    cardMeta: { fontSize: 12 },
+    list: { gap: 10 },
+    card: {
+        borderRadius: 22,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+    },
+    cardTop: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        padding: 14,
+        gap: 10,
+    },
+    cardLeft: { flexDirection: "row", alignItems: "flex-start", gap: 12, flex: 1 },
+    cardIconWrap: {
+        width: 42,
+        height: 42,
+        borderRadius: 13,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    cardTask: { fontSize: 15 },
+    cardBadgesRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 6,
+    },
+    timeDurationBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    miniDaysRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+    },
+    miniDayPill: {
+        width: 22,
+        height: 22,
+        borderRadius: 7,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     editBtn: {
         paddingHorizontal: 12,
         paddingVertical: 7,
@@ -534,18 +723,16 @@ const styles = StyleSheet.create({
     expanded: { paddingHorizontal: 14, paddingBottom: 14 },
     divider: { height: 1, marginBottom: 12 },
     expandedLabel: {
-        fontSize: 11,
-        textTransform: "uppercase",
-        letterSpacing: 0.7,
+        fontSize: 12.5,
         marginBottom: 8,
     },
     timePickerWrap: { alignItems: "center", borderRadius: 14, paddingVertical: 8 },
     durationPillsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     durationPill: {
-        paddingHorizontal: 11,
+        paddingHorizontal: 12,
         height: 34,
-        borderRadius: 10,
-        borderWidth: 1,
+        borderRadius: 999,
+        borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -553,8 +740,8 @@ const styles = StyleSheet.create({
     dayChip: {
         flex: 1,
         height: 34,
-        borderRadius: 8,
-        borderWidth: 1,
+        borderRadius: 999,
+        borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -565,63 +752,11 @@ const styles = StyleSheet.create({
         marginTop: 14,
     },
     notesInput: {
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        fontSize: 13,
-        borderWidth: 1,
+        borderRadius: 18,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        fontSize: 14,
+        borderWidth: 0,
         minHeight: 50,
     },
-    removeBtn: {
-        marginTop: 12,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        height: 40,
-        borderRadius: 12,
-    },
-    addHabitBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 48,
-        borderRadius: 14,
-        borderWidth: 1.5,
-        borderStyle: "dashed",
-    },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
 });

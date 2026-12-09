@@ -10,6 +10,7 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
@@ -24,7 +25,10 @@ import {
     WEEKDAYS,
     WEEKENDS,
 } from "../../utils/setupDraft";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
+import { TimePicker } from "../ui/TimePicker";
+import { Chip } from "../ui/Chip";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -35,14 +39,14 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
     }
 }
 
-const DAY_CHIPS: Array<{ day: DayIndex; label: string }> = [
-    { day: 1, label: "Mon" },
-    { day: 2, label: "Tue" },
-    { day: 3, label: "Wed" },
-    { day: 4, label: "Thu" },
-    { day: 5, label: "Fri" },
-    { day: 6, label: "Sat" },
-    { day: 0, label: "Sun" },
+const DAY_CHIPS: Array<{ day: DayIndex; label: string; short: string }> = [
+    { day: 1, label: "Mon", short: "M" },
+    { day: 2, label: "Tue", short: "T" },
+    { day: 3, label: "Wed", short: "W" },
+    { day: 4, label: "Thu", short: "T" },
+    { day: 5, label: "Fri", short: "F" },
+    { day: 6, label: "Sat", short: "S" },
+    { day: 0, label: "Sun", short: "S" },
 ];
 
 interface StepDayVariationProps {
@@ -131,57 +135,40 @@ export function StepDayVariation({
         onChangeDayProfile({ ...dayProfile, overrides: nextOverrides });
     };
 
+    const cardShadow = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        YOUR DAY
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                        accessibilityRole="button"
-                        accessibilityLabel="Skip setup"
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    {mode === "ask"
-                        ? "Do you wake and sleep at the same times every day?"
-                        : "Which days are different?"}
-                </Text>
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    {mode === "ask"
-                        ? `Currently ${minutesToTime12h(dayProfile.default.wake)} – ${minutesToTime12h(dayProfile.default.sleep)} every day.`
-                        : "Pick the days and set their wake and sleep times."}
-                </Text>
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="calendar-outline"
+                    eyebrow="YOUR DAY"
+                    title={
+                        mode === "ask"
+                            ? "Do you wake and sleep at the same times every day?"
+                            : "Which days are different?"
+                    }
+                    subtitle={
+                        mode === "ask"
+                            ? undefined
+                            : "Pick the days and set their wake and sleep times."
+                    }
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
             </View>
 
             <ScrollView
@@ -190,464 +177,542 @@ export function StepDayVariation({
                 showsVerticalScrollIndicator={false}
             >
                 {mode === "ask" ? (
-                    <View style={styles.cardList}>
-                        <Pressable
-                            onPress={() => {
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                onChangeDayProfile({ ...dayProfile, overrides: [] });
-                                onContinue();
-                            }}
-                            style={({ pressed }) => [
-                                styles.choiceCard,
-                                {
-                                    backgroundColor: theme.colors.primarySoft,
-                                    borderColor: theme.colors.primary,
-                                    opacity: pressed ? 0.9 : 1,
-                                },
+                    <View style={styles.askStack}>
+                        {/* Wake & Sleep anchor summary */}
+                        <View
+                            style={[
+                                styles.anchorHeroOuter,
+                                cardShadow,
+                                { backgroundColor: theme.colors.surface },
                             ]}
-                            accessibilityRole="button"
-                            accessibilityLabel="Yes, same wake and sleep every day"
                         >
-                            <View style={[styles.iconWrap, { backgroundColor: theme.colors.primary }]}>
-                                <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
-                            </View>
-                            <View style={{ flex: 1, gap: 2 }}>
-                                <Text
-                                    style={[
-                                        styles.choiceTitle,
-                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                                    ]}
-                                >
-                                    Yes, every day
-                                </Text>
-                                <Text
-                                    style={[
-                                        styles.choiceDesc,
-                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                                    ]}
-                                >
-                                    Keep {minutesToTime12h(dayProfile.default.wake)} –{" "}
-                                    {minutesToTime12h(dayProfile.default.sleep)} all week
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryText} />
-                        </Pressable>
-
-                        <Pressable
-                            onPress={() => startNewOverride([...WEEKENDS])}
-                            style={({ pressed }) => [
-                                styles.choiceCard,
-                                {
-                                    backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
-                                    opacity: pressed ? 0.9 : 1,
-                                },
-                            ]}
-                            accessibilityRole="button"
-                            accessibilityLabel="Weekends or some days are different"
-                        >
-                            <View
-                                style={[
-                                    styles.iconWrap,
-                                    { backgroundColor: theme.colors.surfaceMuted },
-                                ]}
+                            <LinearGradient
+                                colors={[theme.colors.primarySoft, theme.colors.surface]}
+                                start={{ x: 0.1, y: 0 }}
+                                end={{ x: 0.2, y: 0.95 }}
+                                style={styles.anchorHeroGradient}
                             >
-                                <Ionicons name="calendar-outline" size={20} color={theme.colors.text} />
-                            </View>
-                            <View style={{ flex: 1, gap: 2 }}>
-                                <Text
+                                <View style={styles.anchorCol}>
+                                    <View style={styles.anchorLabelRow}>
+                                        <Ionicons name="sunny-outline" size={14} color={theme.colors.primaryText} />
+                                        <Text style={[styles.anchorLabel, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
+                                            Wake
+                                        </Text>
+                                    </View>
+                                    <Text style={[styles.anchorTime, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                        {minutesToTime12h(dayProfile.default.wake)}
+                                    </Text>
+                                </View>
+
+                                <View
                                     style={[
-                                        styles.choiceTitle,
-                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                        styles.awakeBadge,
+                                        {
+                                            backgroundColor: theme.isDarkMode
+                                                ? "rgba(255,255,255,0.1)"
+                                                : "rgba(255,255,255,0.85)",
+                                        },
                                     ]}
                                 >
-                                    Weekends are different
-                                </Text>
-                                <Text
-                                    style={[
-                                        styles.choiceDesc,
-                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                                    ]}
-                                >
-                                    Set different wake or sleep times for specific days
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
-                        </Pressable>
+                                    <Text style={[styles.awakeBadgeText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
+                                        {(() => {
+                                            const diff = (dayProfile.default.sleep - dayProfile.default.wake + 1440) % 1440;
+                                            const hrs = Math.round(diff / 60);
+                                            return `${hrs}h day`;
+                                        })()}
+                                    </Text>
+                                </View>
+
+                                <View style={[styles.anchorCol, styles.anchorColRight]}>
+                                    <View style={styles.anchorLabelRow}>
+                                        <Ionicons name="moon-outline" size={14} color={theme.colors.primaryText} />
+                                        <Text style={[styles.anchorLabel, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
+                                            Sleep
+                                        </Text>
+                                    </View>
+                                    <Text style={[styles.anchorTime, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                        {minutesToTime12h(dayProfile.default.sleep)}
+                                    </Text>
+                                </View>
+                            </LinearGradient>
+                        </View>
+
+                        {/* Two clean full-width tactile option cards */}
+                        <View style={styles.optionsList}>
+                            <Pressable
+                                onPress={() => {
+                                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                    onChangeDayProfile({ ...dayProfile, overrides: [] });
+                                    onContinue();
+                                }}
+                                style={({ pressed }) => [
+                                    styles.tactileOptionCard,
+                                    {
+                                        backgroundColor: theme.colors.primarySoft,
+                                        borderColor: theme.colors.primary,
+                                        transform: pressed ? [{ translateY: 2 }] : [],
+                                    },
+                                ]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Yes, same wake and sleep every day"
+                            >
+                                <View style={[styles.iconSquircle, { backgroundColor: theme.colors.primary }]}>
+                                    <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
+                                </View>
+                                <View style={styles.optionTextCol}>
+                                    <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                        Same every day
+                                    </Text>
+                                    <Text style={[styles.choiceDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
+                                        Keep this schedule all week
+                                    </Text>
+                                </View>
+                                <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryText} />
+                            </Pressable>
+
+                            <Pressable
+                                onPress={() => startNewOverride([...WEEKENDS])}
+                                style={({ pressed }) => [
+                                    styles.tactileOptionCard,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderColor: theme.colors.border,
+                                        transform: pressed ? [{ translateY: 2 }] : [],
+                                    },
+                                ]}
+                                accessibilityRole="button"
+                                accessibilityLabel="Weekends or some days are different"
+                            >
+                                <View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                    <Ionicons name="calendar-outline" size={20} color={theme.colors.text} />
+                                </View>
+                                <View style={styles.optionTextCol}>
+                                    <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                        Some days differ
+                                    </Text>
+                                    <Text style={[styles.choiceDesc, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
+                                        Customize weekends or specific days
+                                    </Text>
+                                </View>
+                                <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
+                            </Pressable>
+                        </View>
                     </View>
                 ) : (
                     <View style={styles.editWrap}>
                         {/* Existing overrides */}
-                        {dayProfile.overrides.map((ov) => {
-                            const labels = DAY_CHIPS.filter((c) => ov.days.includes(c.day))
-                                .map((c) => c.label)
-                                .join(", ");
-                            return (
-                                <View
-                                    key={ov.id}
-                                    style={[
-                                        styles.savedOvRow,
-                                        {
-                                            backgroundColor: theme.colors.surfaceMuted,
-                                            borderColor: theme.colors.border,
-                                        },
-                                    ]}
-                                >
-                                    <View style={{ flex: 1 }}>
-                                        <Text
-                                            style={[
-                                                styles.savedOvDays,
-                                                { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                                            ]}
-                                        >
-                                            {labels}
-                                        </Text>
-                                        <Text
-                                            style={[
-                                                styles.savedOvTimes,
-                                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                                            ]}
-                                        >
-                                            Wake {minutesToTime12h(ov.wake)} · Sleep {minutesToTime12h(ov.sleep)}
-                                        </Text>
-                                    </View>
-                                    <Pressable
-                                        onPress={() => removeOverride(ov.id)}
-                                        hitSlop={8}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`Remove override for ${labels}`}
-                                    >
-                                        <Ionicons name="close-circle" size={20} color={theme.colors.textSecondary} />
-                                    </Pressable>
-                                </View>
-                            );
-                        })}
-
-                        {/* Presets */}
-                        <View style={styles.presetRow}>
-                            {[
-                                { label: "Weekends", days: [...WEEKENDS] },
-                                { label: "Weekdays", days: [...WEEKDAYS] },
-                            ].map((p) => (
-                                <Pressable
-                                    key={p.label}
-                                    onPress={() => {
-                                        Haptics.selectionAsync();
-                                        setEditingDays(p.days);
-                                    }}
-                                    style={[
-                                        styles.presetPill,
-                                        {
-                                            backgroundColor: theme.colors.surfaceMuted,
-                                            borderColor: theme.colors.border,
-                                        },
-                                    ]}
-                                >
-                                    <Text
-                                        style={[
-                                            styles.presetText,
-                                            { color: theme.colors.text, fontFamily: theme.fonts.medium },
-                                        ]}
-                                    >
-                                        {p.label}
-                                    </Text>
-                                </Pressable>
-                            ))}
-                        </View>
-
-                        {/* Day chips */}
-                        <View style={styles.daysRow}>
-                            {DAY_CHIPS.map((c) => {
-                                const active = editingDays.includes(c.day);
-                                return (
-                                    <Pressable
-                                        key={c.day}
-                                        onPress={() => toggleDay(c.day)}
-                                        style={[
-                                            styles.dayChip,
-                                            {
-                                                backgroundColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.surface,
-                                                borderColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                        accessibilityRole="checkbox"
-                                        accessibilityState={{ checked: active }}
-                                        accessibilityLabel={c.label}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.dayChipText,
-                                                {
-                                                    color: active
-                                                        ? theme.colors.onPrimary
-                                                        : theme.colors.textSecondary,
-                                                    fontFamily: theme.fonts.bold,
-                                                },
-                                            ]}
-                                        >
-                                            {c.label}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-
-                        {/* Wake / Sleep toggle + picker */}
-                        <View style={styles.timeTabRow}>
-                            {(["wake", "sleep"] as const).map((tab) => {
-                                const active = activeTimeTab === tab;
-                                return (
-                                    <Pressable
-                                        key={tab}
-                                        onPress={() => {
-                                            Haptics.selectionAsync();
-                                            setActiveTimeTab(tab);
-                                        }}
-                                        style={[
-                                            styles.timeTab,
-                                            {
-                                                backgroundColor: active
-                                                    ? theme.colors.primarySoft
-                                                    : theme.colors.surfaceMuted,
-                                                borderColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.timeTabLabel,
-                                                {
-                                                    color: active
-                                                        ? theme.colors.primaryText
-                                                        : theme.colors.textSecondary,
-                                                    fontFamily: theme.fonts.medium,
-                                                },
-                                            ]}
-                                        >
-                                            {tab === "wake" ? "Wake Up" : "Sleep"}
-                                        </Text>
-                                        <Text
-                                            style={[
-                                                styles.timeTabVal,
-                                                {
-                                                    color: active
-                                                        ? theme.colors.primaryText
-                                                        : theme.colors.text,
-                                                    fontFamily: theme.fonts.bold,
-                                                },
-                                            ]}
-                                        >
-                                            {minutesToTime12h(tab === "wake" ? editingWake : editingSleep)}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-
-                        <View
-                            style={[
-                                styles.pickerWrap,
-                                { backgroundColor: theme.colors.surfaceMuted },
-                            ]}
-                        >
-                            <InteractiveTimeCard
-                                time={minutesToTime12h(activeTimeTab === "wake" ? editingWake : editingSleep)}
-                                onChange={(val: string) => {
-                                    const mins = timeStrToMinutes(val);
-                                    if (activeTimeTab === "wake") setEditingWake(mins);
-                                    else setEditingSleep(mins);
-                                }}
-                                isSleepStep={activeTimeTab === "sleep"}
-                                isEmbedded={true}
-                            />
-                        </View>
-
-                        {movedNotice && (
-                            <Text
+                        {dayProfile.overrides.length > 0 && (
+                            <View
                                 style={[
-                                    styles.movedNote,
-                                    { color: theme.colors.primaryText, fontFamily: theme.fonts.medium },
+                                    styles.sectionCard,
+                                    cardShadow,
+                                    { backgroundColor: theme.colors.surface },
                                 ]}
                             >
-                                {movedNotice}
-                            </Text>
+                                <Text
+                                    style={[
+                                        styles.sectionLabel,
+                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                    ]}
+                                >
+                                    Custom schedules
+                                </Text>
+                                {dayProfile.overrides.map((ov) => {
+                                    const labels = DAY_CHIPS.filter((c) => ov.days.includes(c.day))
+                                        .map((c) => c.label)
+                                        .join(", ");
+                                    return (
+                                        <View
+                                            key={ov.id}
+                                            style={[
+                                                styles.savedOvRow,
+                                                {
+                                                    backgroundColor: theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <View style={{ flex: 1 }}>
+                                                <Text
+                                                    style={[
+                                                        styles.savedOvDays,
+                                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                                    ]}
+                                                >
+                                                    {labels}
+                                                </Text>
+                                                <Text
+                                                    style={[
+                                                        styles.savedOvTimes,
+                                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                                                    ]}
+                                                >
+                                                    Wake {minutesToTime12h(ov.wake)} · Sleep {minutesToTime12h(ov.sleep)}
+                                                </Text>
+                                            </View>
+                                            <Pressable
+                                                onPress={() => removeOverride(ov.id)}
+                                                hitSlop={8}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Remove override for ${labels}`}
+                                            >
+                                                <Ionicons name="close-circle" size={20} color={theme.colors.textSecondary} />
+                                            </Pressable>
+                                        </View>
+                                    );
+                                })}
+                            </View>
                         )}
 
-                        <Pressable
-                            onPress={() => saveCurrentOverride(true)}
-                            disabled={editingDays.length === 0}
-                            style={styles.addAnotherLink}
+                        {/* Day selection card */}
+                        <View
+                            style={[
+                                styles.sectionCard,
+                                cardShadow,
+                                { backgroundColor: theme.colors.surface },
+                            ]}
                         >
-                            <Ionicons name="add-circle-outline" size={16} color={theme.colors.primary} />
                             <Text
                                 style={[
-                                    styles.addAnotherText,
-                                    { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                    styles.sectionLabel,
+                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
                                 ]}
                             >
-                                Any other day that&apos;s different?
+                                Select days
                             </Text>
-                        </Pressable>
+                            {/* Presets */}
+                            <View style={styles.presetRow}>
+                                {[
+                                    { label: "Weekends", days: [...WEEKENDS] },
+                                    { label: "Weekdays", days: [...WEEKDAYS] },
+                                ].map((p) => (
+                                    <Chip
+                                        key={p.label}
+                                        label={p.label}
+                                        size="sm"
+                                        onPress={() => {
+                                            setEditingDays(p.days);
+                                        }}
+                                    />
+                                ))}
+                            </View>
+
+                            {/* 7-column vertical day tile strip */}
+                            <View style={styles.daysRow}>
+                                {DAY_CHIPS.map((c) => {
+                                    const active = editingDays.includes(c.day);
+                                    return (
+                                        <Pressable
+                                            key={c.day}
+                                            onPress={() => toggleDay(c.day)}
+                                            style={({ pressed }) => [
+                                                styles.dayTile,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primarySoft
+                                                        : theme.colors.surface,
+                                                    borderColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.border,
+                                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                                },
+                                            ]}
+                                            accessibilityRole="checkbox"
+                                            accessibilityState={{ checked: active }}
+                                            accessibilityLabel={c.label}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.dayTileText,
+                                                    {
+                                                        color: active
+                                                            ? theme.colors.primaryText
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: theme.fonts.bold,
+                                                    },
+                                                ]}
+                                            >
+                                                {c.short}
+                                            </Text>
+                                            <View
+                                                style={[
+                                                    styles.dayTileDot,
+                                                    {
+                                                        backgroundColor: active
+                                                            ? theme.colors.primary
+                                                            : "transparent",
+                                                    },
+                                                ]}
+                                            />
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+                        </View>
+
+                        {/* Wake / Sleep toggle + picker card wrapped in focal LinearGradient */}
+                        <LinearGradient
+                            colors={[theme.colors.primarySoft, theme.colors.surface]}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 0.9, y: 1 }}
+                            style={[styles.sectionCard, cardShadow, { overflow: "hidden" }]}
+                        >
+                            <Text
+                                style={[
+                                    styles.sectionLabel,
+                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                Wake &amp; sleep times
+                            </Text>
+                            <View style={styles.timeTabRow}>
+                                {(["wake", "sleep"] as const).map((tab) => {
+                                    const active = activeTimeTab === tab;
+                                    return (
+                                        <Pressable
+                                            key={tab}
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                setActiveTimeTab(tab);
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.timeTab,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primarySoft
+                                                        : theme.colors.surface,
+                                                    borderColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.border,
+                                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                                },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.timeTabLabel,
+                                                    {
+                                                        color: active
+                                                            ? theme.colors.primaryText
+                                                            : theme.colors.textSecondary,
+                                                        fontFamily: theme.fonts.medium,
+                                                    },
+                                                ]}
+                                            >
+                                                {tab === "wake" ? "Wake Up" : "Sleep"}
+                                            </Text>
+                                            <Text
+                                                style={[
+                                                    styles.timeTabVal,
+                                                    {
+                                                        color: active
+                                                            ? theme.colors.primaryText
+                                                            : theme.colors.text,
+                                                        fontFamily: theme.fonts.bold,
+                                                    },
+                                                ]}
+                                            >
+                                                {minutesToTime12h(tab === "wake" ? editingWake : editingSleep)}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            <View
+                                style={[
+                                    styles.pickerWrap,
+                                    { backgroundColor: theme.colors.surface },
+                                ]}
+                            >
+                                <TimePicker
+                                    value={minutesToTime12h(activeTimeTab === "wake" ? editingWake : editingSleep)}
+                                    onChange={(val: string) => {
+                                        const mins = timeStrToMinutes(val);
+                                        if (activeTimeTab === "wake") setEditingWake(mins);
+                                        else setEditingSleep(mins);
+                                    }}
+                                    showQuickChips={false}
+                                    showPreviewBadge={false}
+                                />
+                            </View>
+
+                            {movedNotice && (
+                                <Text
+                                    style={[
+                                        styles.movedNote,
+                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.medium },
+                                    ]}
+                                >
+                                    {movedNotice}
+                                </Text>
+                            )}
+
+                            <Pressable
+                                onPress={() => saveCurrentOverride(true)}
+                                disabled={editingDays.length === 0}
+                                style={styles.addAnotherLink}
+                            >
+                                <Ionicons name="add-circle-outline" size={16} color={theme.colors.primary} />
+                                <Text
+                                    style={[
+                                        styles.addAnotherText,
+                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                    ]}
+                                >
+                                    Any other day that&apos;s different?
+                                </Text>
+                            </Pressable>
+                        </LinearGradient>
                     </View>
                 )}
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderTopColor: theme.colors.divider,
-                    },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        if (mode === "edit" && dayProfile.overrides.length === 0) {
-                            setMode("ask");
-                        } else {
-                            onBack();
-                        }
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Back"
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                {mode === "edit" && (
-                    <Pressable
-                        style={[
-                            styles.nextBtn,
-                            {
-                                backgroundColor:
-                                    editingDays.length > 0
-                                        ? theme.colors.primary
-                                        : theme.colors.surfaceMuted,
-                                shadowColor: theme.colors.primary,
-                            },
-                        ]}
-                        disabled={editingDays.length === 0}
-                        onPress={() => saveCurrentOverride(false)}
-                        accessibilityRole="button"
-                        accessibilityLabel="Save day schedule and continue"
-                    >
-                        <Text
-                            style={[
-                                styles.nextBtnText,
-                                {
-                                    color:
-                                        editingDays.length > 0
-                                            ? theme.colors.onPrimary
-                                            : theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            Looks good
-                        </Text>
-                        <Ionicons
-                            name="arrow-forward"
-                            size={18}
-                            color={
-                                editingDays.length > 0
-                                    ? theme.colors.onPrimary
-                                    : theme.colors.textSecondary
-                            }
-                        />
-                    </Pressable>
-                )}
-            </View>
+            <SetupBottomBar
+                onBack={() => {
+                    if (mode === "edit" && dayProfile.overrides.length === 0) {
+                        setMode("ask");
+                    } else {
+                        onBack();
+                    }
+                }}
+                onNext={() => {
+                    if (mode === "ask") {
+                        onChangeDayProfile({ ...dayProfile, overrides: [] });
+                        onContinue();
+                    } else {
+                        saveCurrentOverride(false);
+                    }
+                }}
+                nextLabel={mode === "ask" ? "Same every day" : "Looks good"}
+                nextDisabled={mode === "edit" && editingDays.length === 0}
+            />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
+    header: { paddingHorizontal: 22, paddingTop: 12 },
+    scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 24 },
+    sectionCard: {
+        borderRadius: 24,
+        padding: 18,
+        gap: 12,
+    },
+    sectionLabel: {
+        fontSize: 13.5,
+    },
+    askStack: {
+        gap: 14,
+    },
+    anchorHeroOuter: {
+        borderRadius: 24,
+        overflow: "hidden",
+    },
+    anchorHeroGradient: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
+        paddingHorizontal: 20,
+        paddingVertical: 18,
+        gap: 8,
     },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30, marginBottom: 4 },
-    subtitle: { fontSize: 14, lineHeight: 20 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 24 },
-    cardList: { gap: 14 },
-    choiceCard: {
+    anchorCol: {
+        flex: 1,
+        gap: 4,
+    },
+    anchorColRight: {
+        alignItems: "flex-end",
+    },
+    anchorLabelRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+    },
+    anchorLabel: {
+        fontSize: 12,
+    },
+    anchorTime: {
+        fontSize: 20,
+        fontVariant: ["tabular-nums"],
+        letterSpacing: -0.3,
+    },
+    awakeBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
+    },
+    awakeBadgeText: {
+        fontSize: 12,
+        fontVariant: ["tabular-nums"],
+    },
+    optionsList: {
+        gap: 12,
+    },
+    tactileOptionCard: {
         flexDirection: "row",
         alignItems: "center",
         padding: 18,
-        borderRadius: themeTokens.borderRadius.xl,
-        borderWidth: 1.5,
         gap: 14,
-        minHeight: 88,
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
     },
-    iconWrap: {
-        width: 42,
-        height: 42,
-        borderRadius: 12,
+    optionTextCol: {
+        flex: 1,
+        gap: 2,
+    },
+    iconSquircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 14,
         alignItems: "center",
         justifyContent: "center",
     },
-    choiceTitle: { fontSize: 16 },
-    choiceDesc: { fontSize: 13, lineHeight: 18 },
+    bentoTextWrap: {
+        gap: 4,
+    },
+    choiceTitle: { fontSize: 16, lineHeight: 20 },
+    choiceDesc: { fontSize: 12.5, lineHeight: 17 },
     editWrap: { gap: 12 },
     savedOvRow: {
         flexDirection: "row",
         alignItems: "center",
         padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: 16,
+        borderWidth: 0,
         gap: 10,
     },
     savedOvDays: { fontSize: 13 },
     savedOvTimes: { fontSize: 12, marginTop: 2 },
     presetRow: { flexDirection: "row", gap: 8 },
-    presetPill: {
-        paddingHorizontal: 14,
-        paddingVertical: 7,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1,
-    },
-    presetText: { fontSize: 12 },
     daysRow: { flexDirection: "row", gap: 6 },
-    dayChip: {
+    dayTile: {
         flex: 1,
-        height: 42,
-        borderRadius: 10,
-        borderWidth: 1,
+        height: 54,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
         alignItems: "center",
         justifyContent: "center",
+        gap: 5,
     },
-    dayChipText: { fontSize: 12 },
+    dayTileText: { fontSize: 14 },
+    dayTileDot: {
+        width: 5,
+        height: 5,
+        borderRadius: 2.5,
+    },
     timeTabRow: { flexDirection: "row", gap: 8 },
     timeTab: {
         flex: 1,
         paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        paddingVertical: 10,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
     },
-    timeTabLabel: { fontSize: 11 },
+    timeTabLabel: { fontSize: 12 },
     timeTabVal: { fontSize: 15, marginTop: 1 },
     pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 8 },
     movedNote: { fontSize: 12, textAlign: "center" },
@@ -659,37 +724,4 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
     },
     addAnotherText: { fontSize: 13 },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
 });

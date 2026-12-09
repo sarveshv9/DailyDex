@@ -31,11 +31,14 @@ import {
     timeStrToMinutes,
     WEEKDAYS,
 } from "../../utils/setupDraft";
+import { Button } from "../ui/Button";
 import { ModalSheet } from "../ui/ModalSheet";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
+import { TimePicker } from "../ui/TimePicker";
 import { ActivityShortcut, MAJOR_ACTIVITY_SHORTCUTS } from "./dayCanvasUtils";
 import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -270,49 +273,34 @@ export function StepDayCapture({
         setMealsModalOpen(false);
     };
 
+    const cardShadow = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <KeyboardAvoidingView
             style={styles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        YOUR ROUTINE
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                        accessibilityRole="button"
-                        accessibilityLabel="Skip setup"
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    What does your day usually include?
-                </Text>
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="sunny-outline"
+                    eyebrow="YOUR ROUTINE"
+                    title="What does your day usually include?"
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
             </View>
 
             <ScrollView
@@ -325,6 +313,7 @@ export function StepDayCapture({
                 <DayComposer
                     wakeTime={wakeStr}
                     sleepTime={sleepStr}
+                    gradientSurface={true}
                     onParsed={handleParsed}
                 />
 
@@ -334,7 +323,6 @@ export function StepDayCapture({
                             styles.unparsedBox,
                             {
                                 backgroundColor: theme.colors.surfaceMuted,
-                                borderColor: theme.colors.border,
                             },
                         ]}
                     >
@@ -365,30 +353,37 @@ export function StepDayCapture({
                     </View>
                 )}
 
-                {/* b. Major Activity Chips */}
-                <View style={styles.section}>
+                {/* b. Major Activity Quick-Pick Grid */}
+                <View
+                    style={[
+                        styles.sectionCard,
+                        cardShadow,
+                        { backgroundColor: theme.colors.surface },
+                    ]}
+                >
                     <Text
                         style={[
                             styles.sectionLabel,
                             { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
                         ]}
                     >
-                        or tap to add
+                        Tap to add
                     </Text>
-                    <View style={styles.chipGrid}>
+                    <View style={styles.quickPickGrid}>
                         {MAJOR_ACTIVITY_SHORTCUTS.map((shortcut) => {
                             const accentColor =
                                 getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
                                 theme.colors.primary;
                             const softTint = getSoftTint(accentColor, mode);
                             const iconName = getRoutineIcon(shortcut.imageKey);
-                            const alreadyAdded =
-                                !shortcut.isCustom &&
-                                draft.activities.some(
-                                    (a) =>
-                                        normalizeActivityTitle(a.title) ===
-                                        normalizeActivityTitle(shortcut.task)
-                                );
+                            const existingAct = !shortcut.isCustom
+                                ? draft.activities.find(
+                                      (a) =>
+                                          normalizeActivityTitle(a.title) ===
+                                          normalizeActivityTitle(shortcut.task)
+                                  )
+                                : undefined;
+                            const alreadyAdded = Boolean(existingAct);
 
                             return (
                                 <Pressable
@@ -400,12 +395,14 @@ export function StepDayCapture({
                                         } else if (shortcut.id === "meals") {
                                             Haptics.selectionAsync();
                                             setMealsModalOpen(true);
+                                        } else if (existingAct) {
+                                            handleRemoveActivity(existingAct);
                                         } else {
                                             addChipActivity(shortcut);
                                         }
                                     }}
                                     style={({ pressed }) => [
-                                        styles.chip,
+                                        styles.quickPickTile,
                                         {
                                             backgroundColor: alreadyAdded
                                                 ? theme.colors.primarySoft
@@ -413,15 +410,17 @@ export function StepDayCapture({
                                             borderColor: alreadyAdded
                                                 ? theme.colors.primary
                                                 : theme.colors.border,
-                                            opacity: pressed ? 0.85 : 1,
+                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Add ${shortcut.label}`}
+                                    accessibilityLabel={
+                                        alreadyAdded ? `Remove ${shortcut.label}` : `Add ${shortcut.label}`
+                                    }
                                 >
                                     <View
                                         style={[
-                                            styles.chipIcon,
+                                            styles.quickPickIcon,
                                             {
                                                 backgroundColor: shortcut.isCustom
                                                     ? theme.colors.primarySoft
@@ -431,15 +430,18 @@ export function StepDayCapture({
                                     >
                                         <Ionicons
                                             name={shortcut.isCustom ? "add" : iconName}
-                                            size={15}
+                                            size={16}
                                             color={
-                                                shortcut.isCustom ? theme.colors.primary : accentColor
+                                                shortcut.isCustom
+                                                    ? theme.colors.primary
+                                                    : accentColor
                                             }
                                         />
                                     </View>
                                     <Text
+                                        numberOfLines={1}
                                         style={[
-                                            styles.chipLabel,
+                                            styles.quickPickLabel,
                                             {
                                                 color: alreadyAdded
                                                     ? theme.colors.primaryText
@@ -452,6 +454,26 @@ export function StepDayCapture({
                                     >
                                         {shortcut.label}
                                     </Text>
+                                    <View
+                                        style={[
+                                            styles.plusBadge,
+                                            {
+                                                backgroundColor: alreadyAdded
+                                                    ? theme.colors.primary
+                                                    : theme.colors.surfaceMuted,
+                                            },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name={alreadyAdded ? "checkmark" : "add"}
+                                            size={13}
+                                            color={
+                                                alreadyAdded
+                                                    ? theme.colors.onPrimary
+                                                    : theme.colors.textSecondary
+                                            }
+                                        />
+                                    </View>
                                 </Pressable>
                             );
                         })}
@@ -462,8 +484,7 @@ export function StepDayCapture({
                             style={[
                                 styles.customRow,
                                 {
-                                    backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
+                                    backgroundColor: theme.colors.surfaceMuted,
                                 },
                             ]}
                         >
@@ -510,7 +531,7 @@ export function StepDayCapture({
                     )}
                 </View>
 
-                {/* c. Added so far list */}
+                {/* c. Added so far grouped routine list */}
                 {draft.activities.length > 0 && (
                     <View style={styles.section}>
                         <Text
@@ -521,105 +542,132 @@ export function StepDayCapture({
                         >
                             Added so far ({draft.activities.length})
                         </Text>
-                        <View style={styles.addedList}>
-                            {draft.activities.map((act) => {
+                        <View
+                            style={[
+                                styles.groupedListCard,
+                                cardShadow,
+                                { backgroundColor: theme.colors.surface },
+                            ]}
+                        >
+                            {draft.activities.map((act, index) => {
                                 const needsCheck =
                                     act.fieldStatus.days === "parsed-uncertain" ||
                                     act.fieldStatus.time === "parsed-uncertain" ||
                                     act.fieldStatus.variation === "parsed-uncertain";
                                 const isHighlighted = highlightedId === act.id;
                                 const firstSlot = act.slots[0];
+                                const accentColor =
+                                    getCategoryColor(act.imageKey, theme.isDarkMode) ??
+                                    theme.colors.primary;
+                                const softTint = getSoftTint(accentColor, mode);
+                                const iconName = getRoutineIcon(act.imageKey);
 
                                 return (
-                                    <View
-                                        key={act.id}
-                                        style={[
-                                            styles.addedCard,
-                                            {
-                                                backgroundColor: isHighlighted
-                                                    ? theme.colors.primarySoft
-                                                    : theme.colors.surface,
-                                                borderColor: isHighlighted
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <View style={{ flex: 1, gap: 2 }}>
-                                            <View style={styles.addedTop}>
-                                                <Text
-                                                    style={[
-                                                        styles.addedTitle,
-                                                        {
-                                                            color: theme.colors.text,
-                                                            fontFamily: theme.fonts.bold,
-                                                        },
-                                                    ]}
-                                                    numberOfLines={1}
-                                                >
-                                                    {act.title}
-                                                </Text>
-                                                {needsCheck && (
-                                                    <View
+                                    <React.Fragment key={act.id}>
+                                        {index > 0 && (
+                                            <View
+                                                style={[
+                                                    styles.rowDivider,
+                                                    { backgroundColor: theme.colors.divider },
+                                                ]}
+                                            />
+                                        )}
+                                        <View
+                                            style={[
+                                                styles.groupedRow,
+                                                isHighlighted && {
+                                                    backgroundColor: theme.colors.primarySoft,
+                                                },
+                                            ]}
+                                        >
+                                            <View
+                                                style={[
+                                                    styles.groupedRowIcon,
+                                                    { backgroundColor: softTint },
+                                                ]}
+                                            >
+                                                <Ionicons
+                                                    name={iconName}
+                                                    size={16}
+                                                    color={accentColor}
+                                                />
+                                            </View>
+                                            <View style={{ flex: 1, gap: 2 }}>
+                                                <View style={styles.addedTop}>
+                                                    <Text
                                                         style={[
-                                                            styles.checkBadge,
+                                                            styles.addedTitle,
                                                             {
-                                                                backgroundColor: theme.isDarkMode
-                                                                    ? "#2D1E0F"
-                                                                    : "#FEF3C7",
+                                                                color: theme.colors.text,
+                                                                fontFamily: theme.fonts.bold,
                                                             },
                                                         ]}
+                                                        numberOfLines={1}
                                                     >
-                                                        <Text
+                                                        {act.title}
+                                                    </Text>
+                                                    {needsCheck && (
+                                                        <View
                                                             style={[
-                                                                styles.checkBadgeText,
+                                                                styles.checkBadge,
                                                                 {
-                                                                    color: theme.isDarkMode
-                                                                        ? "#FCD34D"
-                                                                        : "#92400E",
-                                                                    fontFamily: theme.fonts.bold,
+                                                                    backgroundColor: theme.isDarkMode
+                                                                        ? "#2D1E0F"
+                                                                        : "#FEF3C7",
                                                                 },
                                                             ]}
                                                         >
-                                                            Check this
-                                                        </Text>
-                                                    </View>
+                                                            <Text
+                                                                style={[
+                                                                    styles.checkBadgeText,
+                                                                    {
+                                                                        color: theme.isDarkMode
+                                                                            ? "#FCD34D"
+                                                                            : "#92400E",
+                                                                        fontFamily: theme.fonts.bold,
+                                                                    },
+                                                                ]}
+                                                            >
+                                                                Check this
+                                                            </Text>
+                                                        </View>
+                                                    )}
+                                                </View>
+                                                {firstSlot && (
+                                                    <Text
+                                                        style={[
+                                                            styles.addedMeta,
+                                                            {
+                                                                color: theme.colors.textSecondary,
+                                                                fontFamily: theme.fonts.regular,
+                                                            },
+                                                        ]}
+                                                        numberOfLines={1}
+                                                    >
+                                                        {minutesToTime12h(firstSlot.start)} ·{" "}
+                                                        {Math.round(firstSlot.duration)}m
+                                                        {act.slots.length > 1
+                                                            ? ` (+${act.slots.length - 1} more)`
+                                                            : ""}
+                                                    </Text>
                                                 )}
                                             </View>
-                                            {firstSlot && (
-                                                <Text
-                                                    style={[
-                                                        styles.addedMeta,
-                                                        {
-                                                            color: theme.colors.textSecondary,
-                                                            fontFamily: theme.fonts.regular,
-                                                        },
-                                                    ]}
-                                                    numberOfLines={1}
-                                                >
-                                                    {minutesToTime12h(firstSlot.start)} ·{" "}
-                                                    {Math.round(firstSlot.duration)}m
-                                                    {act.slots.length > 1
-                                                        ? ` (+${act.slots.length - 1} more)`
-                                                        : ""}
-                                                </Text>
-                                            )}
-                                        </View>
 
-                                        <Pressable
-                                            onPress={() => handleRemoveActivity(act)}
-                                            hitSlop={10}
-                                            style={styles.removeBtn}
-                                            accessibilityRole="button"
-                                            accessibilityLabel={`Remove ${act.title}`}
-                                        >
-                                            <Ionicons
-                                                name="close"
-                                                size={18}
-                                                color={theme.colors.textSecondary}
-                                            />
-                                        </Pressable>
-                                    </View>
+                                            <Pressable
+                                                onPress={() => handleRemoveActivity(act)}
+                                                hitSlop={10}
+                                                style={styles.removeBtn}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`Remove ${act.title}`}
+                                            >
+                                                <Ionicons
+                                                    name="close"
+                                                    size={18}
+                                                    color={theme.colors.textSecondary}
+                                                />
+                                            </Pressable>
+                                        </View>
+                                    </React.Fragment>
                                 );
                             })}
                         </View>
@@ -633,7 +681,6 @@ export function StepDayCapture({
                             styles.undoBanner,
                             {
                                 backgroundColor: theme.colors.surfaceMuted,
-                                borderColor: theme.colors.border,
                             },
                         ]}
                     >
@@ -666,71 +713,15 @@ export function StepDayCapture({
                 />
             </View>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderTopColor: theme.colors.divider,
-                    },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        {
-                            borderColor: theme.colors.border,
-                            backgroundColor: theme.colors.surface,
-                        },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Back"
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text
-                        style={[
-                            styles.backBtnText,
-                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        {
-                            backgroundColor: theme.colors.primary,
-                            shadowColor: theme.colors.primary,
-                        },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        onContinue(draft);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                        draft.activities.length === 0 ? "Nothing fixed, continue" : "Continue"
-                    }
-                >
-                    <Text
-                        style={[
-                            styles.nextBtnText,
-                            { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        {draft.activities.length === 0
-                            ? "Nothing fixed, continue"
-                            : `Continue (${draft.activities.length})`}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </View>
+            <SetupBottomBar
+                onBack={onBack}
+                onNext={() => onContinue(draft)}
+                nextLabel={
+                    draft.activities.length === 0
+                        ? "Skip for now"
+                        : `Continue (${draft.activities.length})`
+                }
+            />
 
             <ModalSheet
                 visible={mealsModalOpen}
@@ -748,8 +739,9 @@ export function StepDayCapture({
                             <View
                                 key={m.id}
                                 style={{
-                                    borderRadius: themeTokens.borderRadius.md,
+                                    borderRadius: 18,
                                     borderWidth: 1.5,
+                                    borderBottomWidth: 3.5,
                                     borderColor: m.enabled ? theme.colors.primary : theme.colors.border,
                                     backgroundColor: m.enabled ? theme.colors.primarySoft : theme.colors.surface,
                                     overflow: "hidden",
@@ -776,7 +768,7 @@ export function StepDayCapture({
                                             <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 15 }}>
                                                 {m.title}
                                             </Text>
-                                            <Text style={{ color: theme.colors.textSecondary, fontSize: 12 }}>
+                                            <Text style={{ color: theme.colors.textSecondary, fontFamily: theme.fonts.regular, fontSize: 12 }}>
                                                 {minutesToTime12h(m.start)} · {m.duration}m · Every day
                                             </Text>
                                         </View>
@@ -801,8 +793,8 @@ export function StepDayCapture({
 
                                 {isEditing && m.enabled && (
                                     <View style={{ backgroundColor: theme.colors.surfaceMuted, paddingVertical: 8, alignItems: "center" }}>
-                                        <InteractiveTimeCard
-                                            time={minutesToTime12h(m.start)}
+                                        <TimePicker
+                                            value={minutesToTime12h(m.start)}
                                             onChange={(val: string) => {
                                                 const mins = timeStrToMinutes(val);
                                                 setMealChoices((prev) =>
@@ -811,8 +803,8 @@ export function StepDayCapture({
                                                     )
                                                 );
                                             }}
-                                            isSleepStep={false}
-                                            isEmbedded={true}
+                                            showQuickChips={false}
+                                            showPreviewBadge={false}
                                         />
                                     </View>
                                 )}
@@ -820,21 +812,14 @@ export function StepDayCapture({
                         );
                     })}
 
-                    <Pressable
+                    <Button
+                        title="Save Meals"
+                        variant="primary"
+                        size="lg"
                         onPress={handleSaveMeals}
-                        style={{
-                            height: 48,
-                            borderRadius: themeTokens.borderRadius.md,
-                            backgroundColor: theme.colors.primary,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            marginTop: 4,
-                        }}
-                    >
-                        <Text style={{ color: theme.colors.onPrimary, fontFamily: theme.fonts.bold, fontSize: 15 }}>
-                            Save Meals
-                        </Text>
-                    </Pressable>
+                        fullWidth
+                        style={{ marginTop: 4 }}
+                    />
                 </View>
             </ModalSheet>
         </KeyboardAvoidingView>
@@ -843,93 +828,115 @@ export function StepDayCapture({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 8 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 6,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30 },
+    header: { paddingHorizontal: 22, paddingTop: 12 },
     scrollContent: {
         paddingHorizontal: 22,
-        paddingTop: 8,
+        paddingTop: 2,
         paddingBottom: 18,
         gap: 16,
+    },
+    sectionCard: {
+        borderRadius: 24,
+        padding: 18,
+        gap: 12,
     },
     unparsedBox: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: 16,
+        borderWidth: 0,
         gap: 8,
     },
-    unparsedText: { flex: 1, fontSize: 12.5 },
-    unparsedAction: { fontSize: 12.5 },
+    unparsedText: { flex: 1, fontSize: 12 },
+    unparsedAction: { fontSize: 12 },
     section: { gap: 8 },
     sectionLabel: {
-        fontSize: 11.5,
-        textTransform: "uppercase",
-        letterSpacing: 0.7,
+        fontSize: 13.5,
     },
-    chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    chip: {
+    quickPickGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: 10,
+    },
+    quickPickTile: {
+        width: "48%",
         flexDirection: "row",
         alignItems: "center",
-        gap: 7,
-        paddingLeft: 6,
-        paddingRight: 12,
-        paddingVertical: 8,
-        minHeight: 44,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1,
+        gap: 8,
+        paddingHorizontal: 10,
+        paddingVertical: 10,
+        minHeight: 54,
+        borderRadius: 18,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
     },
-    chipIcon: {
-        width: 26,
-        height: 26,
-        borderRadius: 13,
+    quickPickIcon: {
+        width: 32,
+        height: 32,
+        borderRadius: 10,
         alignItems: "center",
         justifyContent: "center",
     },
-    chipLabel: { fontSize: 13 },
+    quickPickLabel: {
+        flex: 1,
+        fontSize: 13.5,
+    },
+    plusBadge: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     customRow: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
         padding: 6,
-        paddingLeft: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        paddingLeft: 16,
+        minHeight: 48,
+        borderRadius: 18,
+        borderWidth: 0,
         marginTop: 4,
     },
-    customInput: { flex: 1, height: 38, fontSize: 14 },
+    customInput: { flex: 1, height: 38, fontSize: 15 },
     customAddBtn: {
         paddingHorizontal: 14,
         height: 36,
-        borderRadius: themeTokens.borderRadius.sm,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
     },
     customAddText: { fontSize: 13 },
-    addedList: { gap: 8 },
-    addedCard: {
+    groupedListCard: {
+        borderRadius: 24,
+        overflow: "hidden",
+    },
+    groupedRow: {
         flexDirection: "row",
         alignItems: "center",
         paddingHorizontal: 14,
-        paddingVertical: 11,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1.5,
-        gap: 10,
+        paddingVertical: 12,
+        gap: 12,
+    },
+    groupedRowIcon: {
+        width: 34,
+        height: 34,
+        borderRadius: 10,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    rowDivider: {
+        height: StyleSheet.hairlineWidth,
+        marginLeft: 60,
     },
     addedTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-    addedTitle: { fontSize: 14.5 },
+    addedTitle: { fontSize: 14 },
     checkBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-    checkBadgeText: { fontSize: 10.5 },
+    checkBadgeText: { fontSize: 12 },
     addedMeta: { fontSize: 12 },
     removeBtn: {
         width: 36,
@@ -943,43 +950,10 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         paddingHorizontal: 14,
         paddingVertical: 10,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: 16,
+        borderWidth: 0,
     },
     undoText: { fontSize: 13 },
     undoAction: { fontSize: 13 },
     stripWrap: { paddingHorizontal: 20, paddingBottom: 10 },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
 });

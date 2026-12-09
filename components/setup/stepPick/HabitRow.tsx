@@ -36,9 +36,6 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
                     backgroundColor: isSelected
                         ? theme.colors.primarySoft
                         : theme.colors.surface,
-                    borderColor: isSelected
-                        ? theme.colors.primary
-                        : theme.colors.border,
                 },
                 pressed && styles.rowPressed,
             ]}
@@ -51,9 +48,6 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
                         backgroundColor: isSelected
                             ? theme.colors.primary
                             : theme.colors.surfaceMuted,
-                        borderColor: isSelected
-                            ? theme.colors.primary
-                            : theme.colors.border,
                     },
                 ]}
             >
@@ -140,17 +134,12 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingVertical: 11,
+        paddingVertical: 12,
         paddingHorizontal: 14,
-        borderRadius: 14,
-        borderWidth: 1.5,
+        borderRadius: 18,
+        borderWidth: 0,
         minHeight: 56,
         marginBottom: 8,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.03,
-        shadowRadius: 3,
-        elevation: 1,
     },
     rowPressed: {
         opacity: 0.85,
@@ -160,7 +149,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 12,
-        borderWidth: 1,
+        borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
         marginRight: 12,

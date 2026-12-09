@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
@@ -12,15 +12,18 @@ import {
     WEEKENDS,
 } from "../../utils/setupDraft";
 import { ModalSheet } from "../ui/ModalSheet";
+import { Button } from "../ui/Button";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
-const DAY_CHIPS: Array<{ day: DayIndex; label: string }> = [
-    { day: 1, label: "Mon" },
-    { day: 2, label: "Tue" },
-    { day: 3, label: "Wed" },
-    { day: 4, label: "Thu" },
-    { day: 5, label: "Fri" },
-    { day: 6, label: "Sat" },
-    { day: 0, label: "Sun" },
+const DAY_CHIPS: Array<{ day: DayIndex; short: string; label: string }> = [
+    { day: 1, short: "M", label: "Mon" },
+    { day: 2, short: "T", label: "Tue" },
+    { day: 3, short: "W", label: "Wed" },
+    { day: 4, short: "T", label: "Thu" },
+    { day: 5, short: "F", label: "Fri" },
+    { day: 6, short: "S", label: "Sat" },
+    { day: 0, short: "S", label: "Sun" },
 ];
 
 interface StepActivityDaysProps {
@@ -79,164 +82,249 @@ export function StepActivityDays({
 
     const canContinue = selectedDays.length > 0;
 
+    const cardElevation = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        {activity.title} · {activityIndex + 1} of {totalActivities}
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                        accessibilityRole="button"
-                        accessibilityLabel="Skip setup"
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    Which days do you do {activity.title}?
-                </Text>
-            </View>
-
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Presets */}
-                <View style={styles.presetRow}>
-                    {[
-                        { label: "Weekdays", days: [...WEEKDAYS] },
-                        { label: "Weekends", days: [...WEEKENDS] },
-                        { label: "Every day", days: [...ALL_DAYS] },
-                    ].map((preset) => {
-                        const isMatch =
-                            preset.days.length === selectedDays.length &&
-                            preset.days.every((d) => selectedDays.includes(d));
-                        return (
-                            <Pressable
-                                key={preset.label}
-                                onPress={() => {
-                                    Haptics.selectionAsync();
-                                    updatePrimarySlot(preset.days);
-                                }}
-                                style={[
-                                    styles.presetPill,
-                                    {
-                                        backgroundColor: isMatch
-                                            ? theme.colors.primarySoft
-                                            : theme.colors.surface,
-                                        borderColor: isMatch
-                                            ? theme.colors.primary
-                                            : theme.colors.border,
-                                    },
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.presetText,
-                                        {
-                                            color: isMatch
-                                                ? theme.colors.primaryText
-                                                : theme.colors.text,
-                                            fontFamily: isMatch
-                                                ? theme.fonts.bold
-                                                : theme.fonts.medium,
-                                        },
-                                    ]}
-                                >
-                                    {preset.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
+                <SetupStepHeader
+                    eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
+                    title={`Which days do you do ${activity.title}?`}
+                    icon="calendar-outline"
+                    gradientHero={true}
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
 
-                {/* Day chips */}
-                <View style={styles.daysRow}>
-                    {DAY_CHIPS.map((c) => {
-                        const active = selectedDays.includes(c.day);
-                        return (
-                            <Pressable
-                                key={c.day}
-                                onPress={() => toggleDay(c.day)}
-                                style={[
-                                    styles.dayChip,
-                                    {
-                                        backgroundColor: active
-                                            ? theme.colors.primary
-                                            : theme.colors.surface,
-                                        borderColor: active
-                                            ? theme.colors.primary
-                                            : theme.colors.border,
-                                    },
-                                ]}
-                                accessibilityRole="checkbox"
-                                accessibilityState={{ checked: active }}
-                                accessibilityLabel={c.label}
-                            >
-                                <Text
-                                    style={[
-                                        styles.dayChipText,
-                                        {
-                                            color: active
-                                                ? theme.colors.onPrimary
-                                                : theme.colors.textSecondary,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    {c.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
+                <View
+                    style={[
+                        styles.sectionCard,
+                        {
+                            backgroundColor: theme.colors.surface,
+                            borderColor: theme.colors.divider,
+                        },
+                        cardElevation,
+                    ]}
+                >
+                    <View style={styles.cardBody}>
+                        <Text
+                            style={[
+                                styles.sectionLabel,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            Weekly rhythm
+                        </Text>
 
-                <View style={styles.linksArea}>
+                        {/* Segmented Preset Pill Bar */}
+                        <View
+                            style={[
+                                styles.segmentedBar,
+                                { backgroundColor: theme.colors.surfaceMuted },
+                            ]}
+                        >
+                            {[
+                                { label: "Every day", days: [...ALL_DAYS] },
+                                { label: "Weekdays", days: [...WEEKDAYS] },
+                                { label: "Weekends", days: [...WEEKENDS] },
+                            ].map((preset) => {
+                                const isMatch =
+                                    preset.days.length === selectedDays.length &&
+                                    preset.days.every((d) => selectedDays.includes(d));
+                                return (
+                                    <Pressable
+                                        key={preset.label}
+                                        onPress={() => {
+                                            Haptics.selectionAsync();
+                                            updatePrimarySlot(preset.days);
+                                        }}
+                                        style={({ pressed }) => [
+                                            styles.segmentBtn,
+                                            {
+                                                backgroundColor: isMatch
+                                                    ? theme.colors.primary
+                                                    : "transparent",
+                                            },
+                                            pressed && { transform: [{ scale: 0.96 }, { translateY: 1 }] },
+                                        ]}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: isMatch }}
+                                    >
+                                        <Text
+                                            style={[
+                                                styles.segmentText,
+                                                {
+                                                    color: isMatch
+                                                        ? theme.colors.onPrimary
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: isMatch
+                                                        ? theme.fonts.bold
+                                                        : theme.fonts.medium,
+                                                },
+                                            ]}
+                                            numberOfLines={1}
+                                        >
+                                            {preset.label}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+
+                        {/* 7-Column Tall Tactile Calendar Day Tiles */}
+                        <View style={styles.daysRow}>
+                            {DAY_CHIPS.map((c) => {
+                                const active = selectedDays.includes(c.day);
+                                return (
+                                    <Pressable
+                                        key={c.day}
+                                        onPress={() => toggleDay(c.day)}
+                                        style={({ pressed }) => [
+                                            styles.dayTile,
+                                            {
+                                                backgroundColor: active
+                                                    ? theme.colors.primarySoft
+                                                    : theme.colors.surface,
+                                                borderColor: active
+                                                    ? theme.colors.primary
+                                                    : theme.colors.divider,
+                                            },
+                                            pressed && { transform: [{ translateY: 2 }] },
+                                        ]}
+                                        accessibilityRole="checkbox"
+                                        accessibilityState={{ checked: active }}
+                                        accessibilityLabel={c.label}
+                                    >
+                                        <Text
+                                            style={[
+                                                styles.dayTileLetter,
+                                                {
+                                                    color: active
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.bold,
+                                                },
+                                            ]}
+                                        >
+                                            {c.short}
+                                        </Text>
+                                        <View
+                                            style={[
+                                                styles.dayTileIndicator,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            {active ? (
+                                                <Ionicons
+                                                    name="checkmark"
+                                                    size={10}
+                                                    color={theme.colors.onPrimary}
+                                                />
+                                            ) : null}
+                                        </View>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+                    </View>
+
+                    <View
+                        style={[
+                            styles.divider,
+                            { backgroundColor: theme.colors.divider },
+                        ]}
+                    />
+
+                    {/* Repeat Cadence Settings-Style Row */}
                     <Pressable
                         onPress={() => {
                             Haptics.selectionAsync();
                             setRepeatSheetOpen(true);
                         }}
-                        hitSlop={8}
-                        style={styles.quietLink}
+                        style={({ pressed }) => [
+                            styles.cadenceRow,
+                            { opacity: pressed ? 0.7 : 1 },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Repeat cadence"
                     >
-                        <Text
+                        <View
                             style={[
-                                styles.quietLinkText,
-                                { color: theme.colors.primaryText, fontFamily: theme.fonts.medium },
+                                styles.iconTile,
+                                { backgroundColor: theme.colors.primarySoft },
                             ]}
                         >
-                            {repeat.everyNWeeks > 1
-                                ? `Repeats every ${repeat.everyNWeeks} weeks`
-                                : "Doesn't repeat every week?"}
+                            <Ionicons
+                                name="repeat-outline"
+                                size={18}
+                                color={theme.colors.primaryText}
+                            />
+                        </View>
+                        <Text
+                            style={[
+                                styles.cadenceLabel,
+                                { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                            ]}
+                        >
+                            How often?
                         </Text>
+                        <View
+                            style={[
+                                styles.cadencePill,
+                                {
+                                    backgroundColor:
+                                        repeat.everyNWeeks > 1
+                                            ? theme.colors.primarySoft
+                                            : theme.colors.surfaceMuted,
+                                },
+                            ]}
+                        >
+                            <Text
+                                style={[
+                                    styles.cadencePillText,
+                                    {
+                                        color:
+                                            repeat.everyNWeeks > 1
+                                                ? theme.colors.primaryText
+                                                : theme.colors.textSecondary,
+                                        fontFamily: theme.fonts.bold,
+                                    },
+                                ]}
+                            >
+                                {repeat.everyNWeeks > 1
+                                    ? `Every ${repeat.everyNWeeks} wks`
+                                    : "Every week"}
+                            </Text>
+                        </View>
+                        <Ionicons
+                            name="chevron-forward"
+                            size={16}
+                            color={theme.colors.textSecondary}
+                        />
                     </Pressable>
+                </View>
 
+                <View style={styles.linksArea}>
                     <Pressable
                         onPress={() => {
                             Haptics.softAsync();
@@ -257,78 +345,14 @@ export function StepActivityDays({
                 </View>
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderTopColor: theme.colors.divider,
-                    },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Back"
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text
-                        style={[
-                            styles.backBtnText,
-                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        {
-                            backgroundColor: canContinue
-                                ? theme.colors.primary
-                                : theme.colors.surfaceMuted,
-                            shadowColor: theme.colors.primary,
-                            shadowOpacity: canContinue ? 0.18 : 0,
-                        },
-                    ]}
-                    disabled={!canContinue}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                        const confirmed = updatePrimarySlot(selectedDays);
-                        onContinue(confirmed);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Continue"
-                >
-                    <Text
-                        style={[
-                            styles.nextBtnText,
-                            {
-                                color: canContinue
-                                    ? theme.colors.onPrimary
-                                    : theme.colors.textSecondary,
-                                fontFamily: theme.fonts.bold,
-                            },
-                        ]}
-                    >
-                        Continue
-                    </Text>
-                    <Ionicons
-                        name="arrow-forward"
-                        size={18}
-                        color={canContinue ? theme.colors.onPrimary : theme.colors.textSecondary}
-                    />
-                </Pressable>
-            </View>
+            <SetupBottomBar
+                onBack={onBack}
+                onNext={() => {
+                    const confirmed = updatePrimarySlot(selectedDays);
+                    onContinue(confirmed);
+                }}
+                nextDisabled={!canContinue}
+            />
 
             <ModalSheet
                 visible={repeatSheetOpen}
@@ -355,16 +379,17 @@ export function StepActivityDays({
                                         anchorWeek: 0,
                                     });
                                 }}
-                                style={[
+                                style={({ pressed }) => [
                                     styles.repeatOption,
                                     {
                                         backgroundColor: active
                                             ? theme.colors.primarySoft
-                                            : theme.colors.surfaceMuted,
+                                            : theme.colors.surface,
                                         borderColor: active
                                             ? theme.colors.primary
-                                            : theme.colors.border,
+                                            : theme.colors.divider,
                                     },
+                                    pressed && { transform: [{ translateY: 2 }] },
                                 ]}
                             >
                                 <Text
@@ -418,9 +443,6 @@ export function StepActivityDays({
                                                     backgroundColor: active
                                                         ? theme.colors.primary
                                                         : theme.colors.surfaceMuted,
-                                                    borderColor: active
-                                                        ? theme.colors.primary
-                                                        : theme.colors.border,
                                                 },
                                             ]}
                                         >
@@ -430,7 +452,7 @@ export function StepActivityDays({
                                                         ? theme.colors.onPrimary
                                                         : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
-                                                    fontSize: 12.5,
+                                                    fontSize: 12,
                                                 }}
                                             >
                                                 Week {wIdx + 1}
@@ -442,20 +464,14 @@ export function StepActivityDays({
                         </View>
                     )}
 
-                    <Pressable
+                    <Button
+                        title="Done"
+                        variant="primary"
+                        size="lg"
+                        fullWidth
                         onPress={() => setRepeatSheetOpen(false)}
-                        style={[styles.sheetDoneBtn, { backgroundColor: theme.colors.primary }]}
-                    >
-                        <Text
-                            style={{
-                                color: theme.colors.onPrimary,
-                                fontFamily: theme.fonts.bold,
-                                fontSize: 15,
-                            }}
-                        >
-                            Done
-                        </Text>
-                    </Pressable>
+                        style={styles.sheetDoneBtn}
+                    />
                 </View>
             </ModalSheet>
         </View>
@@ -464,100 +480,113 @@ export function StepActivityDays({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 12 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 25, lineHeight: 32 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 24, gap: 18 },
-    presetRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    presetPill: {
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        minHeight: 44,
-        borderRadius: themeTokens.borderRadius.full,
+    scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 16 },
+    sectionCard: {
+        borderRadius: 24,
         borderWidth: 1.5,
-        justifyContent: "center",
+        borderBottomWidth: 4,
+        overflow: "hidden",
     },
-    presetText: { fontSize: 13 },
-    daysRow: { flexDirection: "row", gap: 6 },
-    dayChip: {
-        flex: 1,
-        height: 46,
-        borderRadius: 12,
-        borderWidth: 1.5,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    dayChipText: { fontSize: 12 },
-    linksArea: { gap: 12, alignItems: "center", paddingTop: 8 },
-    quietLink: { paddingVertical: 6, paddingHorizontal: 10 },
-    quietLinkText: { fontSize: 13.5, textDecorationLine: "underline" },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
+    cardBody: {
+        padding: 18,
         gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
     },
-    backBtn: {
+    sectionLabel: {
+        fontSize: 13,
+    },
+    segmentedBar: {
         flexDirection: "row",
+        padding: 4,
+        borderRadius: 999,
+        gap: 4,
+    },
+    segmentBtn: {
+        flex: 1,
+        height: 38,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        paddingHorizontal: 8,
     },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
+    segmentText: {
+        fontSize: 12,
+    },
+    daysRow: { flexDirection: "row", gap: 6 },
+    dayTile: {
         flex: 1,
-        flexDirection: "row",
+        height: 66,
+        borderRadius: 18,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowRadius: 8,
-        elevation: 3,
     },
-    nextBtnText: { fontSize: 15 },
+    dayTileLetter: { fontSize: 13 },
+    dayTileIndicator: {
+        width: 16,
+        height: 16,
+        borderRadius: 999,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    divider: {
+        height: StyleSheet.hairlineWidth,
+        width: "100%",
+    },
+    cadenceRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+        gap: 12,
+    },
+    iconTile: {
+        width: 36,
+        height: 36,
+        borderRadius: 12,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    cadenceLabel: {
+        flex: 1,
+        fontSize: 14,
+    },
+    cadencePill: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    cadencePillText: {
+        fontSize: 12,
+    },
+    linksArea: { gap: 12, alignItems: "center", paddingTop: 4 },
+    quietLink: { paddingVertical: 6, paddingHorizontal: 10 },
+    quietLinkText: { fontSize: 14, textDecorationLine: "underline" },
     sheetBody: { gap: 10, paddingBottom: 8 },
     repeatOption: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         paddingHorizontal: 14,
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
+        height: 50,
+        borderRadius: 18,
         borderWidth: 1.5,
+        borderBottomWidth: 4,
     },
     repeatOptionText: { fontSize: 14 },
     anchorBox: { gap: 8, marginTop: 4 },
-    anchorLabel: { fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 },
+    anchorLabel: { fontSize: 13 },
     anchorRow: { flexDirection: "row", gap: 8 },
     anchorPill: {
         flex: 1,
         height: 40,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: themeTokens.borderRadius.full,
+        borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
     },
     sheetDoneBtn: {
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
-        alignItems: "center",
-        justifyContent: "center",
         marginTop: 6,
     },
 });

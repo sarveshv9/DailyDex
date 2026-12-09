@@ -1,10 +1,11 @@
-import React, { useEffect } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo } from "react";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
-import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
+import { Button } from "../ui/Button";
 
 interface StepDoneProps {
     routineCount: number;
@@ -21,7 +22,7 @@ export function StepDone({
     onEnterApp,
     onBack,
 }: StepDoneProps) {
-    const { theme } = useTheme();
+    const { theme, isDarkMode } = useTheme();
 
     useEffect(() => {
         if (status === "saved") {
@@ -29,134 +30,249 @@ export function StepDone({
         }
     }, [status]);
 
+    const gradientColors: [string, string] = useMemo(
+        () => [
+            status === "error" ? theme.colors.dangerSoft : theme.colors.primarySoft,
+            theme.colors.surface,
+        ],
+        [status, theme.colors.dangerSoft, theme.colors.primarySoft, theme.colors.surface]
+    );
+
+    const iconContainerBg = isDarkMode
+        ? "rgba(255, 255, 255, 0.12)"
+        : "rgba(255, 255, 255, 0.85)";
+
     return (
         <View style={styles.container}>
             <View style={styles.center}>
                 <Animated.View
                     entering={FadeInDown.duration(300)}
                     style={[
-                        styles.badge,
+                        styles.heroCard,
                         {
-                            backgroundColor:
+                            backgroundColor: theme.colors.surface,
+                            borderColor:
                                 status === "error"
-                                    ? theme.colors.dangerSoft
-                                    : theme.colors.primarySoft,
+                                    ? theme.colors.danger
+                                    : theme.colors.primary,
+                            shadowOpacity: isDarkMode ? 0.3 : 0.05,
                         },
                     ]}
                 >
-                    {status === "saving" ? (
-                        <ActivityIndicator size="large" color={theme.colors.primary} />
-                    ) : (
-                        <Ionicons
-                            name={status === "error" ? "alert-circle-outline" : "checkmark-circle"}
-                            size={44}
-                            color={
-                                status === "error"
-                                    ? theme.colors.dangerText
-                                    : theme.colors.primary
-                            }
-                        />
-                    )}
+                    <LinearGradient
+                        colors={gradientColors}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.2, y: 0.95 }}
+                        style={styles.heroCardInner}
+                    >
+                        <View
+                            style={[
+                                styles.badge,
+                                {
+                                    backgroundColor: iconContainerBg,
+                                    borderColor:
+                                        status === "error"
+                                            ? theme.colors.danger
+                                            : theme.colors.primary,
+                                    shadowColor:
+                                        status === "error"
+                                            ? theme.colors.danger
+                                            : theme.colors.primary,
+                                },
+                            ]}
+                        >
+                            {status === "saving" ? (
+                                <ActivityIndicator size="large" color={theme.colors.primary} />
+                            ) : (
+                                <Ionicons
+                                    name={
+                                        status === "error"
+                                            ? "alert-circle-outline"
+                                            : "sparkles"
+                                    }
+                                    size={40}
+                                    color={
+                                        status === "error"
+                                            ? theme.colors.dangerText
+                                            : theme.colors.primary
+                                    }
+                                />
+                            )}
+                        </View>
+
+                        <Text
+                            style={[
+                                styles.title,
+                                { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            {status === "saving"
+                                ? "Saving your rhythm…"
+                                : status === "error"
+                                ? "Couldn't save just yet"
+                                : "You're all set!"}
+                        </Text>
+
+                        <Text
+                            style={[
+                                styles.subtitle,
+                                {
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.regular,
+                                },
+                            ]}
+                        >
+                            {status === "saving"
+                                ? "Putting your daily schedule in place."
+                                : status === "error"
+                                ? "Something went wrong while saving your routine. Please try again."
+                                : `Your day is ready: ${routineCount} routine${routineCount === 1 ? "" : "s"} scheduled.`}
+                        </Text>
+                    </LinearGradient>
                 </Animated.View>
 
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    {status === "saving"
-                        ? "Saving your rhythm…"
-                        : status === "error"
-                        ? "Couldn't save just yet"
-                        : "You're all set"}
-                </Text>
+                {status === "saved" ? (
+                    <Animated.View
+                        entering={FadeInDown.duration(320).delay(90)}
+                        style={styles.bentoRow}
+                    >
+                        <View
+                            style={[
+                                styles.bentoCard,
+                                {
+                                    backgroundColor: theme.colors.surface,
+                                    borderColor: theme.colors.divider,
+                                    shadowOpacity: isDarkMode ? 0.24 : 0.04,
+                                },
+                            ]}
+                        >
+                            <View
+                                style={[
+                                    styles.bentoIcon,
+                                    { backgroundColor: theme.colors.primarySoft },
+                                ]}
+                            >
+                                <Ionicons
+                                    name="calendar-outline"
+                                    size={20}
+                                    color={theme.colors.primaryText}
+                                />
+                            </View>
+                            <View style={styles.bentoTextCol}>
+                                <Text
+                                    style={[
+                                        styles.bentoMetric,
+                                        {
+                                            color: theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                        },
+                                    ]}
+                                >
+                                    {routineCount}
+                                </Text>
+                                <Text
+                                    style={[
+                                        styles.bentoLabel,
+                                        {
+                                            color: theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.medium,
+                                        },
+                                    ]}
+                                >
+                                    {routineCount === 1
+                                        ? "Routine Scheduled"
+                                        : "Routines Scheduled"}
+                                </Text>
+                            </View>
+                        </View>
 
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    {status === "saving"
-                        ? "Putting your daily schedule in place."
-                        : status === "error"
-                        ? "Something went wrong while saving your routine. Please try again."
-                        : `Your day is ready: ${routineCount} routine${routineCount === 1 ? "" : "s"} scheduled.`}
-                </Text>
+                        <View
+                            style={[
+                                styles.bentoCard,
+                                {
+                                    backgroundColor: theme.colors.surface,
+                                    borderColor: theme.colors.divider,
+                                    shadowOpacity: isDarkMode ? 0.24 : 0.04,
+                                },
+                            ]}
+                        >
+                            <View
+                                style={[
+                                    styles.bentoIcon,
+                                    { backgroundColor: theme.colors.primarySoft },
+                                ]}
+                            >
+                                <Ionicons
+                                    name="timer-outline"
+                                    size={20}
+                                    color={theme.colors.primaryText}
+                                />
+                            </View>
+                            <View style={styles.bentoTextCol}>
+                                <Text
+                                    style={[
+                                        styles.bentoMetric,
+                                        {
+                                            color: theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                        },
+                                    ]}
+                                >
+                                    Ready
+                                </Text>
+                                <Text
+                                    style={[
+                                        styles.bentoLabel,
+                                        {
+                                            color: theme.colors.textSecondary,
+                                            fontFamily: theme.fonts.medium,
+                                        },
+                                    ]}
+                                >
+                                    Daily Focus & Timers
+                                </Text>
+                            </View>
+                        </View>
+                    </Animated.View>
+                ) : null}
             </View>
 
             <View style={styles.footer}>
                 {status === "error" ? (
                     <>
-                        <Pressable
-                            onPress={() => {
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                                onRetrySave();
-                            }}
-                            style={[
-                                styles.primaryBtn,
-                                {
-                                    backgroundColor: theme.colors.primary,
-                                    shadowColor: theme.colors.primary,
-                                },
-                            ]}
-                            accessibilityRole="button"
-                            accessibilityLabel="Try saving again"
-                        >
-                            <Text
-                                style={[
-                                    styles.primaryBtnText,
-                                    { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold },
-                                ]}
-                            >
-                                Try Again
-                            </Text>
-                        </Pressable>
-                        <Pressable
+                        <Button
+                            title="Try Again"
+                            variant="primary"
+                            size="lg"
+                            fullWidth
+                            haptic="medium"
+                            onPress={onRetrySave}
+                        />
+                        <Button
+                            title="Back to Review"
+                            variant="ghost"
+                            fullWidth
                             onPress={onBack}
-                            style={styles.secondaryLink}
-                            accessibilityRole="button"
-                            accessibilityLabel="Back to review"
-                        >
-                            <Text
-                                style={[
-                                    styles.secondaryLinkText,
-                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                                ]}
-                            >
-                                Back to Review
-                            </Text>
-                        </Pressable>
+                        />
                     </>
                 ) : (
-                    <Pressable
-                        onPress={() => {
-                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                            onEnterApp();
-                        }}
+                    <Button
+                        title="Start using Zen"
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        haptic="medium"
                         disabled={status === "saving"}
-                        style={[
-                            styles.primaryBtn,
-                            {
-                                backgroundColor: theme.colors.primary,
-                                shadowColor: theme.colors.primary,
-                                opacity: status === "saving" ? 0.6 : 1,
-                            },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Start using Zen"
-                    >
-                        <Text
-                            style={[
-                                styles.primaryBtnText,
-                                { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold },
-                            ]}
-                        >
-                            Start using Zen
-                        </Text>
-                        <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                    </Pressable>
+                        icon={
+                            <Ionicons
+                                name="arrow-forward"
+                                size={18}
+                                color={theme.colors.onPrimary}
+                            />
+                        }
+                        iconPosition="right"
+                        onPress={onEnterApp}
+                    />
                 )}
             </View>
         </View>
@@ -172,23 +288,63 @@ const styles = StyleSheet.create({
     },
     center: {
         flex: 1,
-        alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 12,
+        gap: 16,
+    },
+    heroCard: {
+        width: "100%",
+        borderRadius: 28,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+        overflow: "hidden",
+        ...Platform.select({
+            ios: {
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 4 },
+                shadowRadius: 12,
+            },
+            android: {
+                elevation: 2,
+            },
+            web: {
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.04)",
+            },
+        }),
+    },
+    heroCardInner: {
+        alignItems: "center",
+        paddingHorizontal: 24,
+        paddingVertical: 32,
     },
     badge: {
-        width: 88,
-        height: 88,
-        borderRadius: 28,
+        width: 78,
+        height: 78,
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: 22,
+        marginBottom: 20,
+        ...Platform.select({
+            ios: {
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.12,
+                shadowRadius: 6,
+            },
+            android: {
+                elevation: 1,
+            },
+            web: {
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
+            },
+        }),
     },
     title: {
         fontSize: 28,
         lineHeight: 34,
         textAlign: "center",
         marginBottom: 10,
+        letterSpacing: -0.3,
     },
     subtitle: {
         fontSize: 15,
@@ -196,30 +352,52 @@ const styles = StyleSheet.create({
         textAlign: "center",
         maxWidth: 300,
     },
+    bentoRow: {
+        width: "100%",
+        flexDirection: "row",
+        gap: 12,
+    },
+    bentoCard: {
+        flex: 1,
+        borderRadius: 22,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+        padding: 16,
+        gap: 12,
+        ...Platform.select({
+            ios: {
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowRadius: 8,
+            },
+            android: {
+                elevation: 1,
+            },
+            web: {
+                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.03)",
+            },
+        }),
+    },
+    bentoIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    bentoTextCol: {
+        gap: 3,
+    },
+    bentoMetric: {
+        fontSize: 22,
+        lineHeight: 26,
+        fontVariant: ["tabular-nums"],
+    },
+    bentoLabel: {
+        fontSize: 12.5,
+        lineHeight: 17,
+    },
     footer: {
         gap: 10,
-    },
-    primaryBtn: {
-        height: 54,
-        borderRadius: themeTokens.borderRadius.lg,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.25,
-        shadowRadius: 12,
-        elevation: 4,
-    },
-    primaryBtnText: {
-        fontSize: 16,
-    },
-    secondaryLink: {
-        height: 44,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    secondaryLinkText: {
-        fontSize: 14,
     },
 });

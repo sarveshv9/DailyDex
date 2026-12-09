@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { getCategoryColor } from "../../constants/categoryColors";
-import { themeTokens } from "../../constants/themeTokens";
 import { formatDurationLabel, ParsedDayBlock } from "../../utils/routineParser";
 import { parseToMinutes } from "../../utils/setupRoutines";
 import { getWakingWindowMinutes } from "./dayCanvasUtils";
@@ -71,7 +70,6 @@ export function MiniTimelineStrip({
                 styles.container,
                 {
                     backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
                 },
             ]}
             accessible
@@ -136,9 +134,9 @@ export function MiniTimelineStrip({
 
 const styles = StyleSheet.create({
     container: {
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        paddingHorizontal: 12,
+        borderRadius: 18,
+        borderWidth: 0,
+        paddingHorizontal: 14,
         paddingVertical: 10,
         gap: 6,
     },

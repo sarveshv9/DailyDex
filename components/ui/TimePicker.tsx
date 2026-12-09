@@ -1,81 +1,81 @@
-import React, { useMemo, useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useMemo } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Clock } from "lucide-react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
-import { WebTimePicker } from "../common/WebTimePicker";
 import { getSharedStyles, Theme } from "../../styles/shared";
+import {
+  WheelPicker,
+  WheelPickerOption,
+  WheelPickerWrapper,
+} from "./WheelPicker";
 
 export interface TimePickerProps {
   value: string;
   onChange: (time: string) => void;
   showQuickChips?: boolean;
+  showPreviewBadge?: boolean;
+  theme?: Theme;
 }
+
+const createArray = (length: number, add = 0): WheelPickerOption[] =>
+  Array.from({ length }, (_, i) => {
+    const val = i + add;
+    return {
+      label: val.toString().padStart(2, "0"),
+      value: val.toString(),
+    };
+  });
+
+const HOUR_OPTIONS = createArray(12, 1);
+const MINUTE_OPTIONS = createArray(60);
+const MERIDIEM_OPTIONS: WheelPickerOption[] = [
+  { label: "AM", value: "AM" },
+  { label: "PM", value: "PM" },
+];
+
+const parseTimeString = (
+  timeStr: string
+): { hour: string; minute: string; meridiem: "AM" | "PM" } => {
+  if (!timeStr) return { hour: "8", minute: "0", meridiem: "AM" };
+  const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return { hour: "8", minute: "0", meridiem: "AM" };
+  const h = Math.min(12, Math.max(1, parseInt(match[1], 10)));
+  const m = Math.min(59, Math.max(0, parseInt(match[2], 10)));
+  const ampm = match[3].toUpperCase() === "PM" ? "PM" : "AM";
+  return { hour: String(h), minute: String(m), meridiem: ampm };
+};
+
+const formatTime = (hour: string, minute: string, meridiem: "AM" | "PM"): string =>
+  `${parseInt(hour, 10)}:${minute.padStart(2, "0")} ${meridiem}`;
 
 export const TimePicker: React.FC<TimePickerProps> = ({
   value,
   onChange,
   showQuickChips = true,
+  showPreviewBadge = true,
+  theme: customTheme,
 }) => {
-  const { theme } = useTheme();
-  const { light, selection } = useAppHaptics();
+  const { theme: contextTheme } = useTheme();
+  const theme = customTheme ?? contextTheme;
+  const { light } = useAppHaptics();
   const shared = useMemo(() => getSharedStyles(theme), [theme]);
   const styles = useMemo(() => getStyles(theme), [theme]);
-  const [showAndroidPicker, setShowAndroidPicker] = useState(false);
 
-  if (Platform.OS === "web") {
-    return (
-      <View style={styles.container}>
-        <WebTimePicker value={value || "1:00 AM"} onChange={onChange} />
-      </View>
-    );
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const DateTimePicker = require("@react-native-community/datetimepicker").default;
-
-  const getDateFromString = (timeStr: string) => {
-    const now = new Date();
-    if (!timeStr) return now;
-    const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if (match) {
-      let h = parseInt(match[1], 10);
-      const m = parseInt(match[2], 10);
-      const ampm = match[3].toUpperCase();
-      if (ampm === "PM" && h < 12) h += 12;
-      if (ampm === "AM" && h === 12) h = 0;
-      now.setHours(h, m, 0, 0);
-    }
-    return now;
-  };
-
-  const currentDate = getDateFromString(value);
-
-  const handleChange = (event: any, selectedDate?: Date) => {
-    if (Platform.OS === "android") {
-      setShowAndroidPicker(false);
-    }
-    if (event?.type === "dismissed") {
-      return;
-    }
-    if (selectedDate) {
-      selection();
-      let h = selectedDate.getHours();
-      const m = selectedDate.getMinutes();
-      const ampm = h >= 12 ? "PM" : "AM";
-      h = h % 12 || 12;
-      onChange(`${h}:${String(m).padStart(2, "0")} ${ampm}`);
-    }
-  };
+  const parsed = useMemo(() => parseTimeString(value), [value]);
 
   const addMinutes = (extraMin: number) => {
     light();
-    const newDate = new Date(currentDate.getTime() + extraMin * 60 * 1000);
-    let h = newDate.getHours();
-    const m = newDate.getMinutes();
-    const ampm = h >= 12 ? "PM" : "AM";
-    h = h % 12 || 12;
-    onChange(`${h}:${String(m).padStart(2, "0")} ${ampm}`);
+    const hNum = parseInt(parsed.hour, 10) % 12;
+    const mNum = parseInt(parsed.minute, 10);
+    const total =
+      (hNum * 60 + mNum + (parsed.meridiem === "PM" ? 720 : 0) + extraMin + 1440) %
+      1440;
+    const nextH24 = Math.floor(total / 60);
+    const nextM = total % 60;
+    const nextMeridiem: "AM" | "PM" = nextH24 >= 12 ? "PM" : "AM";
+    const nextH12 = nextH24 % 12 || 12;
+    onChange(formatTime(String(nextH12), String(nextM), nextMeridiem));
   };
 
   const setNow = () => {
@@ -83,81 +83,69 @@ export const TimePicker: React.FC<TimePickerProps> = ({
     const now = new Date();
     let h = now.getHours();
     const m = Math.round(now.getMinutes() / 5) * 5;
-    const ampm = h >= 12 ? "PM" : "AM";
+    const meridiem: "AM" | "PM" = h >= 12 ? "PM" : "AM";
     h = h % 12 || 12;
-    onChange(`${h}:${String(m >= 60 ? 0 : m).padStart(2, "0")} ${ampm}`);
+    onChange(formatTime(String(h), String(m >= 60 ? 0 : m), meridiem));
   };
 
   return (
     <View style={styles.container}>
-      {/* Time Display Header */}
-      {Platform.OS === "android" ? (
-        <Pressable
-          onPress={() => {
-            light();
-            setShowAndroidPicker(true);
-          }}
-          style={({ pressed }) => [
-            styles.androidTimeButton,
-            pressed && styles.androidTimeButtonPressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={`Change time, current time is ${value || "1:00 AM"}`}
-        >
-          <View style={styles.androidTimeContent}>
-            <Clock size={18} color={theme.colors.primary} strokeWidth={2} />
-            <Text style={styles.androidTimeText}>{value || "1:00 AM"}</Text>
-          </View>
-          <Text style={styles.androidTimeHint}>Tap to change clock</Text>
-        </Pressable>
-      ) : (
+      {showPreviewBadge ? (
         <View
           style={[
             shared.badge,
             styles.previewBadge,
-            {
-              borderColor: theme.colors.border,
-            },
+            { borderColor: theme.colors.border },
           ]}
         >
           <Clock size={14} color={theme.colors.primaryText} strokeWidth={2} />
           <Text style={[shared.badgeText, styles.previewText]}>
-            {value || "1:00 AM"}
+            {value || "8:00 AM"}
           </Text>
         </View>
-      )}
+      ) : null}
 
-      {/* Native Picker */}
-      {Platform.OS === "android" ? (
-        showAndroidPicker && (
-          <DateTimePicker
-            value={currentDate}
-            mode="time"
-            display="default"
-            onChange={handleChange}
-            textColor={theme.colors.text}
-            themeVariant={theme.isDarkMode ? "dark" : "light"}
-          />
-        )
-      ) : (
-        <View style={styles.pickerWrapper}>
-          <DateTimePicker
-            value={currentDate}
-            mode="time"
-            display="spinner"
-            onChange={handleChange}
-            textColor={theme.colors.text}
-            style={{
-              height: 160,
-              alignSelf: "center",
-              width: 320,
-            }}
-            themeVariant={theme.isDarkMode ? "dark" : "light"}
-          />
-        </View>
-      )}
+      <WheelPickerWrapper theme={theme}>
+        <WheelPicker
+          options={HOUR_OPTIONS}
+          value={parsed.hour}
+          infinite
+          width={68}
+          accessibilityLabel="Hour"
+          theme={theme}
+          onValueChange={(nextHour) =>
+            onChange(formatTime(nextHour, parsed.minute, parsed.meridiem))
+          }
+        />
+        <WheelPicker
+          options={MINUTE_OPTIONS}
+          value={parsed.minute}
+          infinite
+          width={68}
+          accessibilityLabel="Minute"
+          theme={theme}
+          onValueChange={(nextMinute) =>
+            onChange(formatTime(parsed.hour, nextMinute, parsed.meridiem))
+          }
+        />
+        <WheelPicker
+          options={MERIDIEM_OPTIONS}
+          value={parsed.meridiem}
+          width={68}
+          accessibilityLabel="AM or PM"
+          theme={theme}
+          onValueChange={(nextMeridiem) =>
+            onChange(
+              formatTime(
+                parsed.hour,
+                parsed.minute,
+                nextMeridiem === "PM" ? "PM" : "AM"
+              )
+            )
+          }
+        />
+      </WheelPickerWrapper>
 
-      {/* Quick Adjust Pills */}
       {showQuickChips && (
         <View style={styles.quickRow}>
           <Pressable
@@ -211,40 +199,7 @@ const getStyles = (theme: Theme) => {
     container: {
       alignItems: "center",
       width: "100%",
-      paddingVertical: theme.spacing.sm,
-    },
-    androidTimeButton: {
-      width: "100%",
-      paddingVertical: 14,
-      paddingHorizontal: 18,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surfaceMuted,
-      borderWidth: 1.5,
-      borderColor: `${theme.colors.primary}30`,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      marginBottom: theme.spacing.sm,
-    },
-    androidTimeButtonPressed: {
-      opacity: 0.75,
-      transform: [{ scale: 0.98 }],
-    },
-    androidTimeContent: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-    },
-    androidTimeText: {
-      fontSize: 22,
-      fontFamily: theme.fonts.bold,
-      color: theme.colors.text,
-      letterSpacing: 0.5,
-    },
-    androidTimeHint: {
-      fontSize: 12,
-      fontFamily: theme.fonts.regular,
-      color: theme.colors.textSecondary,
+      paddingVertical: theme.spacing.xs,
     },
     previewBadge: {
       paddingHorizontal: 12,
@@ -256,15 +211,6 @@ const getStyles = (theme: Theme) => {
     previewText: {
       fontSize: 15,
       letterSpacing: 0.5,
-    },
-    pickerWrapper: {
-      width: "100%",
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surfaceMuted,
-      paddingVertical: theme.spacing.xs,
     },
     quickRow: {
       flexDirection: "row",

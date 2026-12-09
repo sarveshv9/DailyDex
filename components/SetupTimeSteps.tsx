@@ -34,6 +34,7 @@ import Svg, {
 } from "react-native-svg";
 import { themeTokens } from "../constants/themeTokens";
 import { useTheme } from "../context/ThemeContext";
+import { TimePicker } from "./ui/TimePicker";
 import { computeTheme } from "../stores/themeStore";
 import type { Theme } from "../styles/shared";
 import { hexToRgba } from "../utils/color";
@@ -937,20 +938,24 @@ export function StepTime({
         };
     }, [skyProgress]);
 
+    const dayBackBg = dayTheme.colors.surfaceMuted;
+    const nightBackBg = nightTheme.colors.surfaceMuted;
+    const dayBackText = dayTheme.colors.text;
+    const nightBackText = nightTheme.colors.text;
+
     const animatedBackBtnStyle = useAnimatedStyle(() => {
         'worklet';
         return {
-            backgroundColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#FFFFFF", "#0D0F17"]),
-            borderColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#EDE3DB", "#1F2330"]),
+            backgroundColor: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [dayBackBg, nightBackBg]),
         };
-    }, [skyProgress]);
+    }, [skyProgress, dayBackBg, nightBackBg]);
 
     const animatedBackTextStyle = useAnimatedStyle(() => {
         'worklet';
         return {
-            color: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], ["#111827", "#FFFFFF"]),
+            color: interpolateColor(skyProgress.value, [SKY_THEME_FROM, SKY_THEME_TO], [dayBackText, nightBackText]),
         };
-    }, [skyProgress]);
+    }, [skyProgress, dayBackText, nightBackText]);
 
     const dayPrimary = dayTheme.colors.primary;
     const nightPrimary = nightTheme.colors.primary;
@@ -1120,12 +1125,15 @@ export function StepTime({
                         importantForAccessibility={isNight ? "no-hide-descendants" : "auto"}
                         aria-hidden={isNight}
                     >
-                        <InteractiveTimeCard
-                            time={wakeTime}
-                            onChange={onUpdateWake}
-                            isSleepStep={false}
-                            theme={dayTheme}
-                        />
+                        <View style={[dayStyles.timeCardDay, { paddingVertical: 12 }]}>
+                            <TimePicker
+                                value={wakeTime}
+                                onChange={onUpdateWake}
+                                showQuickChips={false}
+                                showPreviewBadge={false}
+                                theme={dayTheme}
+                            />
+                        </View>
 
                         <View style={dayStyles.presetsRowDay}>
                             {DAY_PRESETS.map((preset) => {
@@ -1181,12 +1189,15 @@ export function StepTime({
                         importantForAccessibility={isNight ? "auto" : "no-hide-descendants"}
                         aria-hidden={!isNight}
                     >
-                        <InteractiveTimeCard
-                            time={sleepTime}
-                            onChange={onUpdateSleep}
-                            isSleepStep={true}
-                            theme={nightTheme}
-                        />
+                        <View style={[nightStyles.timeCardNight, { paddingVertical: 12 }]}>
+                            <TimePicker
+                                value={sleepTime}
+                                onChange={onUpdateSleep}
+                                showQuickChips={false}
+                                showPreviewBadge={false}
+                                theme={nightTheme}
+                            />
+                        </View>
 
                         <View style={nightStyles.presetsRowNight}>
                             {NIGHT_PRESETS.map((preset) => {
@@ -1228,11 +1239,16 @@ export function StepTime({
                                 <Ionicons
                                     name={sleepInfo.isWarning ? "alert-circle-outline" : "moon-outline"}
                                     size={26}
-                                    color={sleepInfo.isWarning ? "#FCD34D" : "#FFFFFF"}
+                                    color={sleepInfo.isWarning ? nightTheme.colors.warning : "#FFFFFF"}
                                 />
                             </View>
                             <View style={{ flex: 1 }}>
-                                <Text style={nightStyles.insightTitleNight}>
+                                <Text
+                                    style={[
+                                        nightStyles.insightTitleNight,
+                                        sleepInfo.isWarning && { color: nightTheme.colors.warningText },
+                                    ]}
+                                >
                                     {sleepInfo.text} Sleep Window
                                 </Text>
                                 <Text style={nightStyles.insightDescNight}>
@@ -1254,8 +1270,8 @@ export function StepTime({
                     <CrossfadeIcon
                         name="arrow-back"
                         size={18}
-                        dayColor="#111827"
-                        nightColor="#FFFFFF"
+                        dayColor={dayBackText}
+                        nightColor={nightBackText}
                         progress={skyProgress}
                     />
                     <Animated.Text style={[dayStyles.backTextDay, animatedBackTextStyle]}>Back</Animated.Text>
@@ -1532,12 +1548,12 @@ const makeStyles = (theme: Theme) => {
             color: "#9EA2B0",
         },
         insightNightWarning: {
-            borderColor: "#B45309",
-            backgroundColor: "#1C140D",
+            borderColor: theme.colors.warning,
+            backgroundColor: hexToRgba(theme.colors.warning, 0.14),
         },
         insightIconNightWarning: {
-            backgroundColor: "#2E1A0C",
-            borderColor: "#78350F",
+            backgroundColor: hexToRgba(theme.colors.warning, 0.22),
+            borderColor: hexToRgba(theme.colors.warning, 0.45),
         },
 
         // Quick presets
@@ -1562,16 +1578,14 @@ const makeStyles = (theme: Theme) => {
         presetChipDay: {
             flex: 1,
             paddingVertical: 9,
-            borderRadius: 14,
+            borderRadius: 999,
             backgroundColor: "#FFFFFF",
-            borderWidth: 1,
-            borderColor: "#EDE3DB",
+            borderWidth: 0,
             alignItems: "center",
             justifyContent: "center",
         },
         presetChipActiveDay: {
             backgroundColor: theme.colors.primary,
-            borderColor: theme.colors.primary,
         },
         presetTextDay: {
             fontSize: themeTokens.fonts.size.xs + 1,
@@ -1585,16 +1599,14 @@ const makeStyles = (theme: Theme) => {
         presetChipNight: {
             flex: 1,
             paddingVertical: 9,
-            borderRadius: 14,
+            borderRadius: 999,
             backgroundColor: "#0D0F17",
-            borderWidth: 1,
-            borderColor: "#1F2330",
+            borderWidth: 0,
             alignItems: "center",
             justifyContent: "center",
         },
         presetChipActiveNight: {
             backgroundColor: theme.colors.primary,
-            borderColor: theme.colors.primary,
         },
         presetTextNight: {
             fontSize: themeTokens.fonts.size.xs + 1,
@@ -1616,35 +1628,33 @@ const makeStyles = (theme: Theme) => {
             paddingBottom: 14,
         },
         backDay: {
-            height: 56,
+            minHeight: 52,
             paddingHorizontal: 24,
-            borderRadius: 22,
-            backgroundColor: "#FFFFFF",
-            borderWidth: 1,
-            borderColor: "#EDE3DB",
+            borderRadius: 999,
+            backgroundColor: theme.colors.surfaceMuted,
+            borderWidth: 0,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
         },
         backNight: {
-            height: 56,
+            minHeight: 52,
             paddingHorizontal: 24,
-            borderRadius: 22,
-            backgroundColor: "#0D0F17",
-            borderWidth: 1,
-            borderColor: "#1F2330",
+            borderRadius: 999,
+            backgroundColor: theme.colors.surfaceMuted,
+            borderWidth: 0,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
         },
-        backTextDay: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: "#111827" },
-        backTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: "#FFFFFF" },
+        backTextDay: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.text },
+        backTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.text },
         next: {
             flex: 1,
-            height: 56,
-            borderRadius: 22,
+            minHeight: 52,
+            borderRadius: 999,
             backgroundColor: theme.colors.primary,
             flexDirection: "row",
             alignItems: "center",

@@ -41,6 +41,12 @@ jest.mock("../utils/haptics", () => ({
 
 import { useThemeStore } from "../stores/themeStore";
 import { ThemeProvider } from "../context/ThemeContext";
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(),
+  AndroidImportance: { MAX: 5 },
+}));
+
 import { InteractiveTimeCard } from "../components/SetupTimeSteps";
 
 describe("InteractiveTimeCard Theme Adaptation (UIUX-01)", () => {

@@ -21,6 +21,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../context/ThemeContext";
 import { Theme } from "../styles/shared";
+import { Button } from "../components/ui/Button";
 import { showDialog } from "../stores/dialogStore";
 import { useSetupStore } from "../stores/setupStore";
 import * as Haptics from "../utils/haptics";
@@ -912,8 +913,11 @@ export default function SetupScreen() {
                             You have an unfinished schedule saved from earlier. Would you like to pick up where you left off?
                         </Text>
                         <View style={styles.modalActions}>
-                            <Pressable
-                                style={styles.modalPrimaryBtn}
+                            <Button
+                                title="Resume Setup"
+                                variant="primary"
+                                fullWidth
+                                haptic="none"
                                 onPress={() => {
                                     Haptics.selectionAsync();
                                     if (resumeDraftCandidate) {
@@ -921,19 +925,18 @@ export default function SetupScreen() {
                                     }
                                     setResumeDraftCandidate(null);
                                 }}
-                            >
-                                <Text style={styles.modalPrimaryBtnText}>Resume Setup</Text>
-                            </Pressable>
-                            <Pressable
-                                style={styles.modalSecondaryBtn}
+                            />
+                            <Button
+                                title="Start Fresh"
+                                variant="secondary"
+                                fullWidth
+                                haptic="none"
                                 onPress={() => {
                                     Haptics.softAsync();
                                     clearPersistedDraft();
                                     setResumeDraftCandidate(null);
                                 }}
-                            >
-                                <Text style={styles.modalSecondaryBtnText}>Start Fresh</Text>
-                            </Pressable>
+                            />
                         </View>
                     </View>
                 </View>
@@ -975,46 +978,42 @@ export default function SetupScreen() {
                         <View style={styles.modalActions}>
                             {draft.activities.length > 0 ? (
                                 <>
-                                    <Pressable
-                                        style={styles.modalPrimaryBtn}
+                                    <Button
+                                        title="Keep What I've Entered"
+                                        variant="primary"
+                                        fullWidth
                                         onPress={() => {
                                             setSkipModalVisible(false);
                                             handleSkipSaveEntered();
                                         }}
-                                    >
-                                        <Text style={styles.modalPrimaryBtnText}>
-                                            Keep What I&apos;ve Entered
-                                        </Text>
-                                    </Pressable>
-                                    <Pressable
-                                        style={styles.modalSecondaryBtn}
+                                    />
+                                    <Button
+                                        title="Discard Everything"
+                                        variant="secondary"
+                                        fullWidth
                                         onPress={() => {
                                             setSkipModalVisible(false);
                                             handleSkipSaveMinimal();
                                         }}
-                                    >
-                                        <Text style={styles.modalSecondaryBtnText}>
-                                            Discard Everything
-                                        </Text>
-                                    </Pressable>
+                                    />
                                 </>
                             ) : (
-                                <Pressable
-                                    style={styles.modalPrimaryBtn}
+                                <Button
+                                    title="Yes, Skip Setup"
+                                    variant="primary"
+                                    fullWidth
                                     onPress={() => {
                                         setSkipModalVisible(false);
                                         handleSkipSaveMinimal();
                                     }}
-                                >
-                                    <Text style={styles.modalPrimaryBtnText}>Yes, Skip Setup</Text>
-                                </Pressable>
+                                />
                             )}
-                            <Pressable
-                                style={styles.modalCancelBtn}
+                            <Button
+                                title="Keep Editing"
+                                variant="ghost"
+                                fullWidth
                                 onPress={() => setSkipModalVisible(false)}
-                            >
-                                <Text style={styles.modalCancelText}>Keep Editing</Text>
-                            </Pressable>
+                            />
                         </View>
                     </Pressable>
                 </Pressable>
@@ -1034,7 +1033,7 @@ const getStyles = (theme: Theme) =>
         },
         modalBackdrop: {
             flex: 1,
-            backgroundColor: "rgba(0,0,0,0.55)",
+            backgroundColor: theme.colors.scrim,
             alignItems: "center",
             justifyContent: "center",
             padding: 24,
@@ -1046,8 +1045,7 @@ const getStyles = (theme: Theme) =>
             borderRadius: 24,
             padding: 24,
             alignItems: "center",
-            borderWidth: 1,
-            borderColor: theme.colors.border,
+            borderWidth: 0,
         },
         modalIconWrap: {
             width: 56,
@@ -1076,44 +1074,5 @@ const getStyles = (theme: Theme) =>
         modalActions: {
             width: "100%",
             gap: 10,
-        },
-        modalPrimaryBtn: {
-            width: "100%",
-            height: 48,
-            borderRadius: 14,
-            backgroundColor: theme.colors.primary,
-            alignItems: "center",
-            justifyContent: "center",
-        },
-        modalPrimaryBtnText: {
-            fontSize: 14,
-            fontFamily: theme.fonts.bold,
-            color: theme.colors.onPrimary,
-        },
-        modalSecondaryBtn: {
-            width: "100%",
-            height: 46,
-            borderRadius: 14,
-            backgroundColor: theme.colors.surfaceMuted,
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-            alignItems: "center",
-            justifyContent: "center",
-        },
-        modalSecondaryBtnText: {
-            fontSize: 13.5,
-            fontFamily: theme.fonts.bold,
-            color: theme.colors.textSecondary,
-        },
-        modalCancelBtn: {
-            width: "100%",
-            height: 40,
-            alignItems: "center",
-            justifyContent: "center",
-        },
-        modalCancelText: {
-            fontSize: 13,
-            fontFamily: theme.fonts.medium,
-            color: theme.colors.textSecondary,
         },
     });

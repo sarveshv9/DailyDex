@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import {
-    Modal,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -8,11 +7,12 @@ import {
     TextInput,
     View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
-import { themeTokens } from "../../constants/themeTokens";
+import { getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { Button } from "../ui/Button";
+import { ModalSheet } from "../ui/ModalSheet";
 import { ActivityTemplate, CategoryKey } from "./stepPick/types";
 import { TEMPLATES } from "./stepPick/templates";
 import { CategoryTabs } from "./stepPick/CategoryTabs";
@@ -37,6 +37,7 @@ export function AddHabitModal({
     onClose,
 }: AddHabitModalProps) {
     const { theme } = useTheme();
+    const shared = useMemo(() => getSharedStyles(theme), [theme]);
     const [activeCategory, setActiveCategory] = useState<CategoryKey>("morning");
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -86,17 +87,12 @@ export function AddHabitModal({
     };
 
     return (
-        <Modal
-            visible={visible}
-            animationType="slide"
-            presentationStyle="pageSheet"
-            onRequestClose={onClose}
-        >
-            <SafeAreaView
-                style={[
-                    styles.container,
-                    { backgroundColor: theme.colors.background },
-                ]}
+        <>
+            <ModalSheet
+                visible={visible}
+                onClose={onClose}
+                showCloseButton={false}
+                contentContainerStyle={styles.sheetContainer}
             >
                 {/* Header */}
                 <View
@@ -129,30 +125,12 @@ export function AddHabitModal({
                             Tap any habit to add or remove it from your schedule.
                         </Text>
                     </View>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onClose();
-                        }}
-                        style={[
-                            styles.doneBtn,
-                            { backgroundColor: theme.colors.primary },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Done adding habits"
-                    >
-                        <Text
-                            style={[
-                                styles.doneBtnText,
-                                {
-                                    color: theme.colors.onPrimary,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            Done
-                        </Text>
-                    </Pressable>
+                    <Button
+                        title="Done"
+                        variant="primary"
+                        size="sm"
+                        onPress={onClose}
+                    />
                 </View>
 
                 {/* Category Tabs + Search Toggle */}
@@ -172,15 +150,7 @@ export function AddHabitModal({
                 />
 
                 {isSearchOpen && (
-                    <View
-                        style={[
-                            styles.searchBox,
-                            {
-                                backgroundColor: theme.colors.surfaceMuted,
-                                borderColor: theme.colors.border,
-                            },
-                        ]}
-                    >
+                    <View style={[shared.inputWrapper, styles.searchBox]}>
                         <Ionicons
                             name="search-outline"
                             size={18}
@@ -189,11 +159,8 @@ export function AddHabitModal({
                         />
                         <TextInput
                             style={[
+                                shared.textInput,
                                 styles.searchInput,
-                                {
-                                    color: theme.colors.text,
-                                    fontFamily: theme.fonts.medium,
-                                },
                             ]}
                             placeholder="Search all habits…"
                             placeholderTextColor={theme.colors.textSecondary}
@@ -250,64 +217,52 @@ export function AddHabitModal({
                         ))
                     )}
 
-                    <Pressable
-                        style={[
-                            styles.customBtn,
-                            {
-                                borderColor: theme.colors.primary,
-                                backgroundColor: theme.colors.primarySoft,
-                            },
-                        ]}
-                        onPress={() => {
-                            Haptics.selectionAsync();
-                            setShowCustomSheet(true);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel="Create custom habit"
-                    >
-                        <Ionicons
-                            name="add-circle-outline"
-                            size={18}
-                            color={theme.colors.primary}
+                    <View style={{ marginTop: 8 }}>
+                        <Button
+                            title="Create Custom Habit"
+                            variant="secondary"
+                            size="md"
+                            fullWidth
+                            icon={
+                                <Ionicons
+                                    name="add-circle-outline"
+                                    size={18}
+                                    color={theme.colors.primary}
+                                />
+                            }
+                            onPress={() => {
+                                Haptics.selectionAsync();
+                                setShowCustomSheet(true);
+                            }}
                         />
-                        <Text
-                            style={[
-                                styles.customBtnText,
-                                {
-                                    color: theme.colors.primary,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            Create Custom Habit
-                        </Text>
-                    </Pressable>
+                    </View>
                 </ScrollView>
+            </ModalSheet>
 
-                <CustomHabitSheet
-                    visible={showCustomSheet}
-                    initialCategory={activeCategory}
-                    initialName={searchQuery.trim()}
-                    existingTemplates={allTemplates}
-                    onClose={() => setShowCustomSheet(false)}
-                    onSaveNew={handleSaveNewCustom}
-                    onSelectExisting={handleSelectExistingCustom}
-                />
-            </SafeAreaView>
-        </Modal>
+            <CustomHabitSheet
+                visible={showCustomSheet}
+                initialCategory={activeCategory}
+                initialName={searchQuery.trim()}
+                existingTemplates={allTemplates}
+                onClose={() => setShowCustomSheet(false)}
+                onSaveNew={handleSaveNewCustom}
+                onSelectExisting={handleSelectExistingCustom}
+            />
+        </>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
+    sheetContainer: {
+        height: "88%",
+        paddingHorizontal: 0,
     },
     header: {
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
         paddingHorizontal: 20,
-        paddingVertical: 14,
+        paddingBottom: 14,
         borderBottomWidth: StyleSheet.hairlineWidth,
     },
     title: {
@@ -317,32 +272,18 @@ const styles = StyleSheet.create({
         fontSize: 13,
         marginTop: 2,
     },
-    doneBtn: {
-        paddingHorizontal: 16,
-        paddingVertical: 9,
-        borderRadius: themeTokens.borderRadius.md,
-    },
-    doneBtnText: {
-        fontSize: 14,
-    },
     searchBox: {
-        flexDirection: "row",
-        alignItems: "center",
         marginHorizontal: 20,
         marginBottom: 10,
-        paddingHorizontal: 12,
-        height: 44,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        height: 48,
     },
     searchInput: {
-        flex: 1,
         fontSize: 14,
     },
     listContent: {
         paddingHorizontal: 20,
         paddingTop: 4,
-        paddingBottom: 32,
+        paddingBottom: 24,
         gap: 8,
     },
     emptyWrap: {
@@ -352,19 +293,5 @@ const styles = StyleSheet.create({
     emptyText: {
         fontSize: 14,
         textAlign: "center",
-    },
-    customBtn: {
-        marginTop: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        borderStyle: "dashed",
-    },
-    customBtnText: {
-        fontSize: 14,
     },
 });

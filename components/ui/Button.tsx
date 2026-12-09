@@ -50,6 +50,8 @@ export interface ButtonProps {
   textStyle?: StyleProp<TextStyle>;
   fullWidth?: boolean;
   hitSlop?: Insets;
+  accessibilityLabel?: string;
+  singleLine?: boolean;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -67,6 +69,8 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   fullWidth = false,
   hitSlop,
+  accessibilityLabel,
+  singleLine = false,
 }) => {
   const { theme } = useTheme();
   const { light, medium, heavy, soft, rigid, selection, success, warning } =
@@ -133,6 +137,7 @@ export const Button: React.FC<ButtonProps> = ({
       hitSlop={resolvedHitSlop}
       style={fullWidth ? styles.fullWidth : undefined}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: disabled || loading }}
     >
       <Animated.View
@@ -150,7 +155,15 @@ export const Button: React.FC<ButtonProps> = ({
           )}
           {isTextContent ? (
             <Text
-              style={[styles.text, disabled && styles.disabledText, textStyle]}
+              numberOfLines={singleLine ? 1 : undefined}
+              adjustsFontSizeToFit={singleLine}
+              minimumFontScale={singleLine ? 0.82 : undefined}
+              style={[
+                styles.text,
+                singleLine && { flexShrink: 1 },
+                disabled && styles.disabledText,
+                textStyle,
+              ]}
             >
               {displayContent}
             </Text>

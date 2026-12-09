@@ -9,7 +9,6 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityTemplate, CategoryDef, CategoryKey } from "./types";
 import { useTheme } from "../../../context/ThemeContext";
-import { themeTokens } from "../../../constants/themeTokens";
 import * as Haptics from "../../../utils/haptics";
 
 export const CATEGORIES: CategoryDef[] = [
@@ -64,10 +63,7 @@ export function CategoryTabs({
                         {
                             backgroundColor: isSearchActive
                                 ? theme.colors.primary
-                                : theme.colors.surface,
-                            borderColor: isSearchActive
-                                ? theme.colors.primary
-                                : theme.colors.border,
+                                : theme.colors.surfaceMuted,
                         },
                         pressed && styles.pillPressed,
                     ]}
@@ -104,10 +100,7 @@ export function CategoryTabs({
                                 {
                                     backgroundColor: isTabActive
                                         ? theme.colors.primary
-                                        : theme.colors.surface,
-                                    borderColor: isTabActive
-                                        ? theme.colors.primary
-                                        : theme.colors.border,
+                                        : theme.colors.surfaceMuted,
                                 },
                                 pressed && styles.pillPressed,
                             ]}
@@ -143,15 +136,8 @@ export function CategoryTabs({
                                         styles.badge,
                                         {
                                             backgroundColor: isTabActive
-                                                ? theme.isDarkMode
-                                                    ? "rgba(255, 255, 255, 0.28)"
-                                                    : "rgba(0, 0, 0, 0.18)"
+                                                ? theme.colors.surface
                                                 : theme.colors.primarySoft,
-                                            borderColor: isTabActive
-                                                ? theme.isDarkMode
-                                                    ? "rgba(255, 255, 255, 0.35)"
-                                                    : "rgba(0, 0, 0, 0.22)"
-                                                : theme.colors.primary,
                                         },
                                     ]}
                                 >
@@ -159,9 +145,7 @@ export function CategoryTabs({
                                         style={[
                                             styles.badgeText,
                                             {
-                                                color: isTabActive
-                                                    ? theme.colors.onPrimary
-                                                    : theme.colors.primary,
+                                                color: theme.colors.primaryText,
                                                 fontFamily: theme.fonts.bold,
                                             },
                                         ]}
@@ -192,8 +176,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         paddingHorizontal: 14,
         paddingVertical: 8,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1.5,
+        borderRadius: 999,
+        borderWidth: 0,
         minHeight: 40,
         gap: 6,
     },
@@ -207,11 +191,11 @@ const styles = StyleSheet.create({
     badge: {
         minWidth: 19,
         height: 19,
-        borderRadius: themeTokens.borderRadius.full,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 5,
-        borderWidth: 1,
+        borderWidth: 0,
     },
     badgeText: {
         fontSize: 10.5,
@@ -219,8 +203,8 @@ const styles = StyleSheet.create({
     searchBtn: {
         width: 40,
         height: 40,
-        borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1.5,
+        borderRadius: 999,
+        borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
     },

@@ -77,6 +77,12 @@ jest.mock("../utils/haptics", () => ({
 
 import { useThemeStore } from "../stores/themeStore";
 import { ThemeProvider } from "../context/ThemeContext";
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(),
+  AndroidImportance: { MAX: 5 },
+}));
+
 import { StepTime } from "../components/SetupTimeSteps";
 
 describe("StepTime Navigation Buttons", () => {
@@ -227,7 +233,7 @@ describe("StepTime Navigation Buttons", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("renders next and back buttons with unified 56px height and 22px border radius", () => {
+  it("renders next and back buttons with unified pill geometry (52px minHeight, 999px border radius)", () => {
     let testRenderer: renderer.ReactTestRenderer;
     act(() => {
       testRenderer = renderer.create(
@@ -261,10 +267,10 @@ describe("StepTime Navigation Buttons", () => {
     const flatNextStyle = Object.assign({}, ...[nextBtn?.props.style].flat().filter(Boolean));
     const flatBackStyle = Object.assign({}, ...[backBtn?.props.style].flat().filter(Boolean));
 
-    expect(flatNextStyle.height).toBe(56);
-    expect(flatNextStyle.borderRadius).toBe(22);
-    expect(flatBackStyle.height).toBe(56);
-    expect(flatBackStyle.borderRadius).toBe(22);
+    expect(flatNextStyle.minHeight).toBe(52);
+    expect(flatNextStyle.borderRadius).toBe(999);
+    expect(flatBackStyle.minHeight).toBe(52);
+    expect(flatBackStyle.borderRadius).toBe(999);
   });
 
   it("switches active layer interactivity and accessibility cleanly across Day -> Night -> Day", () => {

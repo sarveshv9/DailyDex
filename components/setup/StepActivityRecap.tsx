@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
@@ -9,6 +10,9 @@ import {
     DraftActivity,
     minutesToTime12h,
 } from "../../utils/setupDraft";
+import { AppSwitch } from "../ui/AppSwitch";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 const DAY_SHORT: Record<DayIndex, string> = {
     0: "Sun",
@@ -70,6 +74,13 @@ export function StepActivityRecap({
     const { theme } = useTheme();
     const isFlexible = activity.flexibility === "flexible";
 
+    const primarySlot = activity.slots[0];
+    const primaryDaysLabel = primarySlot ? formatDaysList(primarySlot.days) : "—";
+    const primaryStart = primarySlot?.start ?? 9 * 60;
+    const primaryEnd = (primaryStart + (primarySlot?.duration ?? 60)) % 1440;
+    const primaryTimeLabel = `${minutesToTime12h(primaryStart)} – ${minutesToTime12h(primaryEnd)}`;
+    const extraSlotsCount = Math.max(0, activity.slots.length - 1);
+
     const uncertainFields: string[] = [];
     if (activity.fieldStatus.days === "parsed-uncertain") uncertainFields.push("days");
     if (activity.fieldStatus.time === "parsed-uncertain") uncertainFields.push("times");
@@ -91,300 +102,506 @@ export function StepActivityRecap({
         onConfirm(confirmed);
     };
 
+    const cardElevation = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        {activity.title} · {activityIndex + 1} of {totalActivities}
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    Does this look right?
-                </Text>
-            </View>
-
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
+                <SetupStepHeader
+                    eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
+                    title="Does this look right?"
+                    icon="checkmark-circle-outline"
+                    gradientHero={false}
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
+
                 <View
                     style={[
                         styles.recapCard,
                         {
                             backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.border,
+                            borderColor: theme.colors.divider,
                         },
+                        cardElevation,
                     ]}
                 >
-                    <Text
+                    <LinearGradient
+                        colors={[theme.colors.primarySoft, theme.colors.surface]}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.2, y: 0.95 }}
+                        style={styles.recapGradient}
+                    >
+                        <View style={styles.recapHeader}>
+                            <Text
+                                style={[
+                                    styles.recapTitle,
+                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                {activity.title}
+                            </Text>
+                            {activity.updatedFromSpeech && (
+                                <View
+                                    style={[
+                                        styles.speechBadge,
+                                        { backgroundColor: theme.colors.surface },
+                                    ]}
+                                >
+                                    <Ionicons name="mic-outline" size={12} color={theme.colors.primaryText} />
+                                    <Text
+                                        style={{
+                                            color: theme.colors.primaryText,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 11,
+                                        }}
+                                    >
+                                        Updated from speech
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
+
+                        {/* 2-Column Metadata Grid */}
+                        <View style={styles.metaGrid}>
+                            <View
+                                style={[
+                                    styles.metaTile,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderColor: theme.colors.divider,
+                                    },
+                                ]}
+                            >
+                                <View style={styles.metaTileTop}>
+                                    <View
+                                        style={[
+                                            styles.metaIconBadge,
+                                            { backgroundColor: theme.colors.primarySoft },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="calendar-outline"
+                                            size={13}
+                                            color={theme.colors.primaryText}
+                                        />
+                                    </View>
+                                    <Text
+                                        style={[
+                                            styles.metaTileLabel,
+                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        Days
+                                    </Text>
+                                </View>
+                                <Text
+                                    style={[
+                                        styles.metaTileValue,
+                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                    ]}
+                                    numberOfLines={2}
+                                >
+                                    {primaryDaysLabel}
+                                </Text>
+                            </View>
+
+                            <View
+                                style={[
+                                    styles.metaTile,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderColor: theme.colors.divider,
+                                    },
+                                ]}
+                            >
+                                <View style={styles.metaTileTop}>
+                                    <View
+                                        style={[
+                                            styles.metaIconBadge,
+                                            { backgroundColor: theme.colors.primarySoft },
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="time-outline"
+                                            size={13}
+                                            color={theme.colors.primaryText}
+                                        />
+                                    </View>
+                                    <Text
+                                        style={[
+                                            styles.metaTileLabel,
+                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        Time
+                                    </Text>
+                                </View>
+                                <Text
+                                    style={[
+                                        styles.metaTileValue,
+                                        {
+                                            color: theme.colors.text,
+                                            fontFamily: theme.fonts.bold,
+                                            fontVariant: ["tabular-nums"],
+                                        },
+                                    ]}
+                                    numberOfLines={2}
+                                >
+                                    {primaryTimeLabel}
+                                    {extraSlotsCount > 0 ? ` (+${extraSlotsCount})` : ""}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {uncertainFields.length > 0 && (
+                            <View
+                                style={[
+                                    styles.uncertainBox,
+                                    {
+                                        backgroundColor: theme.colors.surfaceMuted,
+                                        borderLeftColor: theme.colors.warning,
+                                    },
+                                ]}
+                            >
+                                <Ionicons
+                                    name="alert-circle-outline"
+                                    size={15}
+                                    color={theme.colors.warning}
+                                />
+                                <Text
+                                    style={{
+                                        flex: 1,
+                                        color: theme.colors.warningText,
+                                        fontFamily: theme.fonts.medium,
+                                        fontSize: 12,
+                                    }}
+                                >
+                                    Please check {uncertainFields.join(" & ")} before confirming.
+                                </Text>
+                            </View>
+                        )}
+                    </LinearGradient>
+                </View>
+
+                {/* Grouped Settings-Style Card: Flexibility + Edit Links */}
+                <View
+                    style={[
+                        styles.groupedCard,
+                        {
+                            backgroundColor: theme.colors.surface,
+                            borderColor: theme.colors.divider,
+                        },
+                        cardElevation,
+                    ]}
+                >
+                    <View
                         style={[
-                            styles.recapTitle,
-                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                            styles.settingsRow,
+                            {
+                                borderBottomWidth: StyleSheet.hairlineWidth,
+                                borderBottomColor: theme.colors.divider,
+                            },
                         ]}
                     >
-                        {activity.title}
-                    </Text>
-                    <Text
-                        style={[
-                            styles.recapSummary,
-                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                        ]}
-                    >
-                        {formatActivitySummaryLine(activity)}
-                    </Text>
-
-                    {activity.updatedFromSpeech && (
-                        <Text
-                            style={{
-                                color: theme.colors.primaryText,
-                                fontFamily: theme.fonts.medium,
-                                fontSize: 12,
-                            }}
-                        >
-                            Updated from what you said
-                        </Text>
-                    )}
-
-                    {uncertainFields.length > 0 && (
                         <View
                             style={[
-                                styles.uncertainBox,
-                                { backgroundColor: theme.isDarkMode ? "#2D1E0F" : "#FEF3C7" },
+                                styles.iconTile,
+                                { backgroundColor: theme.colors.primarySoft },
                             ]}
                         >
                             <Ionicons
-                                name="alert-circle-outline"
-                                size={15}
-                                color={theme.isDarkMode ? "#FCD34D" : "#92400E"}
+                                name="swap-horizontal-outline"
+                                size={18}
+                                color={theme.colors.primaryText}
                             />
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
                             <Text
                                 style={{
-                                    flex: 1,
-                                    color: theme.isDarkMode ? "#FCD34D" : "#92400E",
-                                    fontFamily: theme.fonts.medium,
-                                    fontSize: 12.5,
+                                    color: theme.colors.text,
+                                    fontFamily: theme.fonts.bold,
+                                    fontSize: 14,
                                 }}
                             >
-                                Please check {uncertainFields.join(" & ")} before confirming.
+                                Can this move if something clashes?
+                            </Text>
+                            <Text
+                                style={{
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.regular,
+                                    fontSize: 12,
+                                }}
+                            >
+                                {isFlexible
+                                    ? "Flexible — we can shift it around fixed events"
+                                    : "Fixed — we'll protect this time slot"}
                             </Text>
                         </View>
-                    )}
-
-                    <View style={styles.editLinksRow}>
-                        <Pressable
-                            onPress={() => onEditField("days")}
-                            style={[styles.editChip, { backgroundColor: theme.colors.surfaceMuted }]}
-                        >
-                            <Text style={[styles.editChipText, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
-                                Edit days
-                            </Text>
-                        </Pressable>
-                        <Pressable
-                            onPress={() => onEditField("time")}
-                            style={[styles.editChip, { backgroundColor: theme.colors.surfaceMuted }]}
-                        >
-                            <Text style={[styles.editChipText, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
-                                Edit time
-                            </Text>
-                        </Pressable>
-                        <Pressable
-                            onPress={() => onEditField("variation")}
-                            style={[styles.editChip, { backgroundColor: theme.colors.surfaceMuted }]}
-                        >
-                            <Text style={[styles.editChipText, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
-                                Edit day differences
-                            </Text>
-                        </Pressable>
-                    </View>
-                </View>
-
-                <View
-                    style={[
-                        styles.flexCard,
-                        {
-                            backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.border,
-                        },
-                    ]}
-                >
-                    <View style={{ flex: 1, gap: 2 }}>
-                        <Text
-                            style={{
-                                color: theme.colors.text,
-                                fontFamily: theme.fonts.bold,
-                                fontSize: 14.5,
+                        <AppSwitch
+                            value={isFlexible}
+                            onValueChange={(val) => {
+                                onUpdateActivity({
+                                    ...activity,
+                                    flexibility: val ? "flexible" : "fixed",
+                                });
                             }}
+                        />
+                    </View>
+
+                    <Pressable
+                        onPress={() => onEditField("days")}
+                        style={({ pressed }) => [
+                            styles.settingsRow,
+                            {
+                                borderBottomWidth: StyleSheet.hairlineWidth,
+                                borderBottomColor: theme.colors.divider,
+                                opacity: pressed ? 0.7 : 1,
+                            },
+                        ]}
+                    >
+                        <View
+                            style={[
+                                styles.iconTile,
+                                { backgroundColor: theme.colors.primarySoft },
+                            ]}
                         >
-                            Can this move if something clashes?
+                            <Ionicons
+                                name="calendar-outline"
+                                size={18}
+                                color={theme.colors.primaryText}
+                            />
+                        </View>
+                        <Text
+                            style={[
+                                styles.rowLabel,
+                                { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                            ]}
+                        >
+                            Edit days
                         </Text>
                         <Text
-                            style={{
-                                color: theme.colors.textSecondary,
-                                fontFamily: theme.fonts.regular,
-                                fontSize: 12.5,
-                            }}
+                            style={[
+                                styles.rowValue,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                            ]}
+                            numberOfLines={1}
                         >
-                            {isFlexible
-                                ? "Flexible — we can shift it around fixed events"
-                                : "Fixed — we'll protect this time slot"}
+                            {primaryDaysLabel}
                         </Text>
-                    </View>
-                    <Switch
-                        value={isFlexible}
-                        onValueChange={(val) => {
-                            Haptics.selectionAsync();
-                            onUpdateActivity({
-                                ...activity,
-                                flexibility: val ? "flexible" : "fixed",
-                            });
-                        }}
-                    />
+                        <Ionicons
+                            name="chevron-forward"
+                            size={16}
+                            color={theme.colors.textSecondary}
+                        />
+                    </Pressable>
+
+                    <Pressable
+                        onPress={() => onEditField("time")}
+                        style={({ pressed }) => [
+                            styles.settingsRow,
+                            {
+                                borderBottomWidth: StyleSheet.hairlineWidth,
+                                borderBottomColor: theme.colors.divider,
+                                opacity: pressed ? 0.7 : 1,
+                            },
+                        ]}
+                    >
+                        <View
+                            style={[
+                                styles.iconTile,
+                                { backgroundColor: theme.colors.primarySoft },
+                            ]}
+                        >
+                            <Ionicons
+                                name="time-outline"
+                                size={18}
+                                color={theme.colors.primaryText}
+                            />
+                        </View>
+                        <Text
+                            style={[
+                                styles.rowLabel,
+                                { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                            ]}
+                        >
+                            Edit time
+                        </Text>
+                        <Text
+                            style={[
+                                styles.rowValue,
+                                {
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.medium,
+                                    fontVariant: ["tabular-nums"],
+                                },
+                            ]}
+                            numberOfLines={1}
+                        >
+                            {primaryTimeLabel}
+                        </Text>
+                        <Ionicons
+                            name="chevron-forward"
+                            size={16}
+                            color={theme.colors.textSecondary}
+                        />
+                    </Pressable>
+
+                    <Pressable
+                        onPress={() => onEditField("variation")}
+                        style={({ pressed }) => [
+                            styles.settingsRow,
+                            { opacity: pressed ? 0.7 : 1 },
+                        ]}
+                    >
+                        <View
+                            style={[
+                                styles.iconTile,
+                                { backgroundColor: theme.colors.primarySoft },
+                            ]}
+                        >
+                            <Ionicons
+                                name="options-outline"
+                                size={18}
+                                color={theme.colors.primaryText}
+                            />
+                        </View>
+                        <Text
+                            style={[
+                                styles.rowLabel,
+                                { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                            ]}
+                        >
+                            Edit day differences
+                        </Text>
+                        <Ionicons
+                            name="chevron-forward"
+                            size={16}
+                            color={theme.colors.textSecondary}
+                        />
+                    </Pressable>
                 </View>
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                <Pressable
-                    style={[
-                        styles.nextBtn,
-                        { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                    ]}
-                    onPress={handleConfirm}
-                >
-                    <Text style={[styles.nextBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                        Looks right
-                    </Text>
-                    <Ionicons name="checkmark" size={18} color={theme.colors.onPrimary} />
-                </Pressable>
-            </View>
+            <SetupBottomBar
+                onBack={onBack}
+                onNext={handleConfirm}
+                nextLabel="Looks right"
+                nextIcon={<Ionicons name="checkmark" size={18} color={theme.colors.onPrimary} />}
+            />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
+    scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 14 },
+    recapCard: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        overflow: "hidden",
+    },
+    recapGradient: {
+        padding: 20,
+        gap: 14,
+    },
+    recapHeader: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
+        gap: 8,
+        flexWrap: "wrap",
     },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 24, gap: 14 },
-    recapCard: {
-        borderRadius: themeTokens.borderRadius.xl,
-        borderWidth: 1.5,
-        padding: 18,
+    recapTitle: { fontSize: 20 },
+    speechBadge: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    metaGrid: {
+        flexDirection: "row",
         gap: 10,
     },
-    recapTitle: { fontSize: 18 },
-    recapSummary: { fontSize: 14.5, lineHeight: 21 },
+    metaTile: {
+        flex: 1,
+        borderRadius: 18,
+        borderWidth: 1.5,
+        padding: 12,
+        gap: 6,
+    },
+    metaTileTop: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+    },
+    metaIconBadge: {
+        width: 24,
+        height: 24,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    metaTileLabel: {
+        fontSize: 12,
+    },
+    metaTileValue: {
+        fontSize: 14,
+        lineHeight: 19,
+    },
     uncertainBox: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
         padding: 10,
         borderRadius: themeTokens.borderRadius.md,
+        borderLeftWidth: 3,
     },
-    editLinksRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
-    editChip: {
-        paddingHorizontal: 12,
-        paddingVertical: 7,
-        borderRadius: themeTokens.borderRadius.full,
+    groupedCard: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        overflow: "hidden",
     },
-    editChipText: { fontSize: 12 },
-    flexCard: {
+    settingsRow: {
         flexDirection: "row",
         alignItems: "center",
-        padding: 16,
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1,
-        gap: 12,
-    },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
+        paddingHorizontal: 18,
         paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
+        gap: 12,
     },
-    backBtn: {
-        flexDirection: "row",
+    iconTile: {
+        width: 36,
+        height: 36,
+        borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
     },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
+    rowLabel: {
         flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
+        fontSize: 14,
     },
-    nextBtnText: { fontSize: 15 },
+    rowValue: {
+        fontSize: 13,
+        maxWidth: 150,
+    },
 });

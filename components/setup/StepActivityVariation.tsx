@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
@@ -11,7 +11,10 @@ import {
     minutesToTime12h,
     timeStrToMinutes,
 } from "../../utils/setupDraft";
-import { InteractiveTimeCard } from "../SetupTimeSteps";
+import { TimePicker } from "../ui/TimePicker";
+import { AppSwitch } from "../ui/AppSwitch";
+import { SetupBottomBar } from "./SetupBottomBar";
+import { SetupStepHeader } from "./SetupStepHeader";
 
 const DAY_LABELS: Record<DayIndex, string> = {
     0: "Sun",
@@ -144,57 +147,44 @@ export function StepActivityVariation({
         });
     };
 
+    const cardElevation = Platform.select({
+        ios: {
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+            shadowRadius: 8,
+        },
+        android: { elevation: 2 },
+        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+    });
+
     return (
         <View style={styles.container}>
-            <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        {activity.title} · {activityIndex + 1} of {totalActivities}
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    {mode === "ask"
-                        ? `Is ${activity.title} the same time on all of those days?`
-                        : mode === "per-day"
-                        ? `Set each day for ${activity.title}`
-                        : "Which day(s) are different?"}
-                </Text>
-            </View>
-
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
+                <SetupStepHeader
+                    eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
+                    title={
+                        mode === "ask"
+                            ? `Is ${activity.title} the same time on all of those days?`
+                            : mode === "per-day"
+                            ? `Set each day for ${activity.title}`
+                            : "Which day(s) are different?"
+                    }
+                    icon="options-outline"
+                    gradientHero={true}
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                    skipLabel="Skip All"
+                />
+
                 {mode === "ask" && (
-                    <View style={{ gap: 14 }}>
+                    <View style={styles.bentoGrid}>
                         <Pressable
                             onPress={() => {
                                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -208,29 +198,33 @@ export function StepActivityVariation({
                                 onUpdateActivity(confirmed);
                                 onContinue(confirmed);
                             }}
-                            style={[
-                                styles.choiceCard,
+                            style={({ pressed }) => [
+                                styles.bentoCard,
                                 {
                                     backgroundColor: theme.colors.primarySoft,
                                     borderColor: theme.colors.primary,
                                 },
+                                pressed && { transform: [{ translateY: 2 }] },
                             ]}
                         >
-                            <View style={[styles.iconWrap, { backgroundColor: theme.colors.primary }]}>
-                                <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
+                            <View style={styles.bentoTop}>
+                                <View style={[styles.bentoIconSquircle, { backgroundColor: theme.colors.primary }]}>
+                                    <Ionicons name="checkmark" size={22} color={theme.colors.onPrimary} />
+                                </View>
+                                <Ionicons name="arrow-forward" size={16} color={theme.colors.primaryText} />
                             </View>
-                            <View style={{ flex: 1 }}>
+                            <View style={styles.bentoText}>
                                 <Text
                                     style={[
-                                        styles.choiceTitle,
+                                        styles.bentoTitle,
                                         { color: theme.colors.text, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
-                                    Yes, same every day
+                                    Same time every day
                                 </Text>
                                 <Text
                                     style={[
-                                        styles.choiceDesc,
+                                        styles.bentoDesc,
                                         { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
                                     ]}
                                 >
@@ -240,7 +234,6 @@ export function StepActivityVariation({
                                     )}
                                 </Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryText} />
                         </Pressable>
 
                         <Pressable
@@ -248,201 +241,261 @@ export function StepActivityVariation({
                                 Haptics.selectionAsync();
                                 setMode("pick-diff");
                             }}
-                            style={[
-                                styles.choiceCard,
+                            style={({ pressed }) => [
+                                styles.bentoCard,
                                 {
                                     backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
+                                    borderColor: theme.colors.divider,
                                 },
+                                cardElevation,
+                                pressed && { transform: [{ translateY: 2 }] },
                             ]}
                         >
-                            <View
-                                style={[
-                                    styles.iconWrap,
-                                    { backgroundColor: theme.colors.surfaceMuted },
-                                ]}
-                            >
-                                <Ionicons name="options-outline" size={20} color={theme.colors.text} />
+                            <View style={styles.bentoTop}>
+                                <View
+                                    style={[
+                                        styles.bentoIconSquircle,
+                                        { backgroundColor: theme.colors.primarySoft },
+                                    ]}
+                                >
+                                    <Ionicons name="options-outline" size={22} color={theme.colors.primaryText} />
+                                </View>
+                                <Ionicons name="chevron-forward" size={16} color={theme.colors.textSecondary} />
                             </View>
-                            <View style={{ flex: 1 }}>
+                            <View style={styles.bentoText}>
                                 <Text
                                     style={[
-                                        styles.choiceTitle,
+                                        styles.bentoTitle,
                                         { color: theme.colors.text, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
-                                    A day is different
+                                    Different on some days
                                 </Text>
                                 <Text
                                     style={[
-                                        styles.choiceDesc,
+                                        styles.bentoDesc,
                                         { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
                                     ]}
                                 >
                                     e.g. half-day Saturday or shorter Friday
                                 </Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                         </Pressable>
                     </View>
                 )}
 
                 {mode === "pick-diff" && (
                     <View style={{ gap: 14 }}>
-                        <View style={styles.daysRow}>
-                            {allActDays.map((d) => {
-                                const active = diffDays.includes(d);
-                                return (
-                                    <Pressable
-                                        key={d}
-                                        onPress={() => {
-                                            Haptics.selectionAsync();
-                                            setDiffDays((prev) =>
-                                                prev.includes(d)
-                                                    ? prev.filter((x) => x !== d)
-                                                    : [...prev, d]
-                                            );
-                                        }}
-                                        style={[
-                                            styles.dayChip,
-                                            {
-                                                backgroundColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.surface,
-                                                borderColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Text
-                                            style={{
-                                                color: active
-                                                    ? theme.colors.onPrimary
-                                                    : theme.colors.textSecondary,
-                                                fontFamily: theme.fonts.bold,
-                                                fontSize: 12,
-                                            }}
-                                        >
-                                            {DAY_LABELS[d]}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-
                         <View
                             style={[
-                                styles.toggleRow,
+                                styles.sectionCard,
                                 {
                                     backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
+                                    borderColor: theme.colors.divider,
                                 },
+                                cardElevation,
                             ]}
                         >
-                            <Text
-                                style={{
-                                    color: theme.colors.text,
-                                    fontFamily: theme.fonts.medium,
-                                    fontSize: 14,
-                                }}
+                            <View style={styles.daysRow}>
+                                {allActDays.map((d) => {
+                                    const active = diffDays.includes(d);
+                                    return (
+                                        <Pressable
+                                            key={d}
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                setDiffDays((prev) =>
+                                                    prev.includes(d)
+                                                        ? prev.filter((x) => x !== d)
+                                                        : [...prev, d]
+                                                );
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.dayTile,
+                                                {
+                                                    backgroundColor: active
+                                                        ? theme.colors.primarySoft
+                                                        : theme.colors.surface,
+                                                    borderColor: active
+                                                        ? theme.colors.primary
+                                                        : theme.colors.divider,
+                                                },
+                                                pressed && { transform: [{ translateY: 2 }] },
+                                            ]}
+                                            accessibilityRole="checkbox"
+                                            accessibilityState={{ checked: active }}
+                                            accessibilityLabel={DAY_LABELS[d]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    color: active
+                                                        ? theme.colors.primaryText
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.bold,
+                                                    fontSize: 13,
+                                                }}
+                                            >
+                                                {DAY_LABELS[d].slice(0, 1)}
+                                            </Text>
+                                            <View
+                                                style={[
+                                                    styles.dayTileIndicator,
+                                                    {
+                                                        backgroundColor: active
+                                                            ? theme.colors.primary
+                                                            : theme.colors.surfaceMuted,
+                                                    },
+                                                ]}
+                                            >
+                                                {active ? (
+                                                    <Ionicons
+                                                        name="checkmark"
+                                                        size={10}
+                                                        color={theme.colors.onPrimary}
+                                                    />
+                                                ) : null}
+                                            </View>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            <View
+                                style={[
+                                    styles.toggleRow,
+                                    {
+                                        backgroundColor: theme.colors.surfaceMuted,
+                                    },
+                                ]}
                             >
-                                Not on this day
-                            </Text>
-                            <Switch value={notOnDay} onValueChange={setNotOnDay} />
-                        </View>
-
-                        {!notOnDay && (
-                            <>
-                                <View style={styles.timeTabRow}>
-                                    <Pressable
-                                        onPress={() => setTimeTab("start")}
-                                        style={[
-                                            styles.timeTab,
-                                            {
-                                                backgroundColor:
-                                                    timeTab === "start"
-                                                        ? theme.colors.primarySoft
-                                                        : theme.colors.surfaceMuted,
-                                                borderColor:
-                                                    timeTab === "start"
-                                                        ? theme.colors.primary
-                                                        : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Text style={{ fontSize: 11, color: theme.colors.textSecondary }}>
-                                            Starts
-                                        </Text>
-                                        <Text
-                                            style={{
-                                                fontSize: 15,
-                                                color: theme.colors.text,
-                                                fontFamily: theme.fonts.bold,
-                                            }}
-                                        >
-                                            {minutesToTime12h(diffStart)}
-                                        </Text>
-                                    </Pressable>
-
-                                    <Pressable
-                                        onPress={() => setTimeTab("end")}
-                                        style={[
-                                            styles.timeTab,
-                                            {
-                                                backgroundColor:
-                                                    timeTab === "end"
-                                                        ? theme.colors.primarySoft
-                                                        : theme.colors.surfaceMuted,
-                                                borderColor:
-                                                    timeTab === "end"
-                                                        ? theme.colors.primary
-                                                        : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Text style={{ fontSize: 11, color: theme.colors.textSecondary }}>
-                                            Ends
-                                        </Text>
-                                        <Text
-                                            style={{
-                                                fontSize: 15,
-                                                color: theme.colors.text,
-                                                fontFamily: theme.fonts.bold,
-                                            }}
-                                        >
-                                            {minutesToTime12h((diffStart + diffDur) % 1440)}
-                                        </Text>
-                                    </Pressable>
-                                </View>
-
-                                <View
-                                    style={[
-                                        styles.pickerWrap,
-                                        { backgroundColor: theme.colors.surfaceMuted },
-                                    ]}
+                                <Text
+                                    style={{
+                                        color: theme.colors.text,
+                                        fontFamily: theme.fonts.medium,
+                                        fontSize: 14,
+                                    }}
                                 >
-                                    <InteractiveTimeCard
-                                        time={minutesToTime12h(
-                                            timeTab === "start"
-                                                ? diffStart
-                                                : (diffStart + diffDur) % 1440
-                                        )}
-                                        onChange={(val: string) => {
-                                            const m = timeStrToMinutes(val);
-                                            if (timeTab === "start") {
-                                                setDiffStart(m);
-                                            } else {
-                                                const nextD = (m - diffStart + 1440) % 1440 || 60;
-                                                setDiffDur(nextD);
-                                            }
-                                        }}
-                                        isSleepStep={false}
-                                        isEmbedded={true}
-                                    />
-                                </View>
-                            </>
-                        )}
+                                    Not on this day
+                                </Text>
+                                <AppSwitch value={notOnDay} onValueChange={setNotOnDay} />
+                            </View>
+
+                            {!notOnDay && (
+                                <>
+                                    <View style={[styles.timeTabRow, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                        <Pressable
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                setTimeTab("start");
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.timeTab,
+                                                {
+                                                    backgroundColor:
+                                                        timeTab === "start"
+                                                            ? theme.colors.primary
+                                                            : "transparent",
+                                                },
+                                                pressed && { transform: [{ scale: 0.97 }, { translateY: 1 }] },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    fontSize: 11,
+                                                    color:
+                                                        timeTab === "start"
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.medium,
+                                                }}
+                                            >
+                                                Starts
+                                            </Text>
+                                            <Text
+                                                style={{
+                                                    fontSize: 16,
+                                                    color:
+                                                        timeTab === "start"
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                }}
+                                            >
+                                                {minutesToTime12h(diffStart)}
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            onPress={() => {
+                                                Haptics.selectionAsync();
+                                                setTimeTab("end");
+                                            }}
+                                            style={({ pressed }) => [
+                                                styles.timeTab,
+                                                {
+                                                    backgroundColor:
+                                                        timeTab === "end"
+                                                            ? theme.colors.primary
+                                                            : "transparent",
+                                                },
+                                                pressed && { transform: [{ scale: 0.97 }, { translateY: 1 }] },
+                                            ]}
+                                        >
+                                            <Text
+                                                style={{
+                                                    fontSize: 11,
+                                                    color:
+                                                        timeTab === "end"
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.medium,
+                                                }}
+                                            >
+                                                Ends
+                                            </Text>
+                                            <Text
+                                                style={{
+                                                    fontSize: 16,
+                                                    color:
+                                                        timeTab === "end"
+                                                            ? theme.colors.onPrimary
+                                                            : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                }}
+                                            >
+                                                {minutesToTime12h((diffStart + diffDur) % 1440)}
+                                            </Text>
+                                        </Pressable>
+                                    </View>
+
+                                    <View
+                                        style={[
+                                            styles.pickerWrap,
+                                            { backgroundColor: theme.colors.surfaceMuted },
+                                        ]}
+                                    >
+                                        <TimePicker
+                                            value={minutesToTime12h(
+                                                timeTab === "start"
+                                                    ? diffStart
+                                                    : (diffStart + diffDur) % 1440
+                                            )}
+                                            onChange={(val: string) => {
+                                                const m = timeStrToMinutes(val);
+                                                if (timeTab === "start") {
+                                                    setDiffStart(m);
+                                                } else {
+                                                    const nextD = (m - diffStart + 1440) % 1440 || 60;
+                                                    setDiffDur(nextD);
+                                                }
+                                            }}
+                                            showQuickChips={false}
+                                            showPreviewBadge={false}
+                                        />
+                                    </View>
+                                </>
+                            )}
+                        </View>
 
                         <View style={styles.linkPair}>
                             <Pressable onPress={() => applySplit(false)} style={{ paddingVertical: 6 }}>
@@ -473,40 +526,59 @@ export function StepActivityVariation({
                 )}
 
                 {mode === "per-day" && (
-                    <View style={{ gap: 10 }}>
+                    <View
+                        style={[
+                            styles.groupedList,
+                            {
+                                backgroundColor: theme.colors.surface,
+                                borderColor: theme.colors.divider,
+                            },
+                            cardElevation,
+                        ]}
+                    >
                         {allActDays.map((day, idx) => {
                             const slot = getSlotForDay(day);
                             const prevDay = idx > 0 ? allActDays[idx - 1] : null;
                             const prevSlot = prevDay !== null ? getSlotForDay(prevDay) : null;
                             const sStart = slot?.start ?? 9 * 60;
                             const sDur = slot?.duration ?? 60;
+                            const isLast = idx === allActDays.length - 1;
 
                             return (
                                 <View
                                     key={day}
                                     style={[
                                         styles.perDayRow,
-                                        {
-                                            backgroundColor: theme.colors.surface,
-                                            borderColor: theme.colors.border,
+                                        !isLast && {
+                                            borderBottomWidth: StyleSheet.hairlineWidth,
+                                            borderBottomColor: theme.colors.divider,
                                         },
                                     ]}
                                 >
+                                    <View
+                                        style={[
+                                            styles.perDayBadge,
+                                            { backgroundColor: theme.colors.primarySoft },
+                                        ]}
+                                    >
+                                        <Text
+                                            style={{
+                                                color: theme.colors.primaryText,
+                                                fontFamily: theme.fonts.bold,
+                                                fontSize: 12,
+                                            }}
+                                        >
+                                            {DAY_LABELS[day]}
+                                        </Text>
+                                    </View>
+
                                     <View style={{ flex: 1 }}>
                                         <Text
                                             style={{
                                                 color: theme.colors.text,
                                                 fontFamily: theme.fonts.bold,
                                                 fontSize: 14,
-                                            }}
-                                        >
-                                            {DAY_LABELS[day]}
-                                        </Text>
-                                        <Text
-                                            style={{
-                                                color: theme.colors.textSecondary,
-                                                fontFamily: theme.fonts.regular,
-                                                fontSize: 12.5,
+                                                fontVariant: ["tabular-nums"],
                                             }}
                                         >
                                             {minutesToTime12h(sStart)} –{" "}
@@ -520,16 +592,17 @@ export function StepActivityVariation({
                                                 Haptics.selectionAsync();
                                                 updateSingleDay(day, prevSlot.start, prevSlot.duration);
                                             }}
-                                            style={[
+                                            style={({ pressed }) => [
                                                 styles.copyBtn,
                                                 { backgroundColor: theme.colors.surfaceMuted },
+                                                pressed && { transform: [{ scale: 0.96 }] },
                                             ]}
                                         >
                                             <Text
                                                 style={{
                                                     color: theme.colors.primaryText,
                                                     fontFamily: theme.fonts.medium,
-                                                    fontSize: 11.5,
+                                                    fontSize: 12,
                                                 }}
                                             >
                                                 Copy {DAY_LABELS[prevDay]}
@@ -543,98 +616,89 @@ export function StepActivityVariation({
                 )}
             </ScrollView>
 
-            <View
-                style={[
-                    styles.bottomBar,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderTopColor: theme.colors.divider,
-                    },
-                ]}
-            >
-                <Pressable
-                    style={[
-                        styles.backBtn,
-                        { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                    ]}
-                    onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        if (mode === "per-day") setMode("pick-diff");
-                        else if (mode === "pick-diff" && activity.slots.length === 1) setMode("ask");
-                        else onBack();
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={18} color={theme.colors.text} />
-                    <Text style={[styles.backBtnText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
-                        Back
-                    </Text>
-                </Pressable>
-
-                {mode !== "ask" && (
-                    <Pressable
-                        style={[
-                            styles.nextBtn,
-                            {
-                                backgroundColor: theme.colors.primary,
-                                shadowColor: theme.colors.primary,
+            <SetupBottomBar
+                onBack={() => {
+                    if (mode === "per-day") setMode("pick-diff");
+                    else if (mode === "pick-diff" && activity.slots.length === 1) setMode("ask");
+                    else onBack();
+                }}
+                onNext={() => {
+                    if (mode === "ask") {
+                        const confirmed: DraftActivity = {
+                            ...activity,
+                            fieldStatus: {
+                                ...activity.fieldStatus,
+                                variation: "user-confirmed",
                             },
-                        ]}
-                        onPress={() => applySplit(true)}
-                    >
-                        <Text
-                            style={[
-                                styles.nextBtnText,
-                                { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold },
-                            ]}
-                        >
-                            Looks good
-                        </Text>
-                        <Ionicons name="arrow-forward" size={18} color={theme.colors.onPrimary} />
-                    </Pressable>
-                )}
-            </View>
+                        };
+                        onUpdateActivity(confirmed);
+                        onContinue(confirmed);
+                    } else {
+                        applySplit(true);
+                    }
+                }}
+                nextLabel={mode === "ask" ? "Same every day" : "Looks good"}
+            />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 10 },
-    headerTop: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 24 },
-    choiceCard: {
-        flexDirection: "row",
-        alignItems: "center",
-        padding: 18,
-        borderRadius: themeTokens.borderRadius.xl,
+    scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24 },
+    sectionCard: {
+        borderRadius: 24,
         borderWidth: 1.5,
+        borderBottomWidth: 4,
+        padding: 18,
         gap: 14,
-        minHeight: 84,
     },
-    iconWrap: {
-        width: 42,
-        height: 42,
-        borderRadius: 12,
+    bentoGrid: {
+        flexDirection: "row",
+        gap: 12,
+    },
+    bentoCard: {
+        flex: 1,
+        minHeight: 152,
+        borderRadius: 22,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        padding: 16,
+        justifyContent: "space-between",
+        gap: 16,
+    },
+    bentoTop: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+    },
+    bentoIconSquircle: {
+        width: 44,
+        height: 44,
+        borderRadius: 14,
         alignItems: "center",
         justifyContent: "center",
     },
-    choiceTitle: { fontSize: 16 },
-    choiceDesc: { fontSize: 13, marginTop: 2 },
+    bentoText: {
+        gap: 4,
+    },
+    bentoTitle: { fontSize: 15, lineHeight: 20 },
+    bentoDesc: { fontSize: 12, lineHeight: 17 },
     daysRow: { flexDirection: "row", gap: 6 },
-    dayChip: {
+    dayTile: {
         flex: 1,
-        height: 44,
-        borderRadius: 10,
+        height: 66,
+        borderRadius: 18,
         borderWidth: 1.5,
+        borderBottomWidth: 4,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+    },
+    dayTileIndicator: {
+        width: 16,
+        height: 16,
+        borderRadius: 999,
         alignItems: "center",
         justifyContent: "center",
     },
@@ -644,63 +708,47 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         paddingHorizontal: 14,
         paddingVertical: 10,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: themeTokens.borderRadius.lg,
+        borderWidth: 0,
     },
-    timeTabRow: { flexDirection: "row", gap: 8 },
+    timeTabRow: {
+        flexDirection: "row",
+        gap: 4,
+        padding: 4,
+        borderRadius: themeTokens.borderRadius.lg,
+    },
     timeTab: {
         flex: 1,
         paddingHorizontal: 12,
         paddingVertical: 8,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        borderRadius: themeTokens.borderRadius.lg,
+        borderWidth: 0,
     },
     pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 8 },
     linkPair: { alignItems: "center", gap: 6 },
+    groupedList: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
+        overflow: "hidden",
+    },
     perDayRow: {
         flexDirection: "row",
         alignItems: "center",
-        padding: 14,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        gap: 10,
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+        gap: 12,
+    },
+    perDayBadge: {
+        width: 40,
+        height: 36,
+        borderRadius: 12,
+        alignItems: "center",
+        justifyContent: "center",
     },
     copyBtn: {
         paddingHorizontal: 10,
         paddingVertical: 6,
         borderRadius: themeTokens.borderRadius.full,
     },
-    bottomBar: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: 20,
-        paddingVertical: 14,
-        borderTopWidth: StyleSheet.hairlineWidth,
-    },
-    backBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-    },
-    backBtnText: { fontSize: 15 },
-    nextBtn: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        height: 50,
-        borderRadius: themeTokens.borderRadius.md,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    nextBtnText: { fontSize: 15 },
 });

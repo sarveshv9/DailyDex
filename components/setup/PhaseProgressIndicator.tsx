@@ -59,7 +59,7 @@ function PhaseSegment({
     const skyTrackStyle = useAnimatedStyle(() => {
         "worklet";
         if (!isSkyStep || !skyProgress) {
-            return { backgroundColor: theme.colors.primarySoft };
+            return { backgroundColor: theme.colors.surfaceMuted };
         }
         return {
             backgroundColor: interpolateColor(
@@ -68,7 +68,7 @@ function PhaseSegment({
                 ["rgba(17,24,39,0.12)", "rgba(255,255,255,0.18)"]
             ),
         };
-    }, [isSkyStep, skyProgress, theme.colors.primarySoft]);
+    }, [isSkyStep, skyProgress, theme.colors.surfaceMuted]);
 
     const skyLabelStyle = useAnimatedStyle(() => {
         "worklet";
@@ -76,8 +76,6 @@ function PhaseSegment({
             return {
                 color: isCurrent
                     ? theme.colors.text
-                    : isPast
-                    ? theme.colors.primaryText
                     : theme.colors.textSecondary,
             };
         }
@@ -88,14 +86,14 @@ function PhaseSegment({
                 isCurrent ? ["#111827", "#FFFFFF"] : ["#6B7280", "#9CA3AF"]
             ),
         };
-    }, [isSkyStep, skyProgress, isCurrent, isPast, theme.colors.text, theme.colors.primaryText, theme.colors.textSecondary]);
+    }, [isSkyStep, skyProgress, isCurrent, theme.colors.text, theme.colors.textSecondary]);
 
     return (
         <View style={styles.segmentCol}>
             <Animated.View
                 style={[
                     styles.track,
-                    { backgroundColor: theme.colors.primarySoft },
+                    { backgroundColor: theme.colors.surfaceMuted },
                     isSkyStep && skyTrackStyle,
                 ]}
             >
@@ -113,8 +111,6 @@ function PhaseSegment({
                     {
                         color: isCurrent
                             ? theme.colors.text
-                            : isPast
-                            ? theme.colors.primaryText
                             : theme.colors.textSecondary,
                         fontFamily: isCurrent ? theme.fonts.bold : theme.fonts.medium,
                     },
@@ -197,16 +193,16 @@ const styles = StyleSheet.create({
         gap: 4,
     },
     track: {
-        height: 4,
-        borderRadius: 2,
+        height: 8,
+        borderRadius: 999,
         overflow: "hidden",
     },
     fill: {
-        height: 4,
-        borderRadius: 2,
+        height: 8,
+        borderRadius: 999,
     },
     label: {
-        fontSize: 11,
+        fontSize: 12,
         letterSpacing: 0.2,
     },
 });

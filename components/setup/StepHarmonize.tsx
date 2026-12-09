@@ -1,15 +1,30 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { themeTokens } from "../../constants/themeTokens";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "../../utils/haptics";
+import { Button } from "../ui/Button";
+import { SetupStepHeader } from "./SetupStepHeader";
 import {
     DayIndex,
     detectDraftConflicts,
+    expandToDay,
     harmonizeDraft,
+    minutesToTime12h,
     SetupDraft,
 } from "../../utils/setupDraft";
+
+const DAY_SHORT: Record<DayIndex, string> = {
+    0: "Sun",
+    1: "Mon",
+    2: "Tue",
+    3: "Wed",
+    4: "Thu",
+    5: "Fri",
+    6: "Sat",
+};
 
 interface StepHarmonizeProps {
     draft: SetupDraft;
@@ -27,11 +42,73 @@ export function StepHarmonize({
     onSkipAll,
 }: StepHarmonizeProps) {
     const { theme } = useTheme();
+    const insets = useSafeAreaInsets();
     const [undoSnapshot, setUndoSnapshot] = useState<SetupDraft | null>(null);
     const [fixedNotice, setFixedNotice] = useState<string | null>(null);
 
     const conflicts = useMemo(() => detectDraftConflicts(draft), [draft]);
     const currentConflict = conflicts[0];
+
+    const harmonizePreview = useMemo(() => harmonizeDraft(draft), [draft]);
+
+    const comparisonRows = useMemo(() => {
+        return conflicts.map((c) => {
+            const beforeDay = expandToDay(draft, c.day);
+            const afterDay = expandToDay(harmonizePreview.draft, c.day);
+
+            const beforeA = beforeDay.blocks.find((b) => b.id === c.blockAId);
+            const beforeB = c.blockBId
+                ? beforeDay.blocks.find((b) => b.id === c.blockBId)
+                : undefined;
+
+            // Identify which block is flexible & moves in the preview
+            const movingBefore =
+                beforeA && beforeA.flexibility === "flexible"
+                    ? beforeA
+                    : beforeB && beforeB.flexibility === "flexible"
+                    ? beforeB
+                    : beforeA;
+
+            const movingAfter = movingBefore
+                ? afterDay.blocks.find(
+                      (b) =>
+                          b.activityId === movingBefore.activityId &&
+                          b.title === movingBefore.title &&
+                          !b.isSpilloverFromPrevDay
+                  )
+                : undefined;
+
+            const beforeTime = movingBefore
+                ? `${minutesToTime12h(movingBefore.start)} – ${minutesToTime12h(
+                      movingBefore.start + movingBefore.duration
+                  )}`
+                : "Scheduled";
+
+            const hasAutoMove =
+                Boolean(movingBefore && movingAfter && movingAfter.start !== movingBefore.start) &&
+                !c.isFixedVsFixed;
+
+            const afterTime =
+                hasAutoMove && movingAfter
+                    ? `${minutesToTime12h(movingAfter.start)} – ${minutesToTime12h(
+                          movingAfter.start + movingAfter.duration
+                      )}`
+                    : c.isFixedVsFixed
+                    ? "Manual move"
+                    : "Adjust manually";
+
+            return {
+                conflict: c,
+                dayLabel: DAY_SHORT[c.day],
+                targetTitle: movingBefore?.title ?? c.blockATitle,
+                beforeTime,
+                afterTime,
+                hasAutoMove,
+            };
+        });
+    }, [conflicts, draft, harmonizePreview.draft]);
+
+    const autoMoveCount = comparisonRows.filter((r) => r.hasAutoMove).length;
 
     const handleFixForMe = () => {
         if (!currentConflict) {
@@ -93,51 +170,22 @@ export function StepHarmonize({
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.eyebrow,
-                            { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        REVIEW · CHECK
-                    </Text>
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkipAll();
-                        }}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                <Text
-                    style={[
-                        styles.title,
-                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                    ]}
-                >
-                    {conflicts.length === 1
-                        ? "One overlap to sort out"
-                        : `${conflicts.length} overlaps to sort out`}
-                </Text>
-                <Text
-                    style={[
-                        styles.subtitle,
-                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular },
-                    ]}
-                >
-                    Fixed blocks stay protected; flexible items can gently shift into free time.
-                </Text>
+                <SetupStepHeader
+                    gradientHero={false}
+                    icon="git-merge-outline"
+                    eyebrow="REVIEW · CHECK"
+                    title={
+                        conflicts.length === 1
+                            ? "One overlap to sort out"
+                            : `${conflicts.length} overlaps to sort out`
+                    }
+                    subtitle="Fixed blocks stay protected; flexible items can gently shift into free time."
+                    skipLabel="Skip All"
+                    onSkip={() => {
+                        Haptics.softAsync();
+                        onSkipAll();
+                    }}
+                />
             </View>
 
             <ScrollView
@@ -145,58 +193,263 @@ export function StepHarmonize({
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
+                {/* Focal Summary Banner */}
                 <View
                     style={[
-                        styles.issueCard,
+                        styles.bannerCard,
                         {
                             backgroundColor: theme.colors.surface,
-                            borderColor: theme.isDarkMode ? "#78350F" : "#FCD34D",
+                            borderColor: theme.colors.primary,
                         },
+                        Platform.select({
+                            ios: {
+                                shadowColor: "#000",
+                                shadowOffset: { width: 0, height: 3 },
+                                shadowOpacity: theme.isDarkMode ? 0.25 : 0.05,
+                                shadowRadius: 10,
+                            },
+                            android: { elevation: 2 },
+                            web: { boxShadow: "0 2px 12px rgba(0,0,0,0.05)" },
+                        }),
                     ]}
                 >
-                    <View
-                        style={[
-                            styles.issueIcon,
-                            { backgroundColor: theme.isDarkMode ? "#2D1E0F" : "#FEF3C7" },
-                        ]}
+                    <LinearGradient
+                        colors={[theme.colors.primarySoft, theme.colors.surface]}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.2, y: 0.95 }}
+                        style={styles.bannerGradient}
                     >
-                        <Ionicons
-                            name="alert-circle-outline"
-                            size={20}
-                            color={theme.isDarkMode ? "#FCD34D" : "#D97706"}
-                        />
-                    </View>
-                    <View style={{ flex: 1, gap: 4 }}>
-                        <Text
+                        <View
                             style={[
-                                styles.issueTitle,
-                                { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                styles.bannerIconTile,
+                                {
+                                    backgroundColor: theme.isDarkMode
+                                        ? "rgba(255, 255, 255, 0.12)"
+                                        : "rgba(255, 255, 255, 0.85)",
+                                },
                             ]}
                         >
-                            {currentConflict.message}
-                        </Text>
-                        <Text
-                            style={{
-                                color: theme.colors.textSecondary,
-                                fontFamily: theme.fonts.regular,
-                                fontSize: 12.5,
-                            }}
+                            <Ionicons
+                                name="git-merge-outline"
+                                size={20}
+                                color={theme.colors.primaryText}
+                            />
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <Text
+                                style={[
+                                    styles.bannerEyebrow,
+                                    { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                Schedule harmony
+                            </Text>
+                            <Text
+                                style={[
+                                    styles.bannerTitle,
+                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                {conflicts.length} {conflicts.length === 1 ? "overlap" : "overlaps"} ·{" "}
+                                {autoMoveCount > 0
+                                    ? `${autoMoveCount} auto-shift${autoMoveCount === 1 ? "" : "s"} ready`
+                                    : "manual review"}
+                            </Text>
+                            <Text
+                                style={{
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.regular,
+                                    fontSize: 12.5,
+                                    lineHeight: 17,
+                                }}
+                            >
+                                {currentConflict.isFixedVsFixed
+                                    ? "Fixed blocks stay protected — pick a new slot below."
+                                    : "Preview how flexible items gently shift into open gaps."}
+                            </Text>
+                        </View>
+                    </LinearGradient>
+                </View>
+
+                {/* Structured Before -> After Time Comparison Cards */}
+                <View style={styles.issuesList}>
+                    {comparisonRows.map((row) => (
+                        <View
+                            key={row.conflict.id}
+                            style={[
+                                styles.issueCard,
+                                {
+                                    backgroundColor: theme.colors.surface,
+                                    borderColor: theme.colors.divider,
+                                },
+                                Platform.select({
+                                    ios: {
+                                        shadowColor: "#000",
+                                        shadowOffset: { width: 0, height: 3 },
+                                        shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+                                        shadowRadius: 8,
+                                    },
+                                    android: { elevation: 2 },
+                                    web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+                                }),
+                            ]}
                         >
-                            {currentConflict.isFixedVsFixed
-                                ? "Both activities are marked Fixed, so we won't move them automatically."
-                                : "We can move the flexible activity to an open gap on that day."}
-                        </Text>
-                    </View>
+                            <View style={styles.issueHeaderRow}>
+                                <View
+                                    style={[
+                                        styles.dayBadge,
+                                        { backgroundColor: theme.colors.primarySoft },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color: theme.colors.primaryText,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 11,
+                                        }}
+                                    >
+                                        {row.dayLabel}
+                                    </Text>
+                                </View>
+                                <Text
+                                    style={[
+                                        styles.issueTitle,
+                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                    ]}
+                                    numberOfLines={1}
+                                >
+                                    {row.targetTitle}
+                                </Text>
+                                <View
+                                    style={[
+                                        styles.statusBadge,
+                                        {
+                                            backgroundColor: row.hasAutoMove
+                                                ? theme.colors.primarySoft
+                                                : theme.colors.surfaceMuted,
+                                        },
+                                    ]}
+                                >
+                                    <Text
+                                        style={{
+                                            color: row.hasAutoMove
+                                                ? theme.colors.primaryText
+                                                : theme.colors.warningText,
+                                            fontFamily: theme.fonts.bold,
+                                            fontSize: 10.5,
+                                        }}
+                                    >
+                                        {row.hasAutoMove ? "Flexible" : "Fixed"}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            <View
+                                style={[
+                                    styles.timeCompareStrip,
+                                    { backgroundColor: theme.colors.surfaceMuted },
+                                ]}
+                            >
+                                <View style={styles.timeCol}>
+                                    <Text
+                                        style={[
+                                            styles.timeColLabel,
+                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                                        ]}
+                                    >
+                                        Before
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            styles.timeColValue,
+                                            {
+                                                color: theme.colors.textSecondary,
+                                                fontFamily: theme.fonts.medium,
+                                                textDecorationLine: row.hasAutoMove ? "line-through" : "none",
+                                            },
+                                        ]}
+                                        numberOfLines={1}
+                                    >
+                                        {row.beforeTime}
+                                    </Text>
+                                </View>
+
+                                <Ionicons
+                                    name="arrow-forward"
+                                    size={15}
+                                    color={
+                                        row.hasAutoMove
+                                            ? theme.colors.primaryText
+                                            : theme.colors.textSecondary
+                                    }
+                                />
+
+                                <View style={[styles.timeCol, { alignItems: "flex-end" }]}>
+                                    <Text
+                                        style={[
+                                            styles.timeColLabel,
+                                            {
+                                                color: row.hasAutoMove
+                                                    ? theme.colors.primaryText
+                                                    : theme.colors.warningText,
+                                                fontFamily: theme.fonts.medium,
+                                            },
+                                        ]}
+                                    >
+                                        After
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            styles.timeColValue,
+                                            {
+                                                color: row.hasAutoMove
+                                                    ? theme.colors.primaryText
+                                                    : theme.colors.warningText,
+                                                fontFamily: theme.fonts.bold,
+                                            },
+                                        ]}
+                                        numberOfLines={1}
+                                    >
+                                        {row.afterTime}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            <Text
+                                style={{
+                                    color: theme.colors.textSecondary,
+                                    fontFamily: theme.fonts.regular,
+                                    fontSize: 12.5,
+                                    lineHeight: 17,
+                                }}
+                            >
+                                {row.conflict.message}
+                            </Text>
+                        </View>
+                    ))}
                 </View>
 
                 {fixedNotice && (
                     <View
                         style={[
                             styles.noticeBox,
-                            { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border },
+                            {
+                                backgroundColor: theme.colors.surface,
+                                borderLeftColor: theme.colors.warning,
+                            },
+                            Platform.select({
+                                ios: {
+                                    shadowColor: "#000",
+                                    shadowOffset: { width: 0, height: 3 },
+                                    shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
+                                    shadowRadius: 8,
+                                },
+                                android: { elevation: 2 },
+                                web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
+                            }),
                         ]}
                     >
-                        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.medium, fontSize: 13 }}>
+                        <Text style={{ color: theme.colors.warningText, fontFamily: theme.fonts.medium, fontSize: 13 }}>
                             {fixedNotice}
                         </Text>
                     </View>
@@ -214,55 +467,33 @@ export function StepHarmonize({
             <View
                 style={[
                     styles.bottomActions,
-                    { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.divider },
+                    {
+                        backgroundColor: theme.colors.surface,
+                        borderTopColor: theme.colors.divider,
+                        paddingBottom: Math.max(insets.bottom, 16),
+                    },
                 ]}
             >
                 {!currentConflict.isFixedVsFixed && (
-                    <Pressable
+                    <Button
+                        title="Fix it for me"
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        icon={<Ionicons name="sparkles" size={18} color={theme.colors.onPrimary} />}
                         onPress={handleFixForMe}
-                        style={[
-                            styles.primaryBtn,
-                            { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary },
-                        ]}
-                    >
-                        <Ionicons name="sparkles" size={18} color={theme.colors.onPrimary} />
-                        <Text style={[styles.primaryBtnText, { color: theme.colors.onPrimary, fontFamily: theme.fonts.bold }]}>
-                            Fix it for me
-                        </Text>
-                    </Pressable>
+                    />
                 )}
 
-                <Pressable
+                <Button
+                    title="I'll fix it myself"
+                    variant={currentConflict.isFixedVsFixed ? "primary" : "secondary"}
+                    size="lg"
+                    fullWidth
                     onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         onAdjustMyself(currentConflict.day);
                     }}
-                    style={[
-                        styles.secondaryBtn,
-                        {
-                            backgroundColor: currentConflict.isFixedVsFixed
-                                ? theme.colors.primary
-                                : theme.colors.surfaceMuted,
-                            borderColor: currentConflict.isFixedVsFixed
-                                ? theme.colors.primary
-                                : theme.colors.border,
-                        },
-                    ]}
-                >
-                    <Text
-                        style={[
-                            styles.secondaryBtnText,
-                            {
-                                color: currentConflict.isFixedVsFixed
-                                    ? theme.colors.onPrimary
-                                    : theme.colors.text,
-                                fontFamily: theme.fonts.bold,
-                            },
-                        ]}
-                    >
-                        I&apos;ll fix it myself
-                    </Text>
-                </Pressable>
+                />
 
                 {currentConflict.type === "overlap" && (
                     <Pressable
@@ -290,66 +521,94 @@ export function StepHarmonize({
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 12 },
-    headerTop: {
+    header: { paddingHorizontal: 20, paddingTop: 12 },
+    scrollContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 14 },
+    bannerCard: {
+        borderRadius: 24,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+        overflow: "hidden",
+    },
+    bannerGradient: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 28,
-        marginBottom: 8,
-    },
-    eyebrow: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-    skipText: { fontSize: 13 },
-    title: { fontSize: 24, lineHeight: 30, marginBottom: 4 },
-    subtitle: { fontSize: 14, lineHeight: 20 },
-    scrollContent: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 24, gap: 12 },
-    issueCard: {
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 12,
+        gap: 14,
         padding: 16,
-        borderRadius: themeTokens.borderRadius.lg,
-        borderWidth: 1.5,
     },
-    issueIcon: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
+    bannerIconTile: {
+        width: 44,
+        height: 44,
+        borderRadius: 14,
         alignItems: "center",
         justifyContent: "center",
     },
-    issueTitle: { fontSize: 15, lineHeight: 21 },
+    bannerEyebrow: {
+        fontSize: 12,
+    },
+    bannerTitle: {
+        fontSize: 16,
+        lineHeight: 21,
+    },
+    issuesList: {
+        gap: 12,
+    },
+    issueCard: {
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderBottomWidth: 3.5,
+        padding: 16,
+        gap: 10,
+    },
+    issueHeaderRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    dayBadge: {
+        paddingHorizontal: 9,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    issueTitle: {
+        flex: 1,
+        fontSize: 15,
+        lineHeight: 20,
+    },
+    statusBadge: {
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    timeCompareStrip: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderRadius: 14,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        gap: 8,
+    },
+    timeCol: {
+        flex: 1,
+        gap: 2,
+    },
+    timeColLabel: {
+        fontSize: 11,
+    },
+    timeColValue: {
+        fontSize: 12.5,
+        fontVariant: ["tabular-nums"],
+    },
     noticeBox: {
-        padding: 12,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
+        padding: 14,
+        borderRadius: 20,
+        borderLeftWidth: 3,
     },
     undoLink: { alignSelf: "center", paddingVertical: 8 },
     bottomActions: {
         paddingHorizontal: 20,
-        paddingVertical: 14,
+        paddingTop: 14,
         gap: 10,
         borderTopWidth: StyleSheet.hairlineWidth,
     },
-    primaryBtn: {
-        height: 52,
-        borderRadius: themeTokens.borderRadius.md,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 3,
-    },
-    primaryBtnText: { fontSize: 16 },
-    secondaryBtn: {
-        height: 48,
-        borderRadius: themeTokens.borderRadius.md,
-        borderWidth: 1,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    secondaryBtnText: { fontSize: 14 },
 });
