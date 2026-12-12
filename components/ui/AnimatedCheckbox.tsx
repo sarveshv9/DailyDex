@@ -113,7 +113,11 @@ export const AnimatedCheckbox: React.FC<AnimatedCheckboxProps> = ({
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderColor: checked ? activeColor : theme.colors.border,
+            borderColor: checked
+              ? activeColor
+              : theme.isDarkMode
+                ? theme.colors.switchTrackOff
+                : theme.colors.border,
           },
         ]}
       >

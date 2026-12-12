@@ -424,7 +424,7 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
             </Animated.View>
 
             {/* ── Thin separator ── */}
-            <View style={[sep.line, { backgroundColor: theme.colors.border, marginHorizontal: 16, marginTop: 16 }]} />
+            <View style={[sep.line, { backgroundColor: theme.colors.divider, marginHorizontal: 16, marginTop: 16 }]} />
 
             {/* ── Selected Day Detail ── tap the card to confirm selection ── */}
             <Pressable

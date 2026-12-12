@@ -106,7 +106,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   const icon: keyof typeof Ionicons.glyphMap =
     ICON_MAP[routineData.imageKey ?? ''] ?? 'checkmark-circle-outline';
   const primaryColor = theme.colors.primary;
-  const spineColor = theme.colors.border;
+  const spineColor = theme.colors.divider;
 
   // Subtasks progress summary
   const subtasks = routineData.subtasks || [];
@@ -175,8 +175,8 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
               styles.nodeHaloWrapper,
               isCurrentOrNext && {
                 backgroundColor: theme.colors.primarySoft,
-                borderColor: `${theme.colors.primary}40`,
-                borderWidth: 1,
+                borderColor: isDarkMode ? 'transparent' : `${theme.colors.primary}40`,
+                borderWidth: isDarkMode ? 0 : 1,
               },
             ]}
           >
@@ -187,12 +187,16 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
                   ? {
                       backgroundColor: categoryColor,
                       borderColor: theme.colors.background,
-                      borderWidth: 2,
+                      borderWidth: isDarkMode ? 0 : 2,
                     }
                   : {
                       backgroundColor: categoryTint,
-                      borderColor: isCurrentOrNext ? theme.colors.primary : `${categoryColor}40`,
-                      borderWidth: 1.5,
+                      borderColor: isDarkMode
+                        ? 'transparent'
+                        : isCurrentOrNext
+                        ? theme.colors.primary
+                        : `${categoryColor}40`,
+                      borderWidth: isDarkMode ? 0 : 1.5,
                     },
                 routineData.completed && { opacity: 0.4 },
                 (isWakeupSleep || effectiveChain !== 'none') && Platform.select({

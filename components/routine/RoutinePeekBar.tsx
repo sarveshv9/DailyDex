@@ -75,11 +75,11 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
     Platform.OS === "android"
       ? { elevation: 6 }
       : {
-          shadowColor: theme.colors.shadow,
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: isDark ? 0.32 : 0.1,
-          shadowRadius: 14,
-        };
+        shadowColor: theme.colors.shadow,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: isDark ? 0.32 : 0.1,
+        shadowRadius: 14,
+      };
 
   return (
     <Animated.View
@@ -114,96 +114,94 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
           ]}
         >
 
-        <View style={styles.collapsedPillContent}>
-          <View
-            style={[
-              styles.collapsedIconCircle,
-              {
-                backgroundColor: badgeTint,
-                borderColor: theme.colors.border,
-              },
-            ]}
-          >
-            <Ionicons
-              name={nextTaskIcon as any}
-              size={20}
-              color={badgeDot}
-            />
-          </View>
-
-          <View style={styles.collapsedTextWrapper}>
-            <View style={styles.collapsedTimeRow}>
+          <View style={styles.collapsedPillContent}>
+            <View
+              style={[
+                styles.collapsedIconCircle,
+                {
+                  backgroundColor: badgeTint,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
               <Ionicons
-                name="time-outline"
-                size={12}
-                color={theme.colors.textSecondary}
-                style={{ marginRight: 3 }}
+                name={nextTaskIcon as any}
+                size={20}
+                color={badgeDot}
               />
-              <Text style={styles.collapsedTime}>
-                {nextTask ? nextTask.time : "Today"}
-              </Text>
-              {nextTask && (() => {
-                const timing = getTaskTimingBadge(nextTask);
-                return (
-                  <View
-                    style={[
-                      styles.collapsedBadge,
-                      {
-                        backgroundColor: timing.isNow
-                          ? theme.colors.primarySoft
-                          : theme.colors.surfaceMuted,
-                        borderWidth: 0,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 4,
-                      },
-                    ]}
-                  >
+            </View>
+
+            <View style={styles.collapsedTextWrapper}>
+              <View style={styles.collapsedTimeRow}>
+                <Ionicons
+                  name="time-outline"
+                  size={12}
+                  color={theme.colors.textSecondary}
+                  style={{ marginRight: 3 }}
+                />
+                <Text style={styles.collapsedTime}>
+                  {nextTask ? nextTask.time : "Today"}
+                </Text>
+                {nextTask && (() => {
+                  const timing = getTaskTimingBadge(nextTask);
+                  return (
                     <View
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: timing.isNow ? theme.colors.primary : badgeDot,
-                      }}
-                    />
-                    {!timing.isNow && nextTask.daysOfWeek?.length ? (
-                      <Ionicons
-                        name="repeat"
-                        size={10}
-                        color={theme.colors.textSecondary}
-                        style={{ marginRight: 1 }}
-                      />
-                    ) : null}
-                    <Text
                       style={[
-                        styles.collapsedBadgeText,
+                        styles.collapsedBadge,
                         {
-                          color: timing.isNow
-                            ? theme.colors.primaryText
-                            : theme.colors.textSecondary,
+                          backgroundColor: timing.isNow ? theme.colors.primarySoft : badgeTint,
+                          borderWidth: 0,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 4,
                         },
                       ]}
                     >
-                      {timing.label}
-                    </Text>
-                  </View>
-                );
-              })()}
+                      <View
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: timing.isNow ? theme.colors.primary : badgeDot,
+                        }}
+                      />
+                      {!timing.isNow && nextTask.daysOfWeek?.length ? (
+                        <Ionicons
+                          name="repeat"
+                          size={10}
+                          color={theme.colors.textSecondary}
+                          style={{ marginRight: 1 }}
+                        />
+                      ) : null}
+                      <Text
+                        style={[
+                          styles.collapsedBadgeText,
+                          {
+                            color: timing.isNow
+                              ? theme.colors.primaryText
+                              : theme.colors.textSecondary,
+                          },
+                        ]}
+                      >
+                        {timing.label}
+                      </Text>
+                    </View>
+                  );
+                })()}
+              </View>
+              <Text style={styles.collapsedTitle} numberOfLines={1}>
+                {nextTask ? nextTask.task : "Daily Routine"}
+              </Text>
             </View>
-            <Text style={styles.collapsedTitle} numberOfLines={1}>
-              {nextTask ? nextTask.task : "Daily Routine"}
-            </Text>
-          </View>
 
-          <View style={styles.collapsedChevronCircle}>
-            <Ionicons
-              name="chevron-up"
-              size={18}
-              color={theme.colors.textSecondary}
-            />
+            <View style={styles.collapsedChevronCircle}>
+              <Ionicons
+                name="chevron-up"
+                size={18}
+                color={theme.colors.textSecondary}
+              />
+            </View>
           </View>
-        </View>
         </GlassSurface>
       </PressableScale>
     </Animated.View>

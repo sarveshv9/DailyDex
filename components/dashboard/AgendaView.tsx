@@ -226,8 +226,12 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                 styles.eventCard,
                 {
                     backgroundColor: rowBg,
-                    borderColor: isHappeningNow ? `${color}66` : palette.defaultCardBorder,
-                    borderWidth: 1,
+                    borderColor: theme.isDarkMode
+                        ? 'transparent'
+                        : isHappeningNow
+                        ? `${color}66`
+                        : palette.defaultCardBorder,
+                    borderWidth: theme.isDarkMode ? 0 : 1,
                 },
                 pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
             ]}
@@ -247,8 +251,8 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                                         theme.colors.surface,
                                         theme.isDarkMode ? 0.18 : 0.12
                                     ),
-                                    borderColor: `${color}45`,
-                                    borderWidth: 1,
+                                    borderColor: theme.isDarkMode ? 'transparent' : `${color}45`,
+                                    borderWidth: theme.isDarkMode ? 0 : 1,
                                 },
                             ]}
                         >
