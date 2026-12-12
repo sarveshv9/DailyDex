@@ -1,15 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import {
-  Animated,
   BackHandler,
-  Easing,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
@@ -19,6 +26,7 @@ import {
   useDialogStore,
 } from "../../stores/dialogStore";
 import { Theme } from "../../styles/shared";
+import { PressableScale } from "./PressableScale";
 
 const DEFAULT_ICONS: Record<DialogTone, keyof typeof Ionicons.glyphMap> = {
   info: "information-circle-outline",
@@ -36,6 +44,7 @@ export const DecisionModalHost: React.FC = () => {
   const hostId = useId();
   const { theme, isDarkMode } = useTheme();
   const { selection, warning, success, soft } = useAppHaptics();
+  const reducedMotion = useReducedMotion();
 
   const visible = useDialogStore((s) => s.visible);
   const options = useDialogStore((s) => s.options);
@@ -53,32 +62,63 @@ export const DecisionModalHost: React.FC = () => {
     hostStack.length > 0 && hostStack[hostStack.length - 1] === hostId;
   const shouldRender = visible && Boolean(options) && isTopHost;
 
-  const [opacity] = useState(() => new Animated.Value(0));
-  const [scale] = useState(() => new Animated.Value(0.94));
+  const [prevShouldRender, setPrevShouldRender] = useState(shouldRender);
+  const [isExiting, setIsExiting] = useState(false);
+  const [lastOptions, setLastOptions] = useState(options);
+
+  if (options) {
+    if (options !== lastOptions) {
+      setLastOptions(options);
+    }
+  }
+
+  if (shouldRender !== prevShouldRender) {
+    setPrevShouldRender(shouldRender);
+    if (!shouldRender && prevShouldRender && !reducedMotion) {
+      setIsExiting(true);
+    } else if (shouldRender && isExiting) {
+      setIsExiting(false);
+    }
+  }
+
+  const opacity = useSharedValue(shouldRender ? 1 : 0);
+  const scale = useSharedValue(shouldRender ? 1 : 0.94);
 
   useEffect(() => {
     if (shouldRender) {
-      opacity.setValue(0);
-      scale.setValue(0.94);
-      Animated.parallel([
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 180,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(scale, {
-          toValue: 1,
-          duration: 200,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]).start();
+      opacity.value = 0;
+      scale.value = reducedMotion ? 1 : 0.94;
+      opacity.value = withTiming(1, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeOut,
+      });
+      if (!reducedMotion) {
+        scale.value = withSpring(1, MOTION.spring.snappy);
+      }
+    } else if (isExiting) {
+      opacity.value = withTiming(
+        0,
+        {
+          duration: MOTION.duration.instant,
+          easing: MOTION.easing.easeInOut,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(setIsExiting)(false);
+          }
+        }
+      );
+      if (!reducedMotion) {
+        scale.value = withTiming(0.95, {
+          duration: MOTION.duration.instant,
+          easing: MOTION.easing.easeInOut,
+        });
+      }
     } else {
-      opacity.setValue(0);
-      scale.setValue(0.94);
+      opacity.value = 0;
+      scale.value = 0.94;
     }
-  }, [shouldRender, opacity, scale]);
+  }, [shouldRender, isExiting, opacity, scale, reducedMotion]);
 
   useEffect(() => {
     if (!shouldRender) return;
@@ -95,15 +135,25 @@ export const DecisionModalHost: React.FC = () => {
     return () => subscription.remove();
   }, [shouldRender, options?.cancelable, hideDialog, soft]);
 
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
+
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
 
-  if (!shouldRender || !options) return null;
+  const activeOptions = shouldRender ? options : isExiting ? lastOptions : null;
+  if ((!shouldRender && !isExiting) || !activeOptions) return null;
 
-  const buttons = options.buttons ?? [{ text: "OK", style: "primary" }];
+  const buttons = activeOptions.buttons ?? [{ text: "OK", style: "primary" }];
   const hasDestructive = buttons.some((b) => b.style === "destructive");
   const tone: DialogTone =
-    options.tone ?? (hasDestructive ? "danger" : "info");
-  const iconName = options.icon ?? DEFAULT_ICONS[tone];
+    activeOptions.tone ?? (hasDestructive ? "danger" : "info");
+  const iconName = activeOptions.icon ?? DEFAULT_ICONS[tone];
 
   const toneColors = getToneColors(tone, theme, isDarkMode);
 
@@ -124,7 +174,7 @@ export const DecisionModalHost: React.FC = () => {
       });
 
   const handleBackdropPress = () => {
-    if (options.cancelable === false) return;
+    if (activeOptions.cancelable === false) return;
     soft();
     hideDialog();
   };
@@ -151,9 +201,10 @@ export const DecisionModalHost: React.FC = () => {
     <View
       style={styles.rootOverlay}
       accessibilityViewIsModal
+      pointerEvents={shouldRender ? "auto" : "none"}
       testID="decision-modal-overlay"
     >
-      <Animated.View style={[styles.backdrop, { opacity }]}>
+      <Animated.View style={[styles.backdrop, backdropStyle]}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={handleBackdropPress}
@@ -162,7 +213,7 @@ export const DecisionModalHost: React.FC = () => {
       </Animated.View>
 
       <Animated.View
-        style={[styles.card, { opacity, transform: [{ scale }] }]}
+        style={[styles.card, cardStyle]}
         testID="decision-modal-card"
       >
         <View
@@ -174,10 +225,10 @@ export const DecisionModalHost: React.FC = () => {
           <Ionicons name={iconName} size={28} color={toneColors.fg} />
         </View>
 
-        <Text style={styles.title}>{options.title}</Text>
+        <Text style={styles.title}>{activeOptions.title}</Text>
 
-        {Boolean(options.message) && (
-          <Text style={styles.message}>{options.message}</Text>
+        {Boolean(activeOptions.message) && (
+          <Text style={styles.message}>{activeOptions.message}</Text>
         )}
 
         <View
@@ -186,19 +237,19 @@ export const DecisionModalHost: React.FC = () => {
           {orderedButtons.map((btn, index) => {
             const btnStyle = btn.style ?? "default";
             return (
-              <Pressable
+              <PressableScale
                 key={`${btn.text}-${index}`}
                 accessibilityRole="button"
                 accessibilityLabel={btn.text}
                 onPress={() => handleButtonPress(btn)}
-                style={({ pressed }) => [
+                scaleTo={0.98}
+                style={isTwoButtonRow ? styles.buttonFlex : undefined}
+                contentStyle={[
                   styles.buttonBase,
-                  isTwoButtonRow && styles.buttonFlex,
                   btnStyle === "primary" && styles.buttonPrimary,
                   btnStyle === "destructive" && styles.buttonDestructive,
                   btnStyle === "default" && styles.buttonDefault,
                   btnStyle === "cancel" && styles.buttonCancel,
-                  pressed && styles.buttonPressed,
                 ]}
               >
                 <Text
@@ -212,7 +263,7 @@ export const DecisionModalHost: React.FC = () => {
                 >
                   {btn.text}
                 </Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -225,19 +276,17 @@ function getToneColors(tone: DialogTone, theme: Theme, isDarkMode: boolean) {
   switch (tone) {
     case "danger":
       return {
-        fg: theme.colors.danger,
+        fg: theme.colors.dangerText,
         softBg: theme.colors.dangerSoft,
       };
     case "warning":
       return {
-        fg: themeTokens.colors.warning,
-        softBg: isDarkMode
-          ? "rgba(255, 176, 32, 0.16)"
-          : "rgba(255, 176, 32, 0.14)",
+        fg: theme.colors.warningText,
+        softBg: theme.colors.warningSoft,
       };
     case "success":
       return {
-        fg: themeTokens.colors.success,
+        fg: theme.colors.successText,
         softBg: isDarkMode
           ? "rgba(47, 209, 112, 0.16)"
           : "rgba(47, 209, 112, 0.14)",
@@ -245,7 +294,7 @@ function getToneColors(tone: DialogTone, theme: Theme, isDarkMode: boolean) {
     case "info":
     default:
       return {
-        fg: theme.colors.primary,
+        fg: theme.colors.primaryText,
         softBg: theme.colors.primarySoft,
       };
   }
@@ -268,8 +317,10 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
     card: {
       width: "100%",
       maxWidth: 380,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceElevated,
       borderRadius: 28,
+      borderWidth: isDarkMode ? 1 : 0,
+      borderColor: theme.colors.rimHighlight,
       padding: themeTokens.spacing.xl,
       alignItems: "center",
       ...Platform.select({
@@ -342,10 +393,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
     buttonCancel: {
       backgroundColor: theme.colors.surfaceMuted,
     },
-    buttonPressed: {
-      opacity: 0.85,
-      transform: [{ scale: 0.98 }],
-    },
     buttonTextBase: {
       fontFamily: theme.fonts.bold,
       fontSize: 15,
@@ -355,7 +402,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
       color: theme.colors.onPrimary,
     },
     buttonTextDestructive: {
-      color: theme.colors.danger,
+      color: theme.colors.dangerText,
     },
     buttonTextDefault: {
       color: theme.colors.text,

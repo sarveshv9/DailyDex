@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Animated,
   LayoutChangeEvent,
   Platform,
   Pressable,
@@ -8,9 +7,17 @@ import {
   Text,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { useTheme } from "../../context/ThemeContext";
+import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { Theme } from "../../styles/shared";
-import * as Haptics from "../../utils/haptics";
 import type { LucideIcon } from "lucide-react-native";
 
 export interface CrossPlatformSegmentedControlProps {
@@ -37,24 +44,32 @@ export const CrossPlatformSegmentedControl: React.FC<
   disabled = false,
 }) => {
   const { theme } = useTheme();
+  const { selection } = useAppHaptics();
+  const reducedMotion = useReducedMotion();
   const styles = useMemo(() => getStyles(theme), [theme]);
 
   const activeColor = tintColor || theme.colors.primary;
-  const [slideAnim] = useState(() => new Animated.Value(selectedIndex));
+  const slideAnim = useSharedValue(selectedIndex);
   const [containerWidth, setContainerWidth] = useState<number>(0);
 
+  const count = Math.max(1, values.length);
+  const padding = 4;
+  const availableWidth = Math.max(0, containerWidth - padding * 2);
+  const segmentWidth = availableWidth / count;
+
   useEffect(() => {
-    Animated.spring(slideAnim, {
-      toValue: selectedIndex,
-      useNativeDriver: true,
-      tension: 68,
-      friction: 10,
-    }).start();
-  }, [selectedIndex, slideAnim]);
+    slideAnim.value = reducedMotion
+      ? withTiming(selectedIndex, { duration: MOTION.duration.instant })
+      : withSpring(selectedIndex, MOTION.spring.snappy);
+  }, [selectedIndex, slideAnim, reducedMotion]);
+
+  const sliderAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: slideAnim.value * segmentWidth }],
+  }));
 
   const handlePress = (index: number) => {
     if (disabled || index === selectedIndex) return;
-    Haptics.selectionAsync();
+    selection();
     onChange({ nativeEvent: { selectedSegmentIndex: index } });
   };
 
@@ -64,17 +79,6 @@ export const CrossPlatformSegmentedControl: React.FC<
       setContainerWidth(width);
     }
   };
-
-  const count = Math.max(1, values.length);
-  const padding = 4;
-  const availableWidth = Math.max(0, containerWidth - padding * 2);
-  const segmentWidth = availableWidth / count;
-
-  const translateX = slideAnim.interpolate({
-    inputRange: values.map((_, i) => i),
-    outputRange: values.map((_, i) => i * segmentWidth),
-    extrapolate: "clamp",
-  });
 
   return (
     <View
@@ -90,22 +94,22 @@ export const CrossPlatformSegmentedControl: React.FC<
             {
               width: segmentWidth,
               backgroundColor: activeColor,
-              transform: [{ translateX }],
               ...Platform.select({
                 ios: {
                   shadowColor: activeColor,
                   shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.35,
+                  shadowOpacity: 0.3,
                   shadowRadius: 8,
                 },
                 android: {
-                  elevation: 4,
+                  elevation: 2,
                 },
                 web: {
                   boxShadow: `0 4px 14px ${activeColor}55`,
                 },
               }),
             },
+            sliderAnimatedStyle,
           ]}
           pointerEvents="none"
         />

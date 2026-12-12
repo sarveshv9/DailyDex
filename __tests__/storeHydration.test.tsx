@@ -71,6 +71,48 @@ jest.mock("expo-blur", () => ({
   BlurView: "BlurView",
 }));
 
+jest.mock("react-native-gesture-handler", () => {
+  const { View } = require("react-native");
+  const createGestureChain = () => {
+    const chain: any = {};
+    chain.activeOffsetY = () => chain;
+    chain.onUpdate = () => chain;
+    chain.onEnd = () => chain;
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: any) => children,
+    Gesture: { Pan: createGestureChain },
+  };
+});
+
+jest.mock("react-native-reanimated", () => {
+  const { View, Text } = require("react-native");
+  return {
+    __esModule: true,
+    default: {
+      View,
+      Text,
+      createAnimatedComponent: (c: any) => c,
+    },
+    useSharedValue: (init: any) => ({ value: init }),
+    useAnimatedStyle: () => ({}),
+    useReducedMotion: () => false,
+    withTiming: (val: any) => val,
+    withSpring: (val: any) => val,
+    interpolate: (val: number) => val,
+    interpolateColor: (_val: number, _input: number[], output: string[]) => output[0],
+    runOnJS: (fn: any) => fn,
+    Easing: {
+      out: () => () => {},
+      in: () => () => {},
+      bezier: () => () => {},
+      quad: () => {},
+    },
+  };
+});
+
 jest.mock("expo-audio", () => ({
   createAudioPlayer: () => ({
     play: jest.fn(),
