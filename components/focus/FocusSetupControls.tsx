@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { CrossPlatformSegmentedControl } from "../common/CrossPlatformSegmentedControl";
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
-import * as Haptics from "../../utils/haptics";
+import { PressableScale } from "../ui/PressableScale";
 
 export interface DurationOption {
   label: string;
@@ -79,19 +79,20 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
             {durationOptions.map((d) => {
               const isSelected = selectedDuration === d.value;
               return (
-                <Pressable
+                <PressableScale
                   key={d.value}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    onSelectDuration(d.value);
-                  }}
+                  onPress={() => onSelectDuration(d.value)}
+                  haptic="selection"
                   accessibilityRole="button"
                   accessibilityLabel={`Select ${d.title} duration`}
                   accessibilityState={{ selected: isSelected }}
-                  style={({ pressed }) => [
+                  style={[
+                    styles.durationPillWrap,
+                    isSelected && styles.durationPillActiveWrap,
+                  ]}
+                  contentStyle={[
                     styles.durationPill,
                     isSelected && styles.durationPillActive,
-                    pressed && styles.pressedScale,
                   ]}
                 >
                   <Text
@@ -102,29 +103,28 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
                   >
                     {d.title}
                   </Text>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
 
           {/* Standardized 56px Primary Action Button */}
-          <Pressable
+          <PressableScale
             testID="focus-start-timer-btn"
             onPress={onStartFreeTimer}
+            haptic="medium"
             accessibilityRole="button"
             accessibilityLabel={`Begin focus session for ${Math.round(
               selectedDuration / 60
             )} minutes`}
-            style={({ pressed }) => [
-              styles.primaryActionButton,
-              pressed && styles.pressedScale,
-            ]}
+            style={styles.primaryActionWrap}
+            contentStyle={styles.primaryActionButton}
           >
             <Ionicons name="play" size={20} color={theme.colors.onPrimary} />
             <Text style={styles.primaryActionButtonText}>
               Begin Focus Session ({Math.round(selectedDuration / 60)}m)
             </Text>
-          </Pressable>
+          </PressableScale>
         </>
       ) : (
         <>
@@ -146,20 +146,19 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
           </View>
 
           {/* Standardized 56px Primary Action Button */}
-          <Pressable
+          <PressableScale
             onPress={onStartPomodoro}
+            haptic="medium"
             accessibilityRole="button"
             accessibilityLabel="Begin Pomodoro cycle"
-            style={({ pressed }) => [
-              styles.primaryActionButton,
-              pressed && styles.pressedScale,
-            ]}
+            style={styles.primaryActionWrap}
+            contentStyle={styles.primaryActionButton}
           >
             <Ionicons name="flame" size={20} color={theme.colors.onPrimary} />
             <Text style={styles.primaryActionButtonText}>
               Begin Pomodoro Cycle
             </Text>
-          </Pressable>
+          </PressableScale>
         </>
       )}
     </View>
@@ -197,8 +196,22 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: "100%",
       marginBottom: themeTokens.spacing.xl,
     },
-    durationPill: {
+    durationPillWrap: {
       flex: 1,
+      borderRadius: themeTokens.borderRadius.lg,
+    },
+    durationPillActiveWrap: {
+      ...Platform.select({
+        ios: {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: isDarkMode ? 0.25 : 0.1,
+          shadowRadius: 4,
+        },
+        android: { elevation: 0 },
+      }),
+    },
+    durationPill: {
       height: 48,
       borderRadius: themeTokens.borderRadius.lg,
       borderWidth: 0,
@@ -208,15 +221,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     durationPillActive: {
       backgroundColor: theme.colors.primary,
-      ...Platform.select({
-        ios: {
-          shadowColor: theme.colors.shadow,
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: isDarkMode ? 0.25 : 0.1,
-          shadowRadius: 4,
-        },
-        android: { elevation: 2 },
-      }),
     },
     durationPillText: {
       fontFamily: theme.fonts.bold,
@@ -252,6 +256,10 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       fontSize: themeTokens.fonts.size.xs,
       lineHeight: 18,
     },
+    primaryActionWrap: {
+      width: "100%",
+      borderRadius: 999,
+    },
     primaryActionButton: {
       ...shared.primaryButton,
       width: "100%",
@@ -268,16 +276,12 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
           shadowOpacity: isDarkMode ? 0.45 : 0.3,
           shadowRadius: 14,
         },
-        android: { elevation: 6 },
+        android: { elevation: 0 },
       }),
     },
     primaryActionButtonText: {
       ...shared.primaryButtonText,
       fontSize: themeTokens.fonts.size.md,
-    },
-    pressedScale: {
-      opacity: 0.85,
-      transform: [{ scale: 0.97 }],
     },
   });
 };

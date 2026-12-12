@@ -1,16 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { Theme } from "../../styles/shared";
-import * as Haptics from "../../utils/haptics";
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+import { PressableScale } from "../ui/PressableScale";
 
 export interface FocusActiveControlsProps {
   isActive: boolean;
@@ -38,12 +38,16 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
 
   // Smooth opacity change when Reset becomes enabled/disabled
   const resetOpacity = useSharedValue(isResetEnabled ? 1 : 0.45);
   useEffect(() => {
-    resetOpacity.value = withTiming(isResetEnabled ? 1 : 0.45, { duration: 180 });
-  }, [isResetEnabled, resetOpacity]);
+    const target = isResetEnabled ? 1 : 0.45;
+    resetOpacity.value = reduceMotion
+      ? target
+      : withTiming(target, { duration: MOTION.duration.fast });
+  }, [isResetEnabled, resetOpacity, reduceMotion]);
 
   const animatedResetStyle = useAnimatedStyle(() => ({
     opacity: resetOpacity.value,
@@ -53,21 +57,22 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
     <View style={styles.activeControlsSection}>
       <View style={styles.controlsRow}>
         {/* Primary Play / Pause Pill */}
-        <Pressable
+        <PressableScale
           testID="focus-play-pause-btn"
           onPress={onToggleTimer}
+          haptic="medium"
           accessibilityRole="button"
           accessibilityLabel={isActive ? "Pause focus timer" : "Resume focus timer"}
-          style={({ pressed }: { pressed: boolean }) => [
+          style={styles.pillFlex}
+          contentStyle={[
             styles.actionPillPrimary,
             !isActive && styles.actionPillResume,
             isActive && styles.actionPillPause,
-            pressed && styles.pressedScale,
           ]}
         >
           <Animated.View
             key={isActive ? "pause" : "play"}
-            entering={FadeIn.duration(150)}
+            entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
             style={styles.innerRow}
           >
             <Ionicons
@@ -84,56 +89,54 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
               {isActive ? "Pause" : "Resume"}
             </Text>
           </Animated.View>
-        </Pressable>
+        </PressableScale>
 
         {/* Reset Pill: Enabled ONLY when timer is paused */}
-        <AnimatedPressable
-          testID="focus-reset-btn"
-          disabled={!isResetEnabled}
-          onPress={() => {
-            if (!isResetEnabled) return;
-            Haptics.rigidAsync();
-            onResetTimer();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Reset timer to beginning"
-          accessibilityState={{ disabled: !isResetEnabled }}
-          style={({ pressed }: { pressed: boolean }) => [
-            styles.actionPillSecondary,
-            !isResetEnabled && styles.actionPillDisabled,
-            animatedResetStyle,
-            isResetEnabled && pressed && styles.pressedScale,
-          ]}
-        >
-          <View style={styles.innerRow}>
-            <Ionicons
-              name="refresh-outline"
-              size={18}
-              color={isResetEnabled ? theme.colors.text : theme.colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.actionPillSecondaryText,
-                !isResetEnabled && styles.actionPillDisabledText,
-              ]}
-            >
-              Reset
-            </Text>
-          </View>
-        </AnimatedPressable>
+        <Animated.View style={[styles.pillFlex, animatedResetStyle]}>
+          <PressableScale
+            testID="focus-reset-btn"
+            disabled={!isResetEnabled}
+            onPress={onResetTimer}
+            haptic="rigid"
+            accessibilityRole="button"
+            accessibilityLabel="Reset timer to beginning"
+            accessibilityState={{ disabled: !isResetEnabled }}
+            contentStyle={[
+              styles.actionPillSecondary,
+              !isResetEnabled && styles.actionPillDisabled,
+            ]}
+          >
+            <View style={styles.innerRow}>
+              <Ionicons
+                name="refresh-outline"
+                size={18}
+                color={isResetEnabled ? theme.colors.text : theme.colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.actionPillSecondaryText,
+                  !isResetEnabled && styles.actionPillDisabledText,
+                ]}
+              >
+                Reset
+              </Text>
+            </View>
+          </PressableScale>
+        </Animated.View>
 
         {/* Pomodoro Advance Phase Pill */}
         {pomodoroMode && (
-          <Pressable
+          <PressableScale
             onPress={onAdvancePomodoroPhase}
+            haptic="light"
             accessibilityRole="button"
             accessibilityLabel={
               isLastPomoPhase ? "Finish Pomodoro session" : "Skip to next phase"
             }
-            style={({ pressed }: { pressed: boolean }) => [
+            style={styles.pillFlex}
+            contentStyle={[
               styles.actionPillSecondary,
               isLastPomoPhase && styles.actionPillFinish,
-              pressed && styles.pressedScale,
             ]}
           >
             <View style={styles.innerRow}>
@@ -157,19 +160,17 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
                 {isLastPomoPhase ? "Finish" : "Next"}
               </Text>
             </View>
-          </Pressable>
+          </PressableScale>
         )}
       </View>
 
       {/* End Session Button */}
-      <Pressable
+      <PressableScale
         onPress={onEndSessionEarly}
+        haptic="light"
         accessibilityRole="button"
         accessibilityLabel="End session early"
-        style={({ pressed }) => [
-          styles.endSessionButton,
-          pressed && styles.pressedScale,
-        ]}
+        contentStyle={styles.endSessionButton}
       >
         <Ionicons
           name="stop-circle-outline"
@@ -177,7 +178,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
           color={theme.colors.textSecondary}
         />
         <Text style={styles.endSessionText}>End Session Early</Text>
-      </Pressable>
+      </PressableScale>
     </View>
   );
 };
@@ -206,8 +207,11 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       justifyContent: "center",
       gap: 8,
     },
-    actionPillPrimary: {
+    pillFlex: {
       flex: 1,
+      borderRadius: 26,
+    },
+    actionPillPrimary: {
       height: 52,
       borderRadius: 26,
       alignItems: "center",
@@ -230,7 +234,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       color: theme.colors.primaryText,
     },
     actionPillSecondary: {
-      flex: 1,
       height: 52,
       borderRadius: 26,
       alignItems: "center",
@@ -271,10 +274,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       fontSize: 13,
       color: theme.colors.textSecondary,
       letterSpacing: 0.2,
-    },
-    pressedScale: {
-      opacity: 0.85,
-      transform: [{ scale: 0.97 }],
     },
   });
 };
