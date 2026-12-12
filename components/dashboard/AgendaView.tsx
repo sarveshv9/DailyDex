@@ -41,7 +41,7 @@ const MS_PER_DAY = 86_400_000;
 const MAINTAIN_VISIBLE_CONTENT_POSITION = { minIndexForVisible: 0 };
 const STAGGER_STEP_MS = 38;
 const MAX_STAGGER_ITEMS = 8;
-const ESTIMATED_ROW_HEIGHT = 64;
+const ESTIMATED_ROW_HEIGHT = 58;
 const ESTIMATED_EMPTY_HEIGHT = 48;
 const SECTION_HEADER_HEIGHT = 58;
 const SECTION_FOOTER_HEIGHT = 12;
@@ -213,13 +213,9 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
         nowMinutes < row.startMinutes + row.duration;
 
     const rowBg = isHappeningNow
-        ? cachedBlendOpaque(
-              color,
-              theme.colors.surface,
-              theme.isDarkMode ? 0.16 : 0.09
-          )
+        ? theme.colors.primarySoft
         : theme.colors.surface;
-    const iconTileBg = cachedBlendOpaque(
+    const iconBg = cachedBlendOpaque(
         color,
         theme.colors.surface,
         theme.isDarkMode ? 0.18 : 0.12
@@ -235,7 +231,7 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                 styles.eventCard,
                 {
                     backgroundColor: rowBg,
-                    borderColor: isHappeningNow ? `${color}55` : palette.defaultCardBorder,
+                    borderColor: isHappeningNow ? theme.colors.primary : palette.defaultCardBorder,
                     borderWidth: 1,
                 },
                 pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
@@ -245,14 +241,13 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
             testID={`agenda-task-${row.dateKey}-${item.id ?? row.indexInDay}`}
         >
             <View style={styles.eventCardInner}>
-                <View style={[styles.accentBar, { backgroundColor: color }]} />
                 <View style={styles.contentCol}>
                     <View style={styles.titleRow}>
                         <View
                             style={[
                                 styles.iconPill,
                                 {
-                                    backgroundColor: iconTileBg,
+                                    backgroundColor: iconBg,
                                 },
                             ]}
                         >
@@ -1032,16 +1027,16 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
 
     const palette: AgendaThemePalette = useMemo(() => ({
         todayHeaderColors: [
-            cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.24 : 0.14),
-            cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.09 : 0.04),
+            cachedBlendOpaque(theme.colors.primary, theme.colors.surface, theme.isDarkMode ? 0.14 : 0.08),
+            theme.colors.background,
         ],
-        defaultHeaderBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.92),
-        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : theme.colors.surface,
+        defaultHeaderBg: theme.colors.surface,
+        todayPillBg: theme.colors.surfaceElevated,
         defaultPillBg: theme.colors.surfaceMuted,
-        emptyRowBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.55),
-        defaultCardBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)',
-        defaultIconBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.9)',
-        defaultIconBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.06)',
+        emptyRowBg: theme.colors.surface,
+        defaultCardBorder: theme.colors.border,
+        defaultIconBg: theme.colors.surfaceMuted,
+        defaultIconBorder: theme.colors.border,
     }), [theme]);
 
     const scheduleReanchor = useCallback(
@@ -1397,7 +1392,7 @@ const styles = StyleSheet.create({
     eventCard: {
         marginHorizontal: 16,
         marginVertical: 4,
-        borderRadius: 16,
+        borderRadius: 18,
         overflow: 'hidden',
         ...Platform.select({
             android: { elevation: 0 },
@@ -1410,13 +1405,6 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         paddingLeft: 10,
         paddingRight: 14,
-    },
-    accentBar: {
-        width: 3,
-        height: 24,
-        borderRadius: 2,
-        marginRight: 10,
-        opacity: 0.85,
     },
     timeCol: {
         alignItems: 'flex-end',
@@ -1446,7 +1434,7 @@ const styles = StyleSheet.create({
     iconPill: {
         width: 36,
         height: 36,
-        borderRadius: 11,
+        borderRadius: 18,
         alignItems: 'center',
         justifyContent: 'center',
     },

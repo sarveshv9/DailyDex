@@ -149,7 +149,9 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
                     style={[
                       styles.collapsedBadge,
                       {
-                        backgroundColor: timing.isNow ? theme.colors.primarySoft : badgeTint,
+                        backgroundColor: timing.isNow
+                          ? theme.colors.primarySoft
+                          : theme.colors.surfaceMuted,
                         borderWidth: 0,
                         flexDirection: "row",
                         alignItems: "center",
