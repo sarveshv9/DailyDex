@@ -2,13 +2,17 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Dimensions,
   RefreshControl,
-  ScrollView,
   StyleSheet,
-  View,
 } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,6 +22,7 @@ import { FocusHeroCard } from "../../components/dashboard/FocusHeroCard";
 import { UpNextSection } from "../../components/dashboard/UpNextSection";
 import { TodayTasksSection } from "../../components/dashboard/TodayTasksSection";
 import { SetupPromptCard } from "../../components/dashboard/SetupPromptCard";
+import { DashboardSkeleton } from "../../components/ui/SkeletonBox";
 import { Task } from "./todo";
 import { useAppTheme } from "../../stores/themeStore";
 import { useTheme } from "../../context/ThemeContext";
@@ -221,6 +226,14 @@ function HomeScreen() {
   const [selectedTask, setSelectedTask] = useState<RoutineItem | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const headerHairlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const loadDashboardData = useCallback(async (isRefresh = false) => {
     try {
@@ -643,9 +656,9 @@ function HomeScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} style={styles.indicator} />
-      </View>
+      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+        <DashboardSkeleton />
+      </SafeAreaView>
     );
   }
 
@@ -672,10 +685,13 @@ function HomeScreen() {
         style={styles.ambientTopWash}
         pointerEvents="none"
       />
-      <ScrollView
+      <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
+      <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         accessibilityRole="scrollbar"
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -731,7 +747,7 @@ function HomeScreen() {
           theme={theme}
           isDarkMode={isDarkMode}
         />
-      </ScrollView>
+      </Animated.ScrollView>
 
       <TaskModal
         visible={modalVisible}
@@ -744,11 +760,16 @@ function HomeScreen() {
   );
 }
 
-const getStyles = (theme: { colors: { background: string } }) =>
+const getStyles = (theme: { colors: { background: string; divider: string } }) =>
   StyleSheet.create({
     safeArea: {
       flex: 1,
       backgroundColor: theme.colors.background,
+    },
+    scrollHairline: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.divider,
+      zIndex: 10,
     },
     ambientTopWash: {
       position: "absolute",
@@ -759,16 +780,6 @@ const getStyles = (theme: { colors: { background: string } }) =>
     },
     scrollContent: {
       paddingBottom: 110,
-    },
-    loadingContainer: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    indicator: {
-      width: 48,
-      height: 48,
     },
   });
 

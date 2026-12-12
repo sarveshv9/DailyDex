@@ -15,8 +15,17 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState, useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View, Animated, Platform } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import { MOTION } from '../../constants/motion';
 import { Theme } from '../../styles/shared';
 import { useTheme } from '../../context/ThemeContext';
 import * as Haptics from '../../utils/haptics';
@@ -443,31 +452,39 @@ const getStyles = (theme: Theme) => {
 
 const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?: boolean }> = ({ isFirst, isLast }) => {
   const { theme, isDarkMode } = useTheme();
+  const reduceMotion = useReducedMotion();
   const styles = useMemo(() => getStyles(theme), [theme]);
 
-  const [pulseAnim] = useState(() => new Animated.Value(0.35));
+  const pulseOpacity = useSharedValue(0.62);
 
   useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 0.8,
-          duration: 900,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0.35,
-          duration: 900,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [pulseAnim]);
+    if (reduceMotion) {
+      cancelAnimation(pulseOpacity);
+      pulseOpacity.value = 0.62;
+      return;
+    }
+
+    pulseOpacity.value = 0.4;
+    pulseOpacity.value = withRepeat(
+      withTiming(0.82, {
+        duration: 900,
+        easing: MOTION.easing.easeInOut,
+      }),
+      -1,
+      true
+    );
+
+    return () => cancelAnimation(pulseOpacity);
+  }, [reduceMotion, pulseOpacity]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: pulseOpacity.value,
+  }));
 
   const spineColor = isDarkMode ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.15)';
 
   return (
-    <Animated.View style={[styles.eventRow, { opacity: pulseAnim }]}>
+    <Animated.View style={[styles.eventRow, animatedStyle]}>
       {/* Column A */}
       <View style={styles.timeCol}>
         <View style={[styles.skeletonBox, { width: 34, height: 12, marginBottom: 4 }]} />
