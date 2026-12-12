@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import {
   Animated,
   GestureResponderHandlers,
-  Pressable,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -11,10 +11,10 @@ import {
 import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
-import * as Haptics from "../../utils/haptics";
-import { RoutineItem } from "../../utils/utils";
-
 import { blendOpaque, scaleChroma } from "../../utils/color";
+import { RoutineItem } from "../../utils/utils";
+import { GlassSurface } from "../ui/GlassSurface";
+import { PressableScale } from "../ui/PressableScale";
 
 export interface RoutinePeekBarProps {
   bottomOffset: number;
@@ -44,14 +44,19 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
   const { theme } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme), [theme]);
 
-  const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onOpenList();
-  };
-
   const isDark = theme.isDarkMode;
-  const badgeTint = blendOpaque(nextTaskBadgeColor, theme.colors.surface, isDark ? 0.20 : 0.14);
+  const badgeTint = blendOpaque(nextTaskBadgeColor, theme.colors.surface, isDark ? 0.2 : 0.14);
   const badgeDot = isDark ? scaleChroma(nextTaskBadgeColor, 0.9) : nextTaskBadgeColor;
+
+  const floatingShadow =
+    Platform.OS === "android"
+      ? { elevation: 6 }
+      : {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: isDark ? 0.32 : 0.1,
+          shadowRadius: 14,
+        };
 
   return (
     <Animated.View
@@ -64,25 +69,27 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
         },
       ]}
       pointerEvents={listOpen ? "none" : "auto"}
+      {...(panHandlers ?? {})}
     >
-      <Pressable
-        style={({ pressed }) => [
-          styles.tabBar,
-          { width: tabBarWidth },
-          pressed && { opacity: 0.85 },
-        ]}
-        onPress={handlePress}
+      <PressableScale
+        onPress={onOpenList}
+        haptic="light"
         accessibilityRole="button"
         accessibilityLabel="Open daily routine detail panel"
-        {...(panHandlers ?? {})}
+        style={[floatingShadow, styles.pressableWrap, { width: tabBarWidth }]}
+        contentStyle={styles.pressableContent}
       >
-        <View
+        <GlassSurface
+          variant="elevated"
           style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.surface },
+            styles.tabBar,
+            {
+              width: tabBarWidth,
+              borderWidth: 1,
+              borderColor: isDark ? theme.colors.rimHighlight : theme.colors.border,
+            },
           ]}
-          pointerEvents="none"
-        />
+        >
 
         <View style={styles.collapsedPillContent}>
           <View
@@ -165,7 +172,8 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
             />
           </View>
         </View>
-      </Pressable>
+        </GlassSurface>
+      </PressableScale>
     </Animated.View>
   );
 };
@@ -194,14 +202,19 @@ const getStyles = (theme: Theme) =>
       justifyContent: "center",
       zIndex: 50,
     },
+    pressableWrap: {
+      height: 68,
+      borderRadius: themeTokens.borderRadius.full,
+    },
+    pressableContent: {
+      height: 68,
+      borderRadius: themeTokens.borderRadius.full,
+    },
     tabBar: {
       flexDirection: "row",
       height: 68,
       borderRadius: themeTokens.borderRadius.full,
-      borderWidth: 0,
-      backgroundColor: theme.colors.surface,
       overflow: "hidden",
-      elevation: 0,
       alignItems: "center",
       paddingHorizontal: themeTokens.spacing.md,
     },
