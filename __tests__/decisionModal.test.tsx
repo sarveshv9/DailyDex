@@ -19,6 +19,34 @@ jest.mock("@expo/vector-icons", () => {
   };
 });
 
+jest.mock("react-native-worklets", () => ({}));
+jest.mock("react-native-reanimated", () => {
+  const { View, Text } = require("react-native");
+  return {
+    __esModule: true,
+    default: {
+      View,
+      Text,
+      createAnimatedComponent: (c: any) => c,
+    },
+    useSharedValue: (init: any) => ({ value: init }),
+    useAnimatedStyle: () => ({}),
+    useReducedMotion: () => false,
+    withTiming: (toVal: any, _cfg?: any, cb?: (fin: boolean) => void) => {
+      if (cb) cb(true);
+      return toVal;
+    },
+    withSpring: (toVal: any) => toVal,
+    runOnJS: (fn: any) => fn,
+    Easing: {
+      out: () => () => {},
+      in: () => () => {},
+      bezier: () => () => {},
+      quad: () => {},
+    },
+  };
+});
+
 jest.mock("../utils/haptics", () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
   notificationAsync: jest.fn(),

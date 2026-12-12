@@ -37,6 +37,22 @@ jest.mock("../utils/haptics", () => ({
     },
 }));
 
+jest.mock("react-native-gesture-handler", () => {
+    const { View } = require("react-native");
+    const createGestureChain = () => {
+        const chain: any = {};
+        chain.activeOffsetY = () => chain;
+        chain.onUpdate = () => chain;
+        chain.onEnd = () => chain;
+        return chain;
+    };
+    return {
+        GestureHandlerRootView: View,
+        GestureDetector: ({ children }: any) => children,
+        Gesture: { Pan: createGestureChain },
+    };
+});
+
 jest.mock("react-native-reanimated", () => {
     const { View, Text } = require("react-native");
     return {
@@ -50,6 +66,7 @@ jest.mock("react-native-reanimated", () => {
         useAnimatedStyle: () => ({}),
         useReducedMotion: () => false,
         withTiming: (val: any) => val,
+        withSpring: (val: any) => val,
         runOnJS: (fn: any) => fn,
         Easing: {
             out: () => () => {},

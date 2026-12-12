@@ -10,11 +10,13 @@ import {
   ViewStyle,
 } from "react-native";
 import Animated, {
-  Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
@@ -53,6 +55,7 @@ export const Chip: React.FC<ChipProps> = ({
 }) => {
   const { theme } = useTheme();
   const { selection } = useAppHaptics();
+  const reducedMotion = useReducedMotion();
   const styles = useMemo(() => getStyles(theme, selected, size), [theme, selected, size]);
 
   const resolvedHitSlop =
@@ -62,17 +65,21 @@ export const Chip: React.FC<ChipProps> = ({
       : { top: 4, bottom: 4, left: 4, right: 4 });
 
   const scale = useSharedValue(1);
+  const opacity = useSharedValue(1);
   const activeOpacity = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
-    activeOpacity.value = withTiming(selected ? 1 : 0, {
-      duration: 160,
-      easing: Easing.out(Easing.quad),
-    });
-  }, [selected, activeOpacity]);
+    activeOpacity.value = reducedMotion
+      ? selected ? 1 : 0
+      : withTiming(selected ? 1 : 0, {
+          duration: MOTION.duration.fast,
+          easing: MOTION.easing.easeOut,
+        });
+  }, [selected, activeOpacity, reducedMotion]);
 
   const containerAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+    opacity: opacity.value,
   }));
 
   const underlayAnimatedStyle = useAnimatedStyle(() => ({
@@ -81,12 +88,20 @@ export const Chip: React.FC<ChipProps> = ({
 
   const handlePressIn = () => {
     if (disabled) return;
-    scale.value = withTiming(0.96, { duration: 100, easing: Easing.out(Easing.quad) });
+    if (reducedMotion) {
+      opacity.value = withTiming(0.85, { duration: MOTION.duration.instant });
+    } else {
+      scale.value = withSpring(0.96, MOTION.spring.tactile);
+    }
   };
 
   const handlePressOut = () => {
     if (disabled) return;
-    scale.value = withTiming(1, { duration: 150, easing: Easing.out(Easing.quad) });
+    if (reducedMotion) {
+      opacity.value = withTiming(1, { duration: MOTION.duration.fast });
+    } else {
+      scale.value = withSpring(1, MOTION.spring.tactile);
+    }
   };
 
   const handlePress = () => {

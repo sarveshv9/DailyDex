@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Insets,
   Platform,
-  Pressable,
   StyleProp,
   StyleSheet,
   Text,
@@ -11,16 +10,10 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  Easing,
-} from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
-import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
+import { PressableScale } from "./PressableScale";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -73,8 +66,6 @@ export const Button: React.FC<ButtonProps> = ({
   singleLine = false,
 }) => {
   const { theme } = useTheme();
-  const { light, medium, heavy, soft, rigid, selection, success, warning } =
-    useAppHaptics();
   const resolvedHaptic: ButtonHaptic =
     haptic ??
     (variant === "destructive"
@@ -86,39 +77,9 @@ export const Button: React.FC<ButtonProps> = ({
           : "light");
   const styles = useMemo(() => getStyles(theme, variant, size), [theme, variant, size]);
 
-  const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
-  const handlePressIn = () => {
+  const handlePress = () => {
     if (disabled || loading) return;
-    scale.value = withTiming(0.97, { duration: 110, easing: Easing.out(Easing.quad) });
-    opacity.value = withTiming(0.88, { duration: 110, easing: Easing.out(Easing.quad) });
-  };
-
-  const handlePressOut = () => {
-    if (disabled || loading) return;
-    scale.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-    opacity.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-  };
-
-  const handlePress = async () => {
-    if (disabled || loading) return;
-
-    if (resolvedHaptic === "light") light();
-    else if (resolvedHaptic === "medium") medium();
-    else if (resolvedHaptic === "heavy") heavy();
-    else if (resolvedHaptic === "soft") soft();
-    else if (resolvedHaptic === "rigid") rigid();
-    else if (resolvedHaptic === "selection") selection();
-    else if (resolvedHaptic === "success") success();
-    else if (resolvedHaptic === "warning") warning();
-
-    await onPress();
+    void onPress();
   };
 
   const displayContent = title ?? children;
@@ -129,67 +90,64 @@ export const Button: React.FC<ButtonProps> = ({
     (size === "sm" ? { top: 8, bottom: 8, left: 8, right: 8 } : undefined);
 
   return (
-    <Pressable
+    <PressableScale
       onPress={handlePress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
       disabled={disabled || loading}
       hitSlop={resolvedHitSlop}
+      haptic={disabled || loading ? "none" : resolvedHaptic}
+      scaleTo={0.97}
+      activeOpacity={0.88}
       style={fullWidth ? styles.fullWidth : undefined}
+      contentStyle={[
+        styles.button,
+        fullWidth && styles.fullWidth,
+        disabled && styles.disabled,
+        style,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: disabled || loading }}
     >
-      <Animated.View
-        style={[
-          styles.button,
-          fullWidth && styles.fullWidth,
-          disabled && styles.disabled,
-          style,
-          animatedStyle,
-        ]}
-      >
-        <View style={[styles.content, loading && styles.contentHidden]}>
-          {icon && iconPosition === "left" && (
-            <View style={styles.leftIcon}>{icon}</View>
-          )}
-          {isTextContent ? (
-            <Text
-              numberOfLines={singleLine ? 1 : undefined}
-              adjustsFontSizeToFit={singleLine}
-              minimumFontScale={singleLine ? 0.82 : undefined}
-              style={[
-                styles.text,
-                singleLine && { flexShrink: 1 },
-                disabled && styles.disabledText,
-                textStyle,
-              ]}
-            >
-              {displayContent}
-            </Text>
-          ) : (
-            displayContent
-          )}
-          {icon && iconPosition === "right" && (
-            <View style={styles.rightIcon}>{icon}</View>
-          )}
-        </View>
-        {loading && (
-          <View style={styles.loadingOverlay} pointerEvents="none">
-            <ActivityIndicator
-              size="small"
-              color={
-                variant === "primary"
-                  ? theme.colors.onPrimary
-                  : variant === "destructive"
-                  ? theme.colors.danger
-                  : theme.colors.primaryText
-              }
-            />
-          </View>
+      <View style={[styles.content, loading && styles.contentHidden]}>
+        {icon && iconPosition === "left" && (
+          <View style={styles.leftIcon}>{icon}</View>
         )}
-      </Animated.View>
-    </Pressable>
+        {isTextContent ? (
+          <Text
+            numberOfLines={singleLine ? 1 : undefined}
+            adjustsFontSizeToFit={singleLine}
+            minimumFontScale={singleLine ? 0.82 : undefined}
+            style={[
+              styles.text,
+              singleLine && { flexShrink: 1 },
+              disabled && styles.disabledText,
+              textStyle,
+            ]}
+          >
+            {displayContent}
+          </Text>
+        ) : (
+          displayContent
+        )}
+        {icon && iconPosition === "right" && (
+          <View style={styles.rightIcon}>{icon}</View>
+        )}
+      </View>
+      {loading && (
+        <View style={styles.loadingOverlay} pointerEvents="none">
+          <ActivityIndicator
+            size="small"
+            color={
+              variant === "primary"
+                ? theme.colors.onPrimary
+                : variant === "destructive"
+                ? theme.colors.dangerText
+                : theme.colors.primaryText
+            }
+          />
+        </View>
+      )}
+    </PressableScale>
   );
 };
 
@@ -227,7 +185,7 @@ const getStyles = (theme: Theme, variant: ButtonVariant, size: ButtonSize) => {
     variant === "secondary"
       ? theme.colors.text
       : variant === "destructive"
-      ? theme.colors.danger
+      ? theme.colors.dangerText
       : variant === "ghost"
       ? theme.colors.primaryText
       : theme.colors.onPrimary;

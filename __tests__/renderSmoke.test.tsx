@@ -69,6 +69,24 @@ const createAnimMock = () => {
   return obj;
 };
 
+jest.mock("react-native-gesture-handler", () => {
+  const { View } = require("react-native");
+  const createGestureChain = () => {
+    const chain: any = {};
+    chain.activeOffsetY = () => chain;
+    chain.onUpdate = () => chain;
+    chain.onEnd = () => chain;
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: any) => children,
+    Gesture: { Pan: createGestureChain },
+    PanGestureHandler: View,
+    State: { END: 5 },
+  };
+});
+
 jest.mock("react-native-worklets", () => ({}));
 jest.mock("react-native-reanimated", () => {
   const { View, Text } = require("react-native");

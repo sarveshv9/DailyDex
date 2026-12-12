@@ -12,18 +12,22 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
-  Easing,
   runOnJS,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { getSharedStyles, Theme } from "../../styles/shared";
 import { DecisionModalHost } from "./DecisionModal";
+import { PressableScale } from "./PressableScale";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height || 800;
 
@@ -54,6 +58,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   const theme = customTheme ?? contextTheme;
   const insets = useSafeAreaInsets();
   const { soft } = useAppHaptics();
+  const reducedMotion = useReducedMotion();
   const shared = useMemo(() => getSharedStyles(theme), [theme]);
   const styles = useMemo(() => getStyles(theme, insets.bottom), [theme, insets.bottom]);
 
@@ -62,7 +67,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
 
   if (visible !== prevVisible) {
     setPrevVisible(visible);
-    if (!visible && prevVisible) {
+    if (!visible && prevVisible && !reducedMotion) {
       setIsExiting(true);
     } else if (visible && isExiting) {
       setIsExiting(false);
@@ -75,25 +80,24 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   useEffect(() => {
     if (visible) {
       backdropOpacity.value = 0;
-      sheetTranslateY.value = SCREEN_HEIGHT;
+      sheetTranslateY.value = reducedMotion ? 0 : SCREEN_HEIGHT;
       backdropOpacity.value = withTiming(1, {
-        duration: 180,
-        easing: Easing.out(Easing.quad),
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeOut,
       });
-      sheetTranslateY.value = withTiming(0, {
-        duration: 220,
-        easing: Easing.bezier(0.25, 1, 0.5, 1),
-      });
+      if (!reducedMotion) {
+        sheetTranslateY.value = withSpring(0, MOTION.spring.snappy);
+      }
     } else if (isExiting) {
       backdropOpacity.value = withTiming(0, {
-        duration: 150,
-        easing: Easing.in(Easing.quad),
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeInOut,
       });
       sheetTranslateY.value = withTiming(
         SCREEN_HEIGHT,
         {
-          duration: 180,
-          easing: Easing.bezier(0.32, 0, 0.67, 0),
+          duration: MOTION.duration.fast,
+          easing: MOTION.easing.easeInOut,
         },
         (finished) => {
           if (finished) {
@@ -102,7 +106,29 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
         }
       );
     }
-  }, [visible, isExiting, backdropOpacity, sheetTranslateY]);
+  }, [visible, isExiting, backdropOpacity, sheetTranslateY, reducedMotion]);
+
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetY(8)
+        .onUpdate((e) => {
+          if (e.translationY > 0) {
+            sheetTranslateY.value = e.translationY;
+          }
+        })
+        .onEnd((e) => {
+          if (e.translationY > 90 || e.velocityY > 750) {
+            runOnJS(soft)();
+            runOnJS(onClose)();
+          } else {
+            sheetTranslateY.value = reducedMotion
+              ? 0
+              : withSpring(0, MOTION.spring.snappy);
+          }
+        }),
+    [onClose, soft, sheetTranslateY, reducedMotion]
+  );
 
   const backdropAnimatedStyle = useAnimatedStyle(() => ({
     opacity: backdropOpacity.value,
@@ -132,48 +158,53 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
       onRequestClose={handleBackdropClose}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.container}
-      >
-        <Animated.View style={[shared.modalBackdrop, backdropAnimatedStyle]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={handleBackdropClose} />
-        </Animated.View>
+      <GestureHandlerRootView style={styles.container}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.container}
+        >
+          <Animated.View style={[shared.modalBackdrop, backdropAnimatedStyle]}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={handleBackdropClose} />
+          </Animated.View>
 
-        <Animated.View style={[styles.sheet, contentContainerStyle, sheetAnimatedStyle]}>
-          {showHandle && <View style={shared.modalHandle} />}
+          <Animated.View style={[styles.sheet, contentContainerStyle, sheetAnimatedStyle]}>
+            <GestureDetector gesture={panGesture}>
+              <View>
+                {showHandle && <View style={shared.modalHandle} />}
 
-          {(title || showCloseButton) && (
-            <View style={shared.modalHeader}>
-              <View style={styles.titleContainer}>
-                {title && <Text style={shared.modalTitle}>{title}</Text>}
-                {subtitle && <Text style={shared.modalSubtitle}>{subtitle}</Text>}
+                {(title || showCloseButton) && (
+                  <View style={shared.modalHeader}>
+                    <View style={styles.titleContainer}>
+                      {title && <Text style={shared.modalTitle}>{title}</Text>}
+                      {subtitle && <Text style={shared.modalSubtitle}>{subtitle}</Text>}
+                    </View>
+
+                    {showCloseButton && (
+                      <PressableScale
+                        onPress={handleCloseButton}
+                        scaleTo={0.94}
+                        contentStyle={[shared.modalCloseButton, styles.closeButtonMargin]}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close"
+                      >
+                        <Ionicons
+                          name="close"
+                          size={22}
+                          color={theme.colors.textSecondary}
+                        />
+                      </PressableScale>
+                    )}
+                  </View>
+                )}
               </View>
+            </GestureDetector>
 
-              {showCloseButton && (
-                <Pressable
-                  onPress={handleCloseButton}
-                  style={({ pressed }) => [
-                    shared.modalCloseButton,
-                    styles.closeButtonMargin,
-                    pressed && styles.closeButtonPressed,
-                  ]}
-                  hitSlop={8}
-                >
-                  <Ionicons
-                    name="close"
-                    size={22}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              )}
-            </View>
-          )}
-
-          {children}
-        </Animated.View>
-        {visible && <DecisionModalHost />}
-      </KeyboardAvoidingView>
+            {children}
+          </Animated.View>
+          {visible && <DecisionModalHost />}
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 };
@@ -185,7 +216,7 @@ const getStyles = (theme: Theme, bottomInset: number = 0) => {
       justifyContent: "flex-end",
     },
     sheet: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceElevated,
       borderTopLeftRadius: theme.borderRadius.lg + 8,
       borderTopRightRadius: theme.borderRadius.lg + 8,
       paddingHorizontal: theme.spacing.lg,
@@ -193,7 +224,7 @@ const getStyles = (theme: Theme, bottomInset: number = 0) => {
       paddingTop: theme.spacing.sm,
       maxHeight: "90%",
       borderTopWidth: 1,
-      borderColor: theme.colors.border,
+      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.shadow,
@@ -211,9 +242,6 @@ const getStyles = (theme: Theme, bottomInset: number = 0) => {
     },
     closeButtonMargin: {
       marginLeft: theme.spacing.md,
-    },
-    closeButtonPressed: {
-      opacity: 0.7,
     },
   });
 };
