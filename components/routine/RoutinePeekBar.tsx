@@ -12,9 +12,32 @@ import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
 import { blendOpaque, scaleChroma } from "../../utils/color";
-import { RoutineItem } from "../../utils/utils";
+import { RoutineItem, timeToMinutes } from "../../utils/utils";
 import { GlassSurface } from "../ui/GlassSurface";
 import { PressableScale } from "../ui/PressableScale";
+
+function getTaskTimingBadge(task: RoutineItem): { label: string; isNow: boolean } {
+  const now = new Date();
+  const currentMins = now.getHours() * 60 + now.getMinutes();
+  const startMins = timeToMinutes(task.time);
+  const dur = task.duration || 30;
+
+  if (currentMins >= startMins && currentMins < startMins + dur) {
+    return { label: "NOW", isNow: true };
+  }
+
+  const diff = startMins - currentMins;
+  if (diff > 0 && diff <= 240) {
+    if (diff < 60) {
+      return { label: `in ${diff}m`, isNow: false };
+    }
+    const hrs = Math.floor(diff / 60);
+    const rem = diff % 60;
+    return { label: rem > 0 ? `in ${hrs}h ${rem}m` : `in ${hrs}h`, isNow: false };
+  }
+
+  return { label: task.daysOfWeek?.length ? "Daily" : "Once", isNow: false };
+}
 
 export interface RoutinePeekBarProps {
   bottomOffset: number;
@@ -119,45 +142,52 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
               <Text style={styles.collapsedTime}>
                 {nextTask ? nextTask.time : "Today"}
               </Text>
-              {nextTask && (
-                <View
-                  style={[
-                    styles.collapsedBadge,
-                    {
-                      backgroundColor: badgeTint,
-                      borderWidth: 0,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 4,
-                    },
-                  ]}
-                >
+              {nextTask && (() => {
+                const timing = getTaskTimingBadge(nextTask);
+                return (
                   <View
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: badgeDot,
-                    }}
-                  />
-                  {nextTask.daysOfWeek?.length ? (
-                    <Ionicons
-                      name="repeat"
-                      size={10}
-                      color={theme.colors.textSecondary}
-                      style={{ marginRight: 1 }}
-                    />
-                  ) : null}
-                  <Text
                     style={[
-                      styles.collapsedBadgeText,
-                      { color: theme.colors.textSecondary },
+                      styles.collapsedBadge,
+                      {
+                        backgroundColor: timing.isNow ? theme.colors.primarySoft : badgeTint,
+                        borderWidth: 0,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 4,
+                      },
                     ]}
                   >
-                    {nextTask.daysOfWeek?.length ? "Daily" : "Once"}
-                  </Text>
-                </View>
-              )}
+                    <View
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: timing.isNow ? theme.colors.primary : badgeDot,
+                      }}
+                    />
+                    {!timing.isNow && nextTask.daysOfWeek?.length ? (
+                      <Ionicons
+                        name="repeat"
+                        size={10}
+                        color={theme.colors.textSecondary}
+                        style={{ marginRight: 1 }}
+                      />
+                    ) : null}
+                    <Text
+                      style={[
+                        styles.collapsedBadgeText,
+                        {
+                          color: timing.isNow
+                            ? theme.colors.primaryText
+                            : theme.colors.textSecondary,
+                        },
+                      ]}
+                    >
+                      {timing.label}
+                    </Text>
+                  </View>
+                );
+              })()}
             </View>
             <Text style={styles.collapsedTitle} numberOfLines={1}>
               {nextTask ? nextTask.task : "Daily Routine"}

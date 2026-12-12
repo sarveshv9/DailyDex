@@ -46,6 +46,7 @@ export interface TimelineEventCardProps {
   breakDurationMinutes?: number;
   /** Overlap chain state */
   chainPosition?: 'none' | 'start' | 'middle' | 'end';
+  isCurrentOrNext?: boolean;
 }
 
 const NODE_SIZE = 44;
@@ -73,6 +74,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   showBreakBefore,
   breakDurationMinutes,
   chainPosition = 'none',
+  isCurrentOrNext = false,
 }) => {
   const { theme, isDarkMode } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme, isDarkMode), [theme, isDarkMode]);
@@ -170,39 +172,50 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           {/* Node Circle */}
           <View
             style={[
-              styles.nodeCircle,
-              isWakeupSleep || effectiveChain !== 'none'
-                ? {
-                    backgroundColor: categoryColor,
-                    borderColor: theme.colors.background,
-                    borderWidth: 2,
-                  }
-                : {
-                    backgroundColor: categoryTint,
-                    borderColor: `${categoryColor}40`,
-                    borderWidth: 1.5,
-                  },
-              routineData.completed && { opacity: 0.4 },
-              (isWakeupSleep || effectiveChain !== 'none') && Platform.select({
-                ios: {
-                  shadowColor: theme.colors.shadow,
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.15,
-                  shadowRadius: 4,
-                },
-                android: { elevation: 2 },
-              }),
+              styles.nodeHaloWrapper,
+              isCurrentOrNext && {
+                backgroundColor: theme.colors.primarySoft,
+                borderColor: `${theme.colors.primary}40`,
+                borderWidth: 1,
+              },
             ]}
           >
-            <Ionicons
-              name={icon}
-              size={21}
-              color={
+            <View
+              style={[
+                styles.nodeCircle,
                 isWakeupSleep || effectiveChain !== 'none'
-                  ? theme.colors.onPrimary
-                  : categoryColor
-              }
-            />
+                  ? {
+                      backgroundColor: categoryColor,
+                      borderColor: theme.colors.background,
+                      borderWidth: 2,
+                    }
+                  : {
+                      backgroundColor: categoryTint,
+                      borderColor: isCurrentOrNext ? theme.colors.primary : `${categoryColor}40`,
+                      borderWidth: 1.5,
+                    },
+                routineData.completed && { opacity: 0.4 },
+                (isWakeupSleep || effectiveChain !== 'none') && Platform.select({
+                  ios: {
+                    shadowColor: theme.colors.shadow,
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.15,
+                    shadowRadius: 4,
+                  },
+                  android: { elevation: 0 },
+                }),
+              ]}
+            >
+              <Ionicons
+                name={icon}
+                size={21}
+                color={
+                  isWakeupSleep || effectiveChain !== 'none'
+                    ? theme.colors.onPrimary
+                    : categoryColor
+                }
+              />
+            </View>
           </View>
 
           {/* Bottom spine segment */}
@@ -226,6 +239,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
         <Pressable
           style={({ pressed }) => [
             styles.contentPressable,
+            isCurrentOrNext && styles.contentHighlighted,
             routineData.completed && styles.contentCompleted,
             pressed && onPress && { opacity: 0.82, transform: [{ scale: 0.985 }] },
           ]}
@@ -366,6 +380,13 @@ const getStyles = (theme: Theme) => {
       flex: 1,
       height: undefined,
     },
+    nodeHaloWrapper: {
+      width: NODE_SIZE + 8,
+      height: NODE_SIZE + 8,
+      borderRadius: (NODE_SIZE + 8) / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     nodeCircle: {
       width: NODE_SIZE,
       height: NODE_SIZE,
@@ -382,6 +403,13 @@ const getStyles = (theme: Theme) => {
       paddingLeft: 14,
       paddingRight: 20,
       paddingVertical: 12,
+    },
+    contentHighlighted: {
+      backgroundColor: theme.colors.primarySoft,
+      borderRadius: 16,
+      marginRight: 16,
+      paddingRight: 14,
+      marginVertical: 2,
     },
     contentCompleted: {
       opacity: 0.7,
