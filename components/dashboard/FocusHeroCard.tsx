@@ -1,17 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useMemo } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeInDown,
-  useSharedValue,
   useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
   withTiming,
-  Easing,
 } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { Theme } from "../../styles/shared";
+import { blendOpaque, hexToRgba } from "../../utils/color";
 import { RoutineItem } from "../../utils/utils";
 import { ActiveTimerBadge } from "../common/ActiveTimerBadge";
+import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
+import { PressableScale } from "../ui/PressableScale";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -45,33 +49,50 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
-  const progressPercent = Math.round(taskProgress * 100);
+  const reduceMotion = useReducedMotion();
+  const clampedProgress = Math.max(0, Math.min(1, taskProgress));
+  const progressPercent = Math.round(clampedProgress * 100);
 
-  const ctaScale = useSharedValue(1);
-  const ctaOpacity = useSharedValue(1);
+  const animatedFraction = useSharedValue(clampedProgress);
 
-  const ctaAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: ctaScale.value }],
-    opacity: ctaOpacity.value,
+  useEffect(() => {
+    if (reduceMotion) {
+      animatedFraction.value = clampedProgress;
+    } else {
+      animatedFraction.value = withTiming(clampedProgress, {
+        duration: MOTION.duration.slow,
+        easing: MOTION.easing.easeOut,
+      });
+    }
+  }, [clampedProgress, reduceMotion, animatedFraction]);
+
+  const progressFillStyle = useAnimatedStyle(() => ({
+    width: `${animatedFraction.value * 100}%`,
   }));
 
-  const handleCtaPressIn = () => {
-    ctaScale.value = withTiming(0.97, { duration: 110, easing: Easing.out(Easing.quad) });
-    ctaOpacity.value = withTiming(0.9, { duration: 110, easing: Easing.out(Easing.quad) });
-  };
-
-  const handleCtaPressOut = () => {
-    ctaScale.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-    ctaOpacity.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-  };
-
+  const isRestMode = !hasActiveTask;
   const gradientColors: [string, string] = useMemo(() => {
+    if (isRestMode) {
+      const restTop = blendOpaque(
+        theme.colors.primarySoft,
+        theme.colors.surfaceElevated,
+        isDarkMode ? 0.45 : 0.55
+      );
+      return [restTop, theme.colors.surface];
+    }
     return [theme.colors.primarySoft, theme.colors.surface];
-  }, [theme.colors.primarySoft, theme.colors.surface]);
+  }, [isRestMode, theme.colors.primarySoft, theme.colors.surfaceElevated, theme.colors.surface, isDarkMode]);
+
+  const subtitleText =
+    currentTaskDesc || (isRestMode ? "Take a quiet breath between blocks" : "");
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(600).delay(80)}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInDown.duration(MOTION.duration.slow).delay(80)
+      }
       style={styles.sectionContainer}
     >
       <View style={styles.focusCard}>
@@ -81,31 +102,25 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
           end={{ x: 0.2, y: 0.95 }}
           style={styles.focusCardInner}
         >
+          {/* Specular top rim highlight in dark mode */}
+          {isDarkMode && <View style={styles.specularRim} pointerEvents="none" />}
+
           {/* Top: Checkbox + Icon + Name + Description + Duration / Focus Timer */}
           <View style={styles.focusTopRow}>
             {currentTaskItem && onToggleComplete ? (
-              <Pressable
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                onPress={() => onToggleComplete(currentTaskItem)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: !!currentTaskItem.completed }}
+              <AnimatedCheckbox
+                checked={!!currentTaskItem.completed}
+                onToggle={() => onToggleComplete(currentTaskItem)}
                 accessibilityLabel={
                   currentTaskItem.completed ? "Mark habit incomplete" : "Mark habit complete"
                 }
-                style={[
-                  styles.checkCircle,
-                  currentTaskItem.completed && styles.checkCircleCompleted,
-                ]}
-              >
-                {currentTaskItem.completed ? (
-                  <Ionicons name="checkmark" size={14} color={theme.colors.onPrimary} />
-                ) : null}
-              </Pressable>
+              />
             ) : null}
 
             <View
               style={[
                 styles.focusIconSquircle,
+                isRestMode && styles.focusIconSquircleRest,
                 currentTaskItem?.completed && { opacity: 0.45 },
               ]}
             >
@@ -117,6 +132,9 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
             </View>
 
             <View style={styles.focusTextCol}>
+              {isRestMode && !currentTaskItem ? (
+                <Text style={styles.restEyebrow}>Mindful pause</Text>
+              ) : null}
               <Text
                 style={[
                   styles.focusTaskName,
@@ -127,15 +145,21 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
               >
                 {currentTaskText}
               </Text>
-              {currentTaskDesc ? (
+              {subtitleText ? (
                 <View style={styles.focusDescRow}>
                   <Ionicons
-                    name="time-outline"
+                    name={isRestMode && !currentTaskItem ? "leaf-outline" : "time-outline"}
                     size={14}
                     color={theme.colors.textSecondary}
                   />
-                  <Text style={styles.focusDescription} numberOfLines={1}>
-                    {currentTaskDesc}
+                  <Text
+                    style={[
+                      styles.focusDescription,
+                      isRestMode && styles.focusDescriptionRest,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {subtitleText}
                   </Text>
                 </View>
               ) : null}
@@ -157,19 +181,21 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                   primaryColor={theme.colors.primaryText}
                   badgeStyle={styles.activeTimerBadge}
                   textStyle={styles.activeTimerText}
+                  ambientPulse
                   fallback={
-                    <Pressable
+                    <PressableScale
                       style={styles.focusTimerIconButton}
                       onPress={onOpenFocus}
                       hitSlop={8}
                       accessibilityLabel="Start Focus Timer"
+                      haptic="light"
                     >
                       <Ionicons
                         name="timer-outline"
                         size={18}
                         color={theme.colors.primaryText}
                       />
-                    </Pressable>
+                    </PressableScale>
                   }
                 />
               ) : null}
@@ -190,38 +216,32 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                 <Text style={styles.progressPercent}>{progressPercent}%</Text>
               </View>
               <View style={styles.progressBarTrack}>
-                <View
-                  style={[
-                    styles.progressBarFill,
-                    { width: `${progressPercent}%` },
-                  ]}
-                />
+                <Animated.View style={[styles.progressBarFill, progressFillStyle]} />
               </View>
             </View>
           )}
 
           {/* Main Action Pill Button */}
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel="View daily flow"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={8}
             onPress={onOpenTimeline}
-            onPressIn={handleCtaPressIn}
-            onPressOut={handleCtaPressOut}
+            haptic="medium"
+            style={styles.primaryButtonWrap}
+            contentStyle={styles.primaryButton}
           >
-            <Animated.View style={[styles.primaryButton, ctaAnimatedStyle]}>
-              <Text style={styles.primaryButtonText}>
-                {hasActiveTask || hasNextTask
-                  ? "View Daily Flow"
-                  : "View Routine Timeline"}
-              </Text>
-              <Ionicons
-                name="arrow-forward"
-                size={18}
-                color={theme.colors.onPrimary}
-              />
-            </Animated.View>
-          </Pressable>
+            <Text style={styles.primaryButtonText}>
+              {hasActiveTask || hasNextTask
+                ? "View Daily Flow"
+                : "View Routine Timeline"}
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color={theme.colors.onPrimary}
+            />
+          </PressableScale>
         </LinearGradient>
       </View>
     </Animated.View>
@@ -238,46 +258,42 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     focusCard: {
       borderRadius: 28,
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       backgroundColor: theme.colors.surface,
       overflow: "hidden",
       ...Platform.select({
         ios: {
-          shadowColor: theme.colors.shadow,
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: isDarkMode ? 0.3 : 0.05,
-          shadowRadius: 12,
+          shadowColor: isDarkMode ? theme.colors.shadow : theme.colors.primary,
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: isDarkMode ? 0.34 : 0.1,
+          shadowRadius: 14,
         },
-        android: { elevation: 2 },
+        android: { elevation: 0 },
         web: {
           boxShadow: isDarkMode
-            ? "0 4px 16px rgba(0, 0, 0, 0.3)"
-            : "0 4px 16px rgba(0, 0, 0, 0.04)",
+            ? `0 6px 20px ${hexToRgba(theme.colors.shadow, 0.34)}`
+            : `0 6px 20px ${hexToRgba(theme.colors.primary, 0.1)}`,
         },
       }),
     },
     focusCardInner: {
       padding: 20,
       gap: 16,
+      position: "relative",
+    },
+    specularRim: {
+      position: "absolute",
+      top: 0,
+      left: 20,
+      right: 20,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.rimHighlight,
     },
     focusTopRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-    },
-    checkCircle: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      borderWidth: 1.5,
-      borderColor: theme.colors.border,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: "transparent",
-    },
-    checkCircleCompleted: {
-      backgroundColor: theme.colors.primary,
-      borderColor: theme.colors.primary,
     },
     taskCompletedText: {
       textDecorationLine: "line-through",
@@ -287,24 +303,33 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: 52,
       height: 52,
       borderRadius: 26,
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.8)",
+      backgroundColor: isDarkMode ? theme.colors.surfaceElevated : theme.colors.surface,
       alignItems: "center",
       justifyContent: "center",
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.primary,
           shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.12,
+          shadowOpacity: isDarkMode ? 0.2 : 0.12,
           shadowRadius: 6,
         },
-        android: { elevation: 1 },
-        web: { boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)" },
+        android: { elevation: 0 },
+        web: { boxShadow: `0 2px 8px ${hexToRgba(theme.colors.shadow, 0.05)}` },
       }),
+    },
+    focusIconSquircleRest: {
+      backgroundColor: theme.colors.surfaceMuted,
     },
     focusTextCol: {
       flex: 1,
       justifyContent: "center",
       gap: 3,
+    },
+    restEyebrow: {
+      fontSize: 11,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.primaryText,
+      letterSpacing: 0.2,
     },
     focusTaskName: {
       fontSize: 17,
@@ -322,6 +347,9 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       fontFamily: theme.fonts.regular,
       color: theme.colors.textSecondary,
     },
+    focusDescriptionRest: {
+      fontFamily: theme.fonts.lightItalic,
+    },
     focusTopActions: {
       flexDirection: "row",
       alignItems: "center",
@@ -331,17 +359,9 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 11,
       paddingVertical: 5,
       borderRadius: 14,
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.08)" : theme.colors.surface,
-      borderWidth: 0,
-      ...Platform.select({
-        ios: {
-          shadowColor: theme.colors.shadow,
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.03,
-          shadowRadius: 4,
-        },
-        android: { elevation: 1 },
-      }),
+      backgroundColor: isDarkMode ? theme.colors.surfaceMuted : theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
     },
     durationBadgeText: {
       fontSize: 12,
@@ -369,10 +389,11 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: 32,
       height: 32,
       borderRadius: 16,
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.1)" : theme.colors.surface,
+      backgroundColor: isDarkMode ? theme.colors.surfaceElevated : theme.colors.surface,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
     },
     progressSection: {
       gap: 6,
@@ -396,12 +417,15 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     progressBarTrack: {
       height: 6,
       borderRadius: 999,
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)",
+      backgroundColor: theme.colors.track,
       overflow: "hidden",
     },
     progressBarFill: {
       height: "100%",
       backgroundColor: theme.colors.primary,
+      borderRadius: 999,
+    },
+    primaryButtonWrap: {
       borderRadius: 999,
     },
     primaryButton: {
@@ -419,8 +443,8 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
           shadowOpacity: 0.25,
           shadowRadius: 10,
         },
-        android: { elevation: 3 },
-        web: { boxShadow: "0 4px 14px rgba(0, 0, 0, 0.12)" },
+        android: { elevation: 0 },
+        web: { boxShadow: `0 4px 14px ${hexToRgba(theme.colors.shadow, 0.12)}` },
       }),
     },
     primaryButtonText: {

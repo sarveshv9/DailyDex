@@ -1,10 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { themeTokens } from "../../constants/themeTokens";
+import { hexToRgba } from "../../utils/color";
 import { getRoutineIcon, RoutineItem } from "../../utils/utils";
+import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -65,21 +68,12 @@ const UpNextRowComponent = ({
       }`}
     >
       {onToggleComplete ? (
-        <Pressable
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          onPress={() => onToggleComplete(task)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: !!task.completed }}
+        <AnimatedCheckbox
+          checked={!!task.completed}
+          onToggle={() => onToggleComplete(task)}
+          stopPropagation
           accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
-          style={[
-            styles.checkCircle,
-            task.completed && styles.checkCircleCompleted,
-          ]}
-        >
-          {task.completed ? (
-            <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
-          ) : null}
-        </Pressable>
+        />
       ) : null}
 
       <View
@@ -146,10 +140,15 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(600).delay(160)}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInDown.duration(MOTION.duration.slow).delay(160)
+      }
       style={styles.sectionContainer}
     >
       <View style={styles.sectionHeaderRow}>
@@ -161,7 +160,11 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
           {tasks.map((task, idx) => (
             <Animated.View
               key={task.id}
-              entering={FadeInDown.duration(400).delay(idx * 50)}
+              entering={
+                reduceMotion
+                  ? undefined
+                  : FadeInDown.duration(MOTION.duration.normal).delay(idx * 50)
+              }
             >
               <UpNextRow
                 task={task}
@@ -233,7 +236,8 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.colors.surface,
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
       paddingVertical: 14,
       paddingHorizontal: 16,
@@ -242,11 +246,15 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
         ios: {
           shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: isDarkMode ? 0 : 0.03,
+          shadowOpacity: isDarkMode ? 0.25 : 0.04,
           shadowRadius: 8,
         },
-        android: { elevation: 2 },
-        web: { boxShadow: isDarkMode ? "none" : "0 2px 8px rgba(0, 0, 0, 0.03)" },
+        android: { elevation: 0 },
+        web: {
+          boxShadow: isDarkMode
+            ? "none"
+            : `0 2px 8px ${hexToRgba(theme.colors.shadow, 0.04)}`,
+        },
       }),
     },
     upNextCardCompleted: {

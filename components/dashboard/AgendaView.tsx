@@ -18,7 +18,7 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 import { Theme } from '../../styles/shared';
-import { blendOpaque, deriveOnPrimary } from '../../utils/color';
+import { blendOpaque } from '../../utils/color';
 import * as Haptics from '../../utils/haptics';
 import {
     ICON_MAP,
@@ -188,7 +188,6 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                     styles.emptyRow,
                     {
                         backgroundColor: palette.emptyRowBg,
-                        borderColor: theme.colors.border,
                     },
                 ]}
             >
@@ -198,8 +197,8 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                     color={theme.colors.textSecondary}
                     style={{ opacity: 0.45 }}
                 />
-                <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
-                    No tasks scheduled
+                <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.lightItalic }]}>
+                    No rituals scheduled
                 </Text>
             </View>
         );
@@ -263,8 +262,22 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                         </Text>
                     </View>
                     {isHappeningNow && (
-                        <View style={[styles.nowPill, { backgroundColor: color }]}>
-                            <Text style={[styles.nowPillText, { color: deriveOnPrimary(color) }]}>NOW</Text>
+                        <View
+                            style={[
+                                styles.nowPill,
+                                {
+                                    backgroundColor: cachedBlendOpaque(
+                                        color,
+                                        theme.colors.surface,
+                                        theme.isDarkMode ? 0.22 : 0.14
+                                    ),
+                                },
+                            ]}
+                        >
+                            <View style={[styles.nowDot, { backgroundColor: color }]} />
+                            <Text style={[styles.nowPillText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                NOW
+                            </Text>
                         </View>
                     )}
                 </View>
@@ -562,11 +575,6 @@ const AgendaSectionHeader = memo<{
             accessibilityLabel={`${DAY_FULL[d.getDay()]} ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${section.taskCount} tasks`}
             style={({ pressed }) => [
                 styles.sectionHeader,
-                {
-                    borderTopColor: theme.colors.border,
-                    borderBottomColor: isToday ? `${theme.colors.primary}45` : theme.colors.border,
-                    borderBottomWidth: isToday ? 1.5 : 1,
-                },
                 pressed && { opacity: 0.85 },
             ]}
         >
@@ -1307,7 +1315,6 @@ const styles = StyleSheet.create({
     },
     sectionHeader: {
         marginBottom: 6,
-        borderTopWidth: StyleSheet.hairlineWidth,
         overflow: 'hidden',
     },
     sectionHeaderInner: {
@@ -1372,10 +1379,9 @@ const styles = StyleSheet.create({
         gap: 8,
         marginHorizontal: 16,
         marginTop: 8,
-        paddingHorizontal: 12,
+        paddingHorizontal: 14,
         paddingVertical: 10,
-        borderRadius: 10,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderRadius: 12,
     },
     emptyText: {
         fontSize: 12.5,
@@ -1438,13 +1444,20 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     nowPill: {
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingHorizontal: 7,
+        paddingVertical: 2.5,
+        borderRadius: 999,
+    },
+    nowDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
     },
     nowPillText: {
         fontSize: 9.5,
-        fontWeight: '700',
         letterSpacing: 0.4,
     },
 });

@@ -9,10 +9,13 @@ import {
   TextInput,
   View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme, getSharedStyles } from "../../styles/shared";
+import { hexToRgba } from "../../utils/color";
 import { Task } from "../../app/(tabs)/todo";
+import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
 
 export interface TodayTasksSectionProps {
   tasks: Task[];
@@ -34,6 +37,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
   const [newText, setNewText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
 
@@ -65,7 +69,11 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(600).delay(180)}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInDown.duration(MOTION.duration.slow).delay(180)
+      }
       style={styles.sectionContainer}
     >
       <View style={styles.sectionHeaderRow}>
@@ -105,28 +113,14 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
               return (
                 <View key={task.id}>
                   <View style={styles.taskRow}>
-                    <Pressable
+                    <AnimatedCheckbox
                       testID={`task-checkbox-${task.id}`}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      onPress={() => onToggleTask(task.id)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: task.completed }}
+                      checked={task.completed}
+                      onToggle={() => onToggleTask(task.id)}
                       accessibilityLabel={
                         task.completed ? "Mark incomplete" : "Mark complete"
                       }
-                      style={[
-                        styles.checkCircle,
-                        task.completed && styles.checkCircleCompleted,
-                      ]}
-                    >
-                      {task.completed && (
-                        <Ionicons
-                          name="checkmark"
-                          size={13}
-                          color={theme.colors.onPrimary}
-                        />
-                      )}
-                    </Pressable>
+                    />
 
                     <Text
                       style={[
@@ -185,7 +179,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
         )}
 
         {/* Quick Add Bar */}
-        <View style={styles.quickAddRow}>
+        <View style={[styles.quickAddRow, isFocused && styles.quickAddRowFocused]}>
           {(isFocused || newText.length > 0) && (
             <Ionicons
               name="add"
@@ -283,6 +277,23 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     contentContainer: {
       gap: 0,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 24,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
+      ...Platform.select({
+        ios: {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: isDarkMode ? 0.25 : 0.04,
+          shadowRadius: 8,
+        },
+        android: { elevation: 0 },
+        web: {
+          boxShadow: isDarkMode ? "none" : `0 2px 8px ${hexToRgba(theme.colors.shadow, 0.04)}`,
+        },
+      }),
     },
     tasksList: {
       paddingHorizontal: 0,
@@ -362,7 +373,12 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: theme.colors.surfaceMuted,
       paddingHorizontal: 16,
       marginTop: 8,
-      borderWidth: 0,
+      borderWidth: 1.5,
+      borderColor: "transparent",
+    },
+    quickAddRowFocused: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.surfaceElevated,
     },
     quickAddInput: {
       flex: 1,
