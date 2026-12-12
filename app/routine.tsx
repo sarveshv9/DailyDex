@@ -766,6 +766,15 @@ export default function RoutineScreen() {
         panHandlers={collapsedPanResponder.panHandlers}
       />
 
+      {/* ---- Dim Scrim behind Detail Task List ---- */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.listBackdropScrim,
+          { opacity: listOpacity },
+        ]}
+      />
+
       {/* ---- Detail Task List (Pager) ---- */}
       <Animated.View
         style={[
@@ -793,6 +802,19 @@ export default function RoutineScreen() {
             accessibilityLabel="Collapse routine panel"
           />
           <Text style={styles.listTitle}>Daily Routine</Text>
+          <Text style={styles.listSubtitle}>
+            {(() => {
+              const nowStr = getDateString(new Date());
+              const target = pageDates[1];
+              const isToday = getDateString(target) === nowStr;
+              const formatted = target.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              });
+              return isToday ? `Today · ${formatted}` : formatted;
+            })()}
+          </Text>
         </View>
 
         {/* 3-panel infinite pager */}
@@ -813,12 +835,23 @@ export default function RoutineScreen() {
           >
             {([0, 1, 2] as const).map(idx => {
               const pageItems = allPageItems[idx];
+              const pageDate = pageDates[idx];
+              const nowStr = getDateString(new Date());
+              const isPageToday = getDateString(pageDate) === nowStr;
+              const pageDateLabel = pageDate.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              });
+              const dayLabel = isPageToday ? `Today · ${pageDateLabel}` : pageDateLabel;
               return (
                 <RoutineDayList
                   key={idx}
                   pageItems={pageItems}
                   isLoading={isLoading}
                   isCenterPage={idx === 1}
+                  dayLabel={dayLabel}
+                  isToday={isPageToday}
                   onScroll={idx === 1 ? handleScroll : undefined}
                   onPullDownToClose={idx === 1 ? handleCloseBarPress : undefined}
                   onPressTask={handleDayListTaskPress}
@@ -897,6 +930,11 @@ const getStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.colors.background,
     },
+    listBackdropScrim: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: theme.colors.scrim,
+      zIndex: 9,
+    },
     listOverlay: {
       position: 'absolute',
       left: 0,
@@ -942,6 +980,12 @@ const getStyles = (theme: Theme) =>
       fontSize: themeTokens.fonts.size.md,
       fontFamily: theme.fonts.bold,
       color: theme.colors.text,
+    },
+    listSubtitle: {
+      fontSize: themeTokens.fonts.size.xs,
+      fontFamily: theme.fonts.medium,
+      color: theme.colors.textSecondary,
+      marginTop: 2,
     },
     pagerContainer: {
       flex: 1,

@@ -14,11 +14,18 @@ import {
 import Animated, {
     Easing,
     FadeIn,
+    FadeOut,
+    SlideInLeft,
+    SlideInRight,
+    SlideOutLeft,
+    SlideOutRight,
     useAnimatedStyle,
+    useReducedMotion,
     useSharedValue,
     withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { MOTION } from "../constants/motion";
 import { useTheme } from "../context/ThemeContext";
 import { Theme } from "../styles/shared";
 import { Button } from "../components/ui/Button";
@@ -316,14 +323,24 @@ export default function SetupScreen() {
         }
     }, [currentStep.id, skyProgress, stepTimeEntrance]);
 
+    const [navDirection, setNavDirection] = useState<"forward" | "back">("forward");
+    const reduceMotion = useReducedMotion();
+
     const goToStep = useCallback(
-        (targetId: string) => {
+        (targetId: string, direction?: "forward" | "back") => {
             const now = Date.now();
             if (now - lastNavAtRef.current < 160) return;
             lastNavAtRef.current = now;
+            if (direction) {
+                setNavDirection(direction);
+            } else {
+                const curIdx = steps.findIndex((s) => s.id === currentStep.id);
+                const targetIdx = steps.findIndex((s) => s.id === targetId);
+                setNavDirection(targetIdx !== -1 && curIdx !== -1 && targetIdx < curIdx ? "back" : "forward");
+            }
             setDraft((prev) => ({ ...prev, currentStepId: targetId }));
         },
-        [setDraft]
+        [setDraft, steps, currentStep.id]
     );
 
     const goNext = useCallback(
@@ -337,6 +354,7 @@ export default function SetupScreen() {
             const curIdx = list.findIndex((s) => s.id === activeDraft.currentStepId);
             for (let i = curIdx + 1; i < list.length; i++) {
                 if (list[i].shouldShow(activeDraft)) {
+                    setNavDirection("forward");
                     setDraft((prev) => ({ ...prev, currentStepId: list[i].id }));
                     return;
                 }
@@ -353,6 +371,7 @@ export default function SetupScreen() {
         const curIdx = steps.findIndex((s) => s.id === currentStep.id);
         for (let i = curIdx - 1; i >= 0; i--) {
             if (steps[i].shouldShow(draft)) {
+                setNavDirection("back");
                 setDraft((prev) => ({ ...prev, currentStepId: steps[i].id }));
                 return;
             }
@@ -427,6 +446,18 @@ export default function SetupScreen() {
     const stepTimeEntranceStyle = useAnimatedStyle(() => ({
         opacity: stepTimeEntrance.value,
     }));
+
+    const stepEntering = reduceMotion
+        ? FadeIn.duration(MOTION.duration.fast)
+        : navDirection === "back"
+          ? SlideInLeft.duration(MOTION.duration.normal)
+          : SlideInRight.duration(MOTION.duration.normal);
+
+    const stepExiting = reduceMotion
+        ? FadeOut.duration(MOTION.duration.instant)
+        : navDirection === "back"
+          ? SlideOutRight.duration(MOTION.duration.fast)
+          : SlideOutLeft.duration(MOTION.duration.fast);
 
     const isTimeStep = currentStep.id === "wake" || currentStep.id === "sleep";
 
@@ -514,7 +545,7 @@ export default function SetupScreen() {
                     }
                     onNext={() => {
                         if (currentStep.id === "wake") {
-                            goToStep("sleep");
+                            goToStep("sleep", "forward");
                         } else {
                             if (draft.dayProfile.default.wake === draft.dayProfile.default.sleep) {
                                 showDialog({
@@ -529,8 +560,8 @@ export default function SetupScreen() {
                         }
                     }}
                     onBack={() => {
-                        if (currentStep.id === "wake") goToStep("welcome");
-                        else goToStep("wake");
+                        if (currentStep.id === "wake") goToStep("welcome", "back");
+                        else goToStep("wake", "back");
                     }}
                     onSkip={() => setSkipModalVisible(true)}
                     skyProgress={skyProgress}
@@ -538,7 +569,7 @@ export default function SetupScreen() {
             </Animated.View>
 
             {currentStep.kind === "day-variation" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepDayVariation
                         dayProfile={draft.dayProfile}
                         onChangeDayProfile={(nextProfile) =>
@@ -552,7 +583,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "day-capture" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepDayCapture
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -568,7 +599,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                         <StepActivityDays
                             activity={act}
                             activityIndex={actIdx}
@@ -608,7 +639,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                         <StepActivityTime
                             activity={act}
                             activityIndex={actIdx}
@@ -642,7 +673,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                         <StepActivityVariation
                             activity={act}
                             activityIndex={actIdx}
@@ -676,7 +707,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                         <StepActivitySplits
                             activity={act}
                             activityIndex={actIdx}
@@ -702,7 +733,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                         <StepActivityRecap
                             activity={act}
                             activityIndex={actIdx}
@@ -733,7 +764,7 @@ export default function SetupScreen() {
             })()}
 
             {currentStep.kind === "extras" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepExtras
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -745,7 +776,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "goals" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepGoals
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -757,7 +788,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "timeline-review" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepTimelineReview
                         draft={draft}
                         initialDay={timelineFocusDay}
@@ -773,7 +804,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "harmonize" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepHarmonize
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -788,7 +819,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "final-review" && (
-                <Animated.View key={currentStep.id} entering={FadeIn.duration(200)} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepReview
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -882,7 +913,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.id === "done" && (
-                <Animated.View key="done" entering={FadeIn.duration(220)} style={styles.stepContainer}>
+                <Animated.View key="done" entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
                     <StepDone
                         routineCount={savedRoutineCount}
                         status={doneStatus}

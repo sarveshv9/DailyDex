@@ -6,6 +6,12 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Animated, {
+    FadeInDown,
+    useReducedMotion,
+    ZoomIn,
+} from "react-native-reanimated";
+import { MOTION } from "../../../constants/motion";
 import { ActivityTemplate } from "./types";
 import { useTheme } from "../../../context/ThemeContext";
 import { getRoutineIcon } from "../../../utils/utils";
@@ -15,13 +21,24 @@ interface HabitRowProps {
     template: ActivityTemplate;
     isSelected: boolean;
     onToggle: (task: string) => void;
+    index?: number;
 }
 
-export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
+export function HabitRow({ template, isSelected, onToggle, index = 0 }: HabitRowProps) {
     const { theme } = useTheme();
+    const reduceMotion = useReducedMotion();
     const iconName = getRoutineIcon(template.imageKey);
 
     return (
+        <Animated.View
+            entering={
+                reduceMotion
+                    ? undefined
+                    : FadeInDown.duration(MOTION.duration.normal).delay(
+                          Math.min(index, 8) * 35
+                      )
+            }
+        >
         <Pressable
             onPress={() => {
                 Haptics.selectionAsync();
@@ -118,14 +135,25 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
                 ]}
             >
                 {isSelected && (
-                    <Ionicons
-                        name="checkmark"
-                        size={13}
-                        color={theme.colors.onPrimary}
-                    />
+                    <Animated.View
+                        entering={
+                            reduceMotion
+                                ? undefined
+                                : ZoomIn.springify()
+                                      .damping(MOTION.spring.tactile.damping)
+                                      .stiffness(MOTION.spring.tactile.stiffness)
+                        }
+                    >
+                        <Ionicons
+                            name="checkmark"
+                            size={13}
+                            color={theme.colors.onPrimary}
+                        />
+                    </Animated.View>
                 )}
             </View>
         </Pressable>
+        </Animated.View>
     );
 }
 

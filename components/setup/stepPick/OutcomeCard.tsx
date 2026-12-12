@@ -9,6 +9,13 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import Animated, {
+    FadeInDown,
+    useReducedMotion,
+    ZoomIn,
+} from "react-native-reanimated";
+import { MOTION } from "../../../constants/motion";
 import { ActivityTemplate, OutcomePack } from "./types";
 import { computePackCommitment } from "./outcomeData";
 import { useTheme } from "../../../context/ThemeContext";
@@ -33,6 +40,7 @@ interface OutcomeCardProps {
     onToggleExpand: () => void;
     onToggleHabit: (habitName: string) => void;
     onToggleAll: () => void;
+    index?: number;
 }
 
 export function OutcomeCard({
@@ -43,8 +51,10 @@ export function OutcomeCard({
     onToggleExpand,
     onToggleHabit,
     onToggleAll,
+    index = 0,
 }: OutcomeCardProps) {
     const { theme } = useTheme();
+    const reduceMotion = useReducedMotion();
     const isFullySelected = pack.habits.length > 0 && checkedHabits.length === pack.habits.length;
     const isPartiallySelected = checkedHabits.length > 0 && checkedHabits.length < pack.habits.length;
     const isChosen = checkedHabits.length > 0;
@@ -67,7 +77,14 @@ export function OutcomeCard({
     };
 
     return (
-        <View
+        <Animated.View
+            entering={
+                reduceMotion
+                    ? undefined
+                    : FadeInDown.duration(MOTION.duration.normal).delay(
+                          Math.min(index, 6) * 45
+                      )
+            }
             style={[
                 styles.cardContainer,
                 {
@@ -82,6 +99,15 @@ export function OutcomeCard({
                 isChosen && styles.cardChosen,
             ]}
         >
+            {pack.isHero && (
+                <LinearGradient
+                    colors={[theme.colors.primarySoft, theme.colors.surface]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                    pointerEvents="none"
+                />
+            )}
             {/* Header Container */}
             <View
                 style={[
@@ -298,11 +324,21 @@ export function OutcomeCard({
                         ]}
                     >
                         {isFullySelected ? (
-                            <Ionicons
-                                name="checkmark"
-                                size={14}
-                                color={theme.colors.onPrimary}
-                            />
+                            <Animated.View
+                                entering={
+                                    reduceMotion
+                                        ? undefined
+                                        : ZoomIn.springify()
+                                              .damping(MOTION.spring.tactile.damping)
+                                              .stiffness(MOTION.spring.tactile.stiffness)
+                                }
+                            >
+                                <Ionicons
+                                    name="checkmark"
+                                    size={14}
+                                    color={theme.colors.onPrimary}
+                                />
+                            </Animated.View>
                         ) : isPartiallySelected ? (
                             <Ionicons
                                 name="remove"
@@ -476,11 +512,21 @@ export function OutcomeCard({
                                         ]}
                                     >
                                         {isChecked && (
-                                            <Ionicons
-                                                name="checkmark"
-                                                size={13}
-                                                color={theme.colors.onPrimary}
-                                            />
+                                            <Animated.View
+                                                entering={
+                                                    reduceMotion
+                                                        ? undefined
+                                                        : ZoomIn.springify()
+                                                              .damping(MOTION.spring.tactile.damping)
+                                                              .stiffness(MOTION.spring.tactile.stiffness)
+                                                }
+                                            >
+                                                <Ionicons
+                                                    name="checkmark"
+                                                    size={13}
+                                                    color={theme.colors.onPrimary}
+                                                />
+                                            </Animated.View>
                                         )}
                                     </View>
                                 </Pressable>
@@ -489,7 +535,7 @@ export function OutcomeCard({
                     </View>
                 </View>
             )}
-        </View>
+        </Animated.View>
     );
 }
 
@@ -503,7 +549,7 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,
-        elevation: 2,
+        elevation: 0,
     },
     heroContainer: {
         borderWidth: 2,

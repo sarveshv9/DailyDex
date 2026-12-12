@@ -4,6 +4,7 @@ import {
   NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 import { themeTokens } from "../../constants/themeTokens";
@@ -29,6 +30,8 @@ export interface RoutineDayListProps {
   pageItems: RoutineTimelineEntry[];
   isLoading: boolean;
   isCenterPage: boolean;
+  dayLabel?: string;
+  isToday?: boolean;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onPullDownToClose?: () => void;
   onPressTask?: (item: RoutineItem) => void;
@@ -42,6 +45,8 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
   pageItems,
   isLoading,
   isCenterPage,
+  dayLabel,
+  isToday = false,
   onScroll,
   onPullDownToClose,
   onPressTask,
@@ -52,6 +57,23 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
 }) => {
   const { theme } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme), [theme]);
+
+  const nowMinutes = useMemo(() => {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  }, []);
+
+  const currentOrNextIndex = useMemo(() => {
+    if (!isToday || pageItems.length === 0) return -1;
+    const activeIdx = pageItems.findIndex((entry) => {
+      const dur = entry.data.duration ?? 30;
+      return nowMinutes >= entry.minutes && nowMinutes < entry.minutes + dur;
+    });
+    if (activeIdx !== -1) return activeIdx;
+    return pageItems.findIndex(
+      (entry) => entry.minutes >= nowMinutes && !entry.data.completed
+    );
+  }, [isToday, pageItems, nowMinutes]);
 
   // Compute chain positions for contiguous rituals
   const chainPositions = useMemo(() => {
@@ -160,6 +182,11 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
       bounces={true}
     >
       <View style={styles.cardList}>
+        {dayLabel ? (
+          <View style={styles.dayLabelRow}>
+            <Text style={styles.dayLabelText}>{dayLabel}</Text>
+          </View>
+        ) : null}
         {isLoading ? (
           Array.from({ length: 5 }).map((_, itemIdx) => (
             <SkeletonTimelineEventCard
@@ -184,22 +211,34 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
               prevMins !== null ? entry.minutes - prevMins : 0;
             const showBreakBefore = prevMins !== null && breakMinutes > 45;
             const item = entry.data;
+            const isHighlighted = itemIdx === currentOrNextIndex;
 
             return (
-              <RoutineRow
-                key={item.id}
-                item={item}
-                chainPosition={chainPositions[itemIdx]}
-                isFirst={itemIdx === 0}
-                isLast={itemIdx === pageItems.length - 1}
-                showBreakBefore={showBreakBefore}
-                breakDurationMinutes={
-                  showBreakBefore ? breakMinutes : undefined
-                }
-                isCenterPage={isCenterPage}
-                onPressTask={onPressTask}
-                onToggleComplete={onToggleComplete}
-              />
+              <React.Fragment key={item.id}>
+                {isHighlighted && (
+                  <View style={styles.nowMarkerRow}>
+                    <View style={styles.nowBadgePill}>
+                      <View style={styles.nowBadgeDot} />
+                      <Text style={styles.nowBadgeText}>Now</Text>
+                    </View>
+                    <View style={styles.nowMarkerLine} />
+                  </View>
+                )}
+                <RoutineRow
+                  item={item}
+                  chainPosition={chainPositions[itemIdx]}
+                  isFirst={itemIdx === 0}
+                  isLast={itemIdx === pageItems.length - 1}
+                  showBreakBefore={showBreakBefore}
+                  breakDurationMinutes={
+                    showBreakBefore ? breakMinutes : undefined
+                  }
+                  isCurrentOrNext={isHighlighted}
+                  isCenterPage={isCenterPage}
+                  onPressTask={onPressTask}
+                  onToggleComplete={onToggleComplete}
+                />
+              </React.Fragment>
             );
           })
         )}
@@ -216,6 +255,7 @@ interface RoutineRowProps {
   isLast: boolean;
   showBreakBefore: boolean;
   breakDurationMinutes?: number;
+  isCurrentOrNext?: boolean;
   isCenterPage: boolean;
   onPressTask?: (item: RoutineItem) => void;
   onToggleComplete?: (item: RoutineItem) => void;
@@ -228,6 +268,7 @@ const RoutineRowComponent: React.FC<RoutineRowProps> = ({
   isLast,
   showBreakBefore,
   breakDurationMinutes,
+  isCurrentOrNext = false,
   isCenterPage,
   onPressTask,
   onToggleComplete,
@@ -255,6 +296,7 @@ const RoutineRowComponent: React.FC<RoutineRowProps> = ({
       isLast={isLast}
       showBreakBefore={showBreakBefore}
       breakDurationMinutes={breakDurationMinutes}
+      isCurrentOrNext={isCurrentOrNext}
       onPress={isCenterPage && onPressTask ? handlePress : undefined}
       onToggleComplete={
         isCenterPage && onToggleComplete ? handleToggle : undefined
@@ -285,6 +327,51 @@ const getStyles = (theme: Theme) =>
     },
     cardList: {
       gap: 0,
+    },
+    dayLabelRow: {
+      paddingHorizontal: 20,
+      paddingBottom: 6,
+    },
+    dayLabelText: {
+      fontSize: themeTokens.fonts.size.xs,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.textSecondary,
+      letterSpacing: 0.2,
+    },
+    nowMarkerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 20,
+      marginVertical: 4,
+      gap: 8,
+    },
+    nowBadgePill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 8,
+      paddingVertical: 2.5,
+      borderRadius: 999,
+      backgroundColor: theme.colors.primarySoft,
+    },
+    nowBadgeDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: theme.colors.primary,
+    },
+    nowBadgeText: {
+      fontSize: 10.5,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.primaryText,
+      letterSpacing: 0.3,
+    },
+    nowMarkerLine: {
+      flex: 1,
+      height: 1.5,
+      borderRadius: 1,
+      backgroundColor: theme.colors.primary,
+      opacity: 0.45,
     },
     emptyState: {
       paddingVertical: themeTokens.spacing.xxl + 16,
