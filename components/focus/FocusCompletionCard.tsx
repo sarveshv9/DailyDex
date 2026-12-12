@@ -260,7 +260,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     secondaryActionButtonText: {
       fontFamily: theme.fonts.bold,
       fontSize: themeTokens.fonts.size.md,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
     pressedScale: {
       opacity: 0.85,

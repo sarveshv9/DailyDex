@@ -199,7 +199,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
           <Ionicons
             name="person-outline"
             size={18}
-            color={theme.colors.primary}
+            color={theme.colors.primaryText}
             style={styles.inputIcon}
           />
           <TextInput
@@ -217,7 +217,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
           <Ionicons
             name="mail-outline"
             size={18}
-            color={theme.colors.primary}
+            color={theme.colors.primaryText}
             style={styles.inputIcon}
           />
           <TextInput
@@ -237,7 +237,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
           <Ionicons
             name="document-text-outline"
             size={18}
-            color={theme.colors.primary}
+            color={theme.colors.primaryText}
             style={[styles.inputIcon, { marginTop: 2 }]}
           />
           <TextInput

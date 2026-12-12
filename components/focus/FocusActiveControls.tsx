@@ -227,7 +227,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       letterSpacing: 0.3,
     },
     actionPillPauseText: {
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
     actionPillSecondary: {
       flex: 1,

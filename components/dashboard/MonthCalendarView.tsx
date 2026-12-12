@@ -188,7 +188,7 @@ const CalendarCellComponent: React.FC<CalendarCellProps> = ({
                     isSelected
                         ? [grid.cellNumSelected, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]
                         : isToday
-                            ? [grid.cellNumToday, { color: theme.colors.primary, fontFamily: theme.fonts.bold }]
+                            ? [grid.cellNumToday, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]
                             : { color: isWeekend ? theme.colors.textSecondary : theme.colors.text },
                 ]}
             >
@@ -376,7 +376,7 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
                             style={[
                                 grid.headerText,
                                 {
-                                    color: (i === 0 || i === 6) ? theme.colors.primary : theme.colors.textSecondary,
+                                    color: (i === 0 || i === 6) ? theme.colors.primaryText : theme.colors.textSecondary,
                                     fontFamily: theme.fonts.bold,
                                 },
                             ]}
@@ -518,9 +518,7 @@ const grid = StyleSheet.create({
         fontSize: 15,
         letterSpacing: -0.3,
     },
-    cellNumSelected: {
-        color: '#FFFFFF',
-    },
+    cellNumSelected: {},
     cellNumToday: {},
     dotsRow: {
         flexDirection: 'row',

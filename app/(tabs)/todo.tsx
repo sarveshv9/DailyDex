@@ -273,7 +273,7 @@ const TaskItemComponent = ({
               size={11}
               color={
                 task.category === "today"
-                  ? theme.colors.primary
+                  ? theme.colors.primaryText
                   : theme.colors.textSecondary
               }
               style={{ marginRight: 3 }}
@@ -282,7 +282,7 @@ const TaskItemComponent = ({
               style={[
                 styles.categoryTagText,
                 task.category === "today"
-                  ? { color: theme.colors.primary }
+                  ? { color: theme.colors.primaryText }
                   : { color: theme.colors.textSecondary },
               ]}
             >
@@ -298,7 +298,7 @@ const TaskItemComponent = ({
           <ActiveTimerBadge
             taskId={task.id}
             onOpenFocus={handleOpenFocus}
-            primaryColor={theme.colors.primary}
+            primaryColor={theme.colors.primaryText}
             badgeStyle={styles.activeTimerBadge}
             textStyle={styles.activeTimerText}
             fallback={
@@ -314,7 +314,7 @@ const TaskItemComponent = ({
                 <Ionicons
                   name="timer-outline"
                   size={18}
-                  color={theme.colors.primary}
+                  color={theme.colors.primaryText}
                 />
               </Pressable>
             }
@@ -490,7 +490,7 @@ const TaskModalInner = ({
                   size={16}
                   color={
                     category === "today"
-                      ? theme.colors.primary
+                      ? theme.colors.primaryText
                       : theme.colors.textSecondary
                   }
                 />
@@ -522,7 +522,7 @@ const TaskModalInner = ({
                   size={16}
                   color={
                     category === "later"
-                      ? theme.colors.primary
+                      ? theme.colors.primaryText
                       : theme.colors.textSecondary
                   }
                 />
@@ -711,7 +711,7 @@ const TodoHeaderComponent = ({
             <Ionicons
               name="trash-outline"
               size={14}
-              color={theme.colors.primary}
+              color={theme.colors.primaryText}
             />
             <Text style={styles.clearDoneBtnText}>Clear done</Text>
           </Pressable>
@@ -743,7 +743,7 @@ const TodoHeaderComponent = ({
         <Ionicons
           name="add"
           size={20}
-          color={theme.colors.primary}
+          color={theme.colors.primaryText}
           style={{ marginLeft: 2 }}
         />
         <TextInput
@@ -1191,7 +1191,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     clearDoneBtnText: {
       fontFamily: theme.fonts.medium,
       fontSize: themeTokens.fonts.size.xs,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
 
     /* Category Filter Tabs */
@@ -1374,7 +1374,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     activeTimerText: {
       fontFamily: theme.fonts.bold,
       fontSize: themeTokens.fonts.size.xs,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
       fontVariant: ["tabular-nums"],
     },
 
@@ -1503,7 +1503,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     modalCategoryChipTextActive: {
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
 
     /* Action button matching Zen aesthetic */

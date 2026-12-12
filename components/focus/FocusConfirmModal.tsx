@@ -54,8 +54,8 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
               size={28}
               color={
                 type === "minimize"
-                  ? theme.colors.primary
-                  : themeTokens.colors.danger
+                  ? theme.colors.primaryText
+                  : theme.colors.dangerText
               }
             />
           </View>

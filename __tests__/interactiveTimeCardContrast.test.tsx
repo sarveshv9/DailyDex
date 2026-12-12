@@ -24,6 +24,7 @@ jest.mock("react-native-reanimated", () => {
     Text,
     useSharedValue: (init: any) => ({ value: init }),
     useAnimatedStyle: () => ({}),
+    useReducedMotion: () => false,
     withTiming: (toVal: any) => toVal,
     interpolate: () => 0,
     interpolateColor: () => "transparent",

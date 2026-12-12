@@ -38,11 +38,11 @@ const FocusHeaderComponent: React.FC<FocusHeaderProps> = ({
             pressed && styles.pressedScale,
           ]}
         >
-          <Ionicons name="chevron-down" size={24} color={theme.colors.primary} />
+          <Ionicons name="chevron-down" size={24} color={theme.colors.primaryText} />
         </Pressable>
 
         <View style={styles.headerTitleContainer}>
-          <Ionicons name="leaf-outline" size={16} color={theme.colors.primary} />
+          <Ionicons name="leaf-outline" size={16} color={theme.colors.primaryText} />
           <Text style={styles.headerTitle}>Focus Sanctuary</Text>
         </View>
 
