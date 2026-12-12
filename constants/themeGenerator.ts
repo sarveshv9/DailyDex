@@ -98,30 +98,30 @@ export interface GeneratedTheme {
 
 export const SURFACE_NEUTRALS = {
   dark: {
-    baseBackground: "#0D0D0F",
-    cardSurface: "#17171B",
-    cardSurfaceMuted: "#212127",
-    cardSurfaceElevated: "#26262D",
-    cardBorder: "rgba(255, 252, 245, 0.09)",
-    divider: "rgba(255, 252, 245, 0.08)",
-    rimHighlight: "rgba(255, 252, 245, 0.10)",
-    track: "rgba(255, 252, 245, 0.10)",
-    switchTrackOff: "#3A3940",
-    primaryText: "#F5F3EE",
-    secondaryText: "#B3AFA6",
+    baseBackground: "#000000",
+    cardSurface: "#121214",
+    cardSurfaceMuted: "#1A1A1E",
+    cardSurfaceElevated: "#222227",
+    cardBorder: "rgba(255, 255, 255, 0.10)",
+    divider: "rgba(255, 255, 255, 0.08)",
+    rimHighlight: "rgba(255, 255, 255, 0.12)",
+    track: "rgba(255, 255, 255, 0.12)",
+    switchTrackOff: "#38383E",
+    primaryText: "#FAFAFA",
+    secondaryText: "#A1A1AA",
   },
   light: {
-    baseBackground: "#F7F4EE",
+    baseBackground: "#F8F8F4",
     cardSurface: "#FFFFFF",
-    cardSurfaceMuted: "#EFECE5",
-    cardSurfaceElevated: "#FFFDF9",
-    cardBorder: "rgba(24, 22, 18, 0.07)",
-    divider: "rgba(24, 22, 18, 0.08)",
-    rimHighlight: "rgba(255, 255, 255, 0.85)",
-    track: "rgba(27, 25, 23, 0.08)",
-    switchTrackOff: "#D6D2C9",
-    primaryText: "#1B1917",
-    secondaryText: "#5A554E",
+    cardSurfaceMuted: "#EFEFE9",
+    cardSurfaceElevated: "#FFFFFC",
+    cardBorder: "rgba(20, 20, 22, 0.08)",
+    divider: "rgba(20, 20, 22, 0.08)",
+    rimHighlight: "rgba(255, 255, 255, 0.90)",
+    track: "rgba(20, 20, 22, 0.08)",
+    switchTrackOff: "#D4D4D8",
+    primaryText: "#141416",
+    secondaryText: "#52525B",
   },
 } as const;
 
@@ -163,13 +163,11 @@ export function createTheme(
     );
   }
 
-  // 2. DIRECTION A NEUTRALS WITH SUBTLE ACCENT WARMTH TINT
-  const background = blendOpaque(primary, neutrals.baseBackground, isDark ? 0.02 : 0.025);
-  const surface = isDark ? blendOpaque(primary, neutrals.cardSurface, 0.02) : neutrals.cardSurface;
-  const surfaceMuted = blendOpaque(primary, neutrals.cardSurfaceMuted, isDark ? 0.025 : 0.035);
-  const surfaceElevated = isDark
-    ? blendOpaque(primary, neutrals.cardSurfaceElevated, 0.03)
-    : neutrals.cardSurfaceElevated;
+  // 2. CRISP SURFACE SCALE (pure #000000 dark & crisp ivory light without muddy tinting)
+  const background = neutrals.baseBackground;
+  const surface = neutrals.cardSurface;
+  const surfaceMuted = neutrals.cardSurfaceMuted;
+  const surfaceElevated = neutrals.cardSurfaceElevated;
 
   const border = neutrals.cardBorder;
   const divider = neutrals.divider;
@@ -179,7 +177,7 @@ export function createTheme(
   const track = neutrals.track;
   const switchTrackOff = neutrals.switchTrackOff;
   const shadow = themeTokens.colors.shadow;
-  const scrim = isDark ? "rgba(0, 0, 0, 0.78)" : "rgba(24, 22, 18, 0.45)";
+  const scrim = isDark ? "rgba(0, 0, 0, 0.80)" : "rgba(20, 20, 22, 0.45)";
 
   const danger = isDark ? themeTokens.colors.danger : themeTokens.colors.dangerDark;
   const dangerSoft = isDark ? themeTokens.colors.dangerSoftDark : themeTokens.colors.dangerSoftLight;

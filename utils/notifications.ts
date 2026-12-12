@@ -211,7 +211,7 @@ export const scheduleRoutineNotifications = async (
       const title = `${item.task} starts now ${emoji}`;
       const body = item.description || "Time to begin your scheduled task.";
       const countdownTitle = `${item.task} starts in 5 min ${emoji}`;
-      const countdownBody = `Get ready — starting at ${item.time}`;
+      const countdownBody = `Get ready, starting at ${item.time}`;
       const shifted = subtractFiveMinutes(hours, mins);
 
       try {

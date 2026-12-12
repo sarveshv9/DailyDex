@@ -69,7 +69,7 @@ export const MORNING_OPTIONS: QuizOption<MorningChoice>[] = [
     {
         value: "basics",
         title: "Just the Basics",
-        subtitle: "Keep mornings simple—just a glass of water",
+        subtitle: "Keep mornings simple, just a glass of water",
         icon: "water-outline",
         previewTasks: ["Drink water"],
     },

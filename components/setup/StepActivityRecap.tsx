@@ -86,7 +86,7 @@ export function StepActivityRecap({
 
     const primarySlot = activity.slots[0];
     const allDays = Array.from(new Set(activity.slots.flatMap((s) => s.days)));
-    const primaryDaysLabel = allDays.length > 0 ? formatDaysList(allDays) : "—";
+    const primaryDaysLabel = allDays.length > 0 ? formatDaysList(allDays) : "Not set";
     const primaryStart = primarySlot?.start ?? 9 * 60;
     const primaryDuration = primarySlot?.duration ?? 60;
     const primaryEnd = (primaryStart + primaryDuration) % 1440;

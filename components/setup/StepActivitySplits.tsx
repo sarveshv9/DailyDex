@@ -122,7 +122,7 @@ export function StepActivitySplits({
                 <SetupStepHeader
                     eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
                     title="Any breaks or a second session?"
-                    subtitle={`Optional—like a lunch break inside ${activity.title} or an evening session.`}
+                    subtitle={`Optional, like a lunch break inside ${activity.title} or an evening session.`}
                     icon="cut-outline"
                     gradientHero={true}
                     onSkip={() => {

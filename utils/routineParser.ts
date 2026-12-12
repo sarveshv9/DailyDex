@@ -251,7 +251,7 @@ const UNITS = String.raw`times?|x|hours?|hrs?|minutes?|mins?|km|kms|miles?|reps?
 const NOT_UNIT = String.raw`(?!\d|[:.]\d|\s*(?:${UNITS})(?![a-z]))`;
 
 const RANGE_REGEX = new RegExp(
-    String.raw`(?:\bfrom\s+)?(?<![\d:.])(${TIME_ANY})\s*(?:-|–|—|\bto\b|\buntil\b|\btill\b)\s*(${TIME_ANY})${NOT_UNIT}`,
+    String.raw`(?:\bfrom\s+)?(?<![\d:.])(${TIME_ANY})\s*(?:-|\u2013|\u2014|\bto\b|\buntil\b|\btill\b)\s*(${TIME_ANY})${NOT_UNIT}`,
     "i"
 );
 const PREP = String.raw`(?:\b(at|by|before|until|till|from|after|around)\s+|@\s*)`;

@@ -92,7 +92,7 @@ const SetupPromptCardComponent: React.FC<SetupPromptCardProps> = ({
             time.
           </Text>
           <Text style={styles.whisperText}>
-            Slow mornings, steady evenings — shaped to your rhythm.
+            Slow mornings, steady evenings, shaped to your rhythm.
           </Text>
 
           <PressableScale

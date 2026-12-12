@@ -170,7 +170,7 @@ export default function RoutineScreen() {
     }).start(() => setListOpen(false));
   }, [listAnim]);
 
-  // Horizontal pager offset — starts at 0 (center panel)
+  // Horizontal pager offset (starts at 0, center panel)
   const [pagerX] = useState(() => new Animated.Value(0));
   const pagerTranslateX = useMemo(
     () =>

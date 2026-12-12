@@ -13,12 +13,6 @@ import {
 } from "react-native";
 import Animated, {
     Easing,
-    FadeIn,
-    FadeOut,
-    SlideInLeft,
-    SlideInRight,
-    SlideOutLeft,
-    SlideOutRight,
     useAnimatedStyle,
     useReducedMotion,
     useSharedValue,
@@ -443,21 +437,51 @@ export default function SetupScreen() {
         }
     };
 
+    const stepOpacity = useSharedValue(1);
+    const stepShiftX = useSharedValue(0);
+    const prevTransitionStepRef = useRef<string | null>(null);
+
+    // Unified, non-overlapping step transition (no flex sibling collision)
+    useEffect(() => {
+        if (prevTransitionStepRef.current === null) {
+            prevTransitionStepRef.current = currentStep.id;
+            return;
+        }
+        if (prevTransitionStepRef.current === currentStep.id) {
+            return;
+        }
+        prevTransitionStepRef.current = currentStep.id;
+
+        if (reduceMotion) {
+            stepShiftX.value = 0;
+            stepOpacity.value = 0.65;
+            stepOpacity.value = withTiming(1, {
+                duration: MOTION.duration.instant,
+                easing: MOTION.easing.easeOut,
+            });
+            return;
+        }
+
+        stepOpacity.value = 0;
+        stepShiftX.value = navDirection === "back" ? -20 : 20;
+        stepOpacity.value = withTiming(1, {
+            duration: MOTION.duration.normal,
+            easing: MOTION.easing.easeOut,
+        });
+        stepShiftX.value = withTiming(0, {
+            duration: MOTION.duration.normal,
+            easing: MOTION.easing.easeOut,
+        });
+    }, [currentStep.id, navDirection, reduceMotion, stepOpacity, stepShiftX]);
+
     const stepTimeEntranceStyle = useAnimatedStyle(() => ({
         opacity: stepTimeEntrance.value,
     }));
 
-    const stepEntering = reduceMotion
-        ? FadeIn.duration(MOTION.duration.fast)
-        : navDirection === "back"
-          ? SlideInLeft.duration(MOTION.duration.normal)
-          : SlideInRight.duration(MOTION.duration.normal);
-
-    const stepExiting = reduceMotion
-        ? FadeOut.duration(MOTION.duration.instant)
-        : navDirection === "back"
-          ? SlideOutRight.duration(MOTION.duration.fast)
-          : SlideOutLeft.duration(MOTION.duration.fast);
+    const stepTransitionStyle = useAnimatedStyle(() => ({
+        opacity: stepOpacity.value,
+        transform: [{ translateX: stepShiftX.value }],
+    }));
 
     const isTimeStep = currentStep.id === "wake" || currentStep.id === "sleep";
 
@@ -496,6 +520,8 @@ export default function SetupScreen() {
                 />
             )}
 
+            <View style={styles.stepsViewport}>
+            <Animated.View style={[styles.stepContainer, stepTransitionStyle]}>
             {currentStep.id === "welcome" && (
                 <View style={styles.stepContainer}>
                     <PokemonWelcome
@@ -569,7 +595,7 @@ export default function SetupScreen() {
             </Animated.View>
 
             {currentStep.kind === "day-variation" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepDayVariation
                         dayProfile={draft.dayProfile}
                         onChangeDayProfile={(nextProfile) =>
@@ -583,7 +609,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "day-capture" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepDayCapture
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -599,7 +625,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
                         <StepActivityDays
                             activity={act}
                             activityIndex={actIdx}
@@ -639,7 +665,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
                         <StepActivityTime
                             activity={act}
                             activityIndex={actIdx}
@@ -673,7 +699,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
                         <StepActivityVariation
                             activity={act}
                             activityIndex={actIdx}
@@ -707,7 +733,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
                         <StepActivitySplits
                             activity={act}
                             activityIndex={actIdx}
@@ -733,7 +759,7 @@ export default function SetupScreen() {
                 const act = draft.activities[actIdx];
                 if (!act) return null;
                 return (
-                    <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
                         <StepActivityRecap
                             activity={act}
                             activityIndex={actIdx}
@@ -764,7 +790,7 @@ export default function SetupScreen() {
             })()}
 
             {currentStep.kind === "extras" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepExtras
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -776,7 +802,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "goals" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepGoals
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -788,7 +814,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "timeline-review" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepTimelineReview
                         draft={draft}
                         initialDay={timelineFocusDay}
@@ -804,7 +830,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "harmonize" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepHarmonize
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -819,7 +845,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.kind === "final-review" && (
-                <Animated.View key={currentStep.id} entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key={currentStep.id} style={styles.stepContainer}>
                     <StepReview
                         draft={draft}
                         onChangeDraft={(next) => setDraft(next)}
@@ -913,7 +939,7 @@ export default function SetupScreen() {
             )}
 
             {currentStep.id === "done" && (
-                <Animated.View key="done" entering={stepEntering} exiting={stepExiting} style={styles.stepContainer}>
+                <Animated.View key="done" style={styles.stepContainer}>
                     <StepDone
                         routineCount={savedRoutineCount}
                         status={doneStatus}
@@ -926,6 +952,8 @@ export default function SetupScreen() {
                     />
                 </Animated.View>
             )}
+            </Animated.View>
+            </View>
 
             {/* Resume Draft Modal */}
             <Modal
@@ -1058,6 +1086,10 @@ const getStyles = (theme: Theme) =>
         safeArea: {
             flex: 1,
             backgroundColor: theme.colors.background,
+        },
+        stepsViewport: {
+            flex: 1,
+            overflow: "hidden",
         },
         stepContainer: {
             flex: 1,

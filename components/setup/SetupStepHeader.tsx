@@ -1,7 +1,6 @@
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
 
 export interface SetupStepHeaderProps {
@@ -29,7 +28,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
     const { theme } = useTheme();
 
     return (
-        <Animated.View entering={FadeInDown.duration(260)} style={styles.wrapper}>
+        <View style={styles.wrapper}>
             <View style={styles.topRow}>
                 <View
                     style={[
@@ -100,7 +99,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                             shadowOpacity: theme.isDarkMode ? 0.2 : 0.04,
                             shadowRadius: 6,
                         },
-                        android: { elevation: 1 },
+                        android: { elevation: 0 },
                         web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
                     }),
                 ]}
@@ -130,7 +129,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                     </Text>
                 ) : null}
             </View>
-        </Animated.View>
+        </View>
     );
 };
 

@@ -240,7 +240,7 @@ export function StepExtras({
                     icon="sparkles-outline"
                     eyebrow="YOUR ROUTINE · OPTIONAL"
                     title="Anything else you'd like to include?"
-                    subtitle="Smaller daily rituals—tap any to set a quick time, or continue as is."
+                    subtitle="Smaller daily rituals. Tap any to set a quick time, or continue as is."
                     onSkip={() => {
                         Haptics.softAsync();
                         onSkipAll();

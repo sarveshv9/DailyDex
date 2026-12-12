@@ -116,7 +116,7 @@ function RootLayoutNav() {
   useEffect(() => {
     if (!isAppReady) return;
 
-    // Setup routing check — auth is optional, no sign-in gate
+    // Setup routing check (auth is optional, no sign-in gate)
     const inAuthGroup = (segments[0] as string | undefined) === "(auth)";
     const inTabsGroup = (segments[0] as string | undefined) === "(tabs)";
 

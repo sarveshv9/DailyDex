@@ -342,7 +342,7 @@ export function ThemeSelectionModal({
                                         )}
                                     </View>
                                     <Text style={styles.previewHint}>
-                                        {previewError ? "Not found — try another name" : previewId ? `#${previewId}` : "Your Pokémon mascot"}
+                                        {previewError ? "Not found. Try another name" : previewId ? `#${previewId}` : "Your Pokémon mascot"}
                                     </Text>
                                 </View>
                             </View>

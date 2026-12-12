@@ -19,13 +19,9 @@ import { FlashList } from "@shopify/flash-list";
 import Animated, {
   Easing,
   Extrapolation,
-  FadeIn,
-  FadeInDown,
-  LinearTransition,
   interpolate,
   useAnimatedScrollHandler,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -33,7 +29,6 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
 import { TASKS_STORAGE_KEY, STORAGE_KEYS } from "../../constants/storageKeys";
-import { MOTION } from "../../constants/motion";
 import { useTimerStore } from "../../stores/timerStore";
 import { showDialog } from "../../stores/dialogStore";
 import { DecisionModalHost } from "../../components/ui/DecisionModal";
@@ -603,26 +598,20 @@ const EmptyState = ({
   filter,
   onAddTask,
 }: EmptyStateProps) => {
-  const reduceMotion = useReducedMotion();
   const message =
     filter === "today"
       ? "No tasks set for today. Jot down your top priorities."
       : filter === "later"
         ? "Nothing waiting for later. Enjoy the breathing room."
-        : "Your list is clear — enjoy the breathing room, or jot down one thing for today.";
+        : "Your list is clear. Enjoy the breathing room, or jot down one thing for today.";
 
   return (
-    <Animated.View
-      entering={reduceMotion ? undefined : FadeIn.delay(120).duration(260)}
-      layout={reduceMotion ? undefined : LinearTransition.springify()}
-    >
-      <SharedEmptyState
-        title="Nothing waiting"
-        description={message}
-        actionLabel="Add a Task"
-        onAction={onAddTask}
-      />
-    </Animated.View>
+    <SharedEmptyState
+      title="Nothing waiting"
+      description={message}
+      actionLabel="Add a Task"
+      onAction={onAddTask}
+    />
   );
 };
 
@@ -655,7 +644,6 @@ const TodoHeaderComponent = ({
   isDarkMode,
 }: TodoHeaderProps) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
-  const reduceMotion = useReducedMotion();
   const [quickInputText, setQuickInputText] = useState("");
   const [isInputFocused, setIsInputFocused] = useState(false);
   const quickInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -718,8 +706,7 @@ const TodoHeaderComponent = ({
       </View>
 
       {/* Quick-Add Inline Input */}
-      <Animated.View
-        entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.duration.normal)}
+      <View
         style={[styles.quickAddBar, isInputFocused && styles.quickAddBarFocused]}
       >
         <Ionicons
@@ -767,7 +754,7 @@ const TodoHeaderComponent = ({
             <Ionicons name="arrow-up" size={18} color={theme.colors.onPrimary} />
           </Pressable>
         )}
-      </Animated.View>
+      </View>
     </View>
   );
 };
@@ -1024,43 +1011,17 @@ export default function TodoScreen() {
     [activeFilter, handleOpenAddModal, styles.emptyContainer]
   );
 
-  // Greeting & Date formatting
-  const now = new Date();
-  const dateFormatted = now.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  });
-
-  const renderHeader = useCallback(
-    () => (
-      <TodoHeader
-        dateFormatted={dateFormatted}
-        completedCount={completedCount}
-        tasksCount={tasks.length}
-        todayTasksCount={todayTasks.length}
-        laterTasksCount={laterTasks.length}
-        activeFilter={activeFilter}
-        onClearCompleted={handleClearCompleted}
-        onSelectFilter={handleSelectFilter}
-        onQuickAdd={handleQuickAdd}
-        theme={theme}
-        isDarkMode={isDarkMode}
-      />
-    ),
-    [
-      dateFormatted,
-      completedCount,
-      tasks.length,
-      todayTasks.length,
-      laterTasks.length,
-      activeFilter,
-      handleClearCompleted,
-      handleSelectFilter,
-      handleQuickAdd,
-      theme,
-      isDarkMode,
-    ]
+  // Greeting & Date formatting (memoized per calendar day)
+  const todayKey = new Date().toDateString();
+  const dateFormatted = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [todayKey]
   );
 
   if (isLoading) {
@@ -1073,17 +1034,29 @@ export default function TodoScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
+        <TodoHeader
+          dateFormatted={dateFormatted}
+          completedCount={completedCount}
+          tasksCount={tasks.length}
+          todayTasksCount={todayTasks.length}
+          laterTasksCount={laterTasks.length}
+          activeFilter={activeFilter}
+          onClearCompleted={handleClearCompleted}
+          onSelectFilter={handleSelectFilter}
+          onQuickAdd={handleQuickAdd}
+          theme={theme}
+          isDarkMode={isDarkMode}
+        />
+        <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
         <AnimatedFlashList
           data={displayedTasks}
           renderItem={renderTaskItem}
           keyExtractor={keyExtractor}
           ItemSeparatorComponent={renderItemSeparator}
-          ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmptyState}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -1134,6 +1107,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       zIndex: 10,
     },
     scrollContent: {
+      paddingTop: 12,
       paddingBottom: 110,
     },
 

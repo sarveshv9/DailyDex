@@ -75,7 +75,7 @@ function EmptyStateVignette({
 export const EmptyState: React.FC<EmptyStateProps> = ({
   title,
   description,
-  whisper = "Take a quiet breath — nothing needs rushing.",
+  whisper = "Take a quiet breath. Nothing needs rushing.",
   icon,
   actionLabel,
   onAction,

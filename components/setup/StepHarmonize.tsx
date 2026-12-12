@@ -265,7 +265,7 @@ export function StepHarmonize({
                                 }}
                             >
                                 {currentConflict.isFixedVsFixed
-                                    ? "Fixed blocks stay protected — pick a new slot below."
+                                    ? "Fixed blocks stay protected. Pick a new slot below."
                                     : "Preview how flexible items gently shift into open gaps."}
                             </Text>
                         </View>
