@@ -3,7 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -19,9 +18,12 @@ import {
 import { FlashList } from "@shopify/flash-list";
 import Animated, {
   Easing,
+  Extrapolation,
   FadeIn,
   FadeInDown,
   LinearTransition,
+  interpolate,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -39,10 +41,13 @@ import { ActiveTimerBadge } from "../../components/common/ActiveTimerBadge";
 import { EmptyState as SharedEmptyState } from "../../components/ui/EmptyState";
 import { AnimatedCheckbox } from "../../components/ui/AnimatedCheckbox";
 import { Chip } from "../../components/ui/Chip";
+import { TodoSkeleton } from "../../components/ui/SkeletonBox";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
 import { addTaskCompleted, removeTaskCompleted } from "../../utils/stats";
+
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as any;
 
 /* ---------------------- TYPES & CONSTANTS ------------------------ */
 export interface Task {
@@ -781,6 +786,14 @@ export default function TodoScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const headerHairlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP),
+  }));
+
   const requestConfirm = useCallback(
     (
       title: string,
@@ -1053,20 +1066,19 @@ export default function TodoScreen() {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} style={styles.indicator} />
-        </View>
+        <TodoSkeleton />
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <FlashList
+        <AnimatedFlashList
           data={displayedTasks}
           renderItem={renderTaskItem}
           keyExtractor={keyExtractor}
@@ -1075,6 +1087,8 @@ export default function TodoScreen() {
           ListEmptyComponent={renderEmptyState}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -1114,14 +1128,10 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flex: 1,
       backgroundColor: theme.colors.background,
     },
-    loadingContainer: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    indicator: {
-      width: 48,
-      height: 48,
+    scrollHairline: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.divider,
+      zIndex: 10,
     },
     scrollContent: {
       paddingBottom: 110,
