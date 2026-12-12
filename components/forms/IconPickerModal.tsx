@@ -14,6 +14,7 @@ import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { getRoutineIcon, ICON_GROUPS } from "../../utils/utils";
 
 import { getSharedStyles } from "../../styles/shared";
+import { themeTokens } from "../../constants/themeTokens";
 
 export interface IconPickerModalProps {
   visible: boolean;
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
     maxHeight: 520,
     borderRadius: 24,
     padding: 20,
-    shadowColor: "#000",
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 24,

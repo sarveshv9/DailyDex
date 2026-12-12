@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { AppSwitch } from "../components/ui/AppSwitch";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { themeTokens } from "../constants/themeTokens";
 import { useTheme } from "../context/ThemeContext";
 import { useSettings } from "../context/SettingsContext";
 import { Theme } from "../styles/shared";
@@ -80,10 +81,10 @@ export default function SettingsScreen() {
           value={value}
           onValueChange={onValueChange}
           trackColor={{
-            false: theme.isDarkMode ? "#3F3F46" : "#D4D4D8",
+            false: theme.colors.switchTrackOff,
             true: theme.colors.primary,
           }}
-          thumbColor="#FFFFFF"
+          thumbColor={themeTokens.colors.white}
         />
       </Pressable>
     );
@@ -161,7 +162,7 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
           <Text style={styles.headerSubtitle}>
-            Configure your notifications, tactile feedback, and app legal info.
+            Reminders, touch feedback, and app details.
           </Text>
         </View>
 
@@ -178,7 +179,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Interaction / Haptics Section */}
-        <Text style={styles.sectionTitle}>Interaction</Text>
+        <Text style={styles.sectionTitle}>Touch feedback</Text>
         <View style={styles.group}>
           {renderSwitchRow(
             "finger-print-outline",
@@ -190,7 +191,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* About & Legal Section */}
-        <Text style={styles.sectionTitle}>About & Legal</Text>
+        <Text style={styles.sectionTitle}>About & legal</Text>
         <View style={styles.group}>
           {renderNavRow(
             "document-text-outline",
@@ -262,14 +263,11 @@ const makeStyles = (theme: Theme) =>
       opacity: 0.8,
     },
     sectionTitle: {
-      fontSize: 13,
-      fontFamily: theme.fonts.bold,
+      ...theme.typography.eyebrow,
       color: theme.colors.textSecondary,
-      textTransform: "uppercase",
-      letterSpacing: 1.2,
       marginBottom: 10,
       marginLeft: 4,
-      opacity: 0.6,
+      opacity: 0.75,
     },
     group: {
       backgroundColor: theme.colors.surface,
@@ -277,12 +275,12 @@ const makeStyles = (theme: Theme) =>
       overflow: "hidden",
       marginBottom: 32,
       borderWidth: 1,
-      borderColor: theme.colors.border,
-      shadowColor: "#000",
+      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
+      shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.04,
       shadowRadius: 12,
-      elevation: 2,
+      elevation: 0,
     },
     row: {
       flexDirection: "row",

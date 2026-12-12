@@ -153,7 +153,7 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
       style={styles.sectionContainer}
     >
       <View style={styles.sectionHeaderRow}>
-        <Text style={styles.sectionLabel}>UP NEXT</Text>
+        <Text style={styles.sectionLabel}>Up next</Text>
       </View>
 
       {tasks.length > 0 ? (
@@ -240,7 +240,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 12,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: isDarkMode ? 0 : 0.03,
           shadowRadius: 8,
@@ -257,7 +257,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode ? "rgba(255, 255, 255, 0.25)" : "#CBD5E1",
+      borderColor: theme.colors.border,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "transparent",

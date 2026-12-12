@@ -243,7 +243,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       overflow: "hidden",
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: isDarkMode ? 0.3 : 0.05,
           shadowRadius: 12,
@@ -270,7 +270,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode ? "rgba(255, 255, 255, 0.25)" : "#CBD5E1",
+      borderColor: theme.colors.border,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "transparent",
@@ -331,11 +331,11 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 11,
       paddingVertical: 5,
       borderRadius: 14,
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.08)" : "#FFFFFF",
+      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.08)" : theme.colors.surface,
       borderWidth: 0,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 1 },
           shadowOpacity: 0.03,
           shadowRadius: 4,
@@ -369,7 +369,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: 32,
       height: 32,
       borderRadius: 16,
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.1)" : "#FFFFFF",
+      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.1)" : theme.colors.surface,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 0,

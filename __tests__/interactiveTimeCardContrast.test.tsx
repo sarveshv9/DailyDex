@@ -88,19 +88,21 @@ describe("InteractiveTimeCard Theme Adaptation (UIUX-01)", () => {
     expect(minuteDigitNode).toBeDefined();
     expect(colonNode).toBeDefined();
 
-    // In dark mode, digit style should flatten to text color #FFFFFF (not hardcoded #0F172A)
+    // In dark mode, digit style should flatten to active theme text color (not light #1B1917 / #0F172A)
+    const { computeTheme } = require("../stores/themeStore");
+    const darkText = computeTheme(useThemeStore.getState().themeName, true).colors.text;
     const flattenedHourStyle = Array.isArray(hourDigitNode!.props.style)
       ? Object.assign({}, ...hourDigitNode!.props.style)
       : hourDigitNode!.props.style;
 
-    expect(flattenedHourStyle.color).not.toBe("#0F172A");
-    expect(flattenedHourStyle.color).toBe("#FFFFFF");
+    expect(flattenedHourStyle.color).not.toBe("#1B1917");
+    expect(flattenedHourStyle.color).toBe(darkText);
 
     const flattenedColonStyle = Array.isArray(colonNode!.props.style)
       ? Object.assign({}, ...colonNode!.props.style)
       : colonNode!.props.style;
 
-    expect(flattenedColonStyle.color).toBe("#FFFFFF");
+    expect(flattenedColonStyle.color).toBe(darkText);
   });
 
   it("applies theme-aware text color when isEmbedded is true in light mode", () => {
@@ -128,11 +130,13 @@ describe("InteractiveTimeCard Theme Adaptation (UIUX-01)", () => {
     const hourDigitNode = textNodes.find((t) => t.props.children === "02");
     expect(hourDigitNode).toBeDefined();
 
+    const { computeTheme } = require("../stores/themeStore");
+    const lightText = computeTheme(useThemeStore.getState().themeName, false).colors.text;
     const flattenedHourStyle = Array.isArray(hourDigitNode!.props.style)
       ? Object.assign({}, ...hourDigitNode!.props.style)
       : hourDigitNode!.props.style;
 
-    expect(flattenedHourStyle.color).toBe("#0F172A");
+    expect(flattenedHourStyle.color).toBe(lightText);
   });
 
   it("preserves daytime sky card styling when isEmbedded is false (Step 1)", () => {

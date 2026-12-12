@@ -89,3 +89,17 @@ export type ThemeName = PresetThemeName | string;
 
 export const themeNames = Object.keys(THEME_ACCENTS) as PresetThemeName[];
 export const DEFAULT_THEME_NAME: PresetThemeName = "pokeball";
+
+/** Maps PokeAPI species color names to seed hexes for custom themes. */
+export const SPECIES_COLORS: Record<string, string> = {
+  black: "#333333",
+  blue: "#007AFF",
+  brown: "#A0522D",
+  gray: "#8E8E93",
+  green: "#34C759",
+  pink: "#FF2D55",
+  purple: "#AF52DE",
+  red: "#FF3B30",
+  white: "#9CA3AF",
+  yellow: "#FFCC00",
+};

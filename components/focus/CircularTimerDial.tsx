@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 import { MOTION } from "../../constants/motion";
+import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { useTimerRemainingSeconds } from "../../hooks/useTimerRemainingSeconds";
 import { useTimerStore } from "../../stores/timerStore";
@@ -112,7 +113,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
   const getStatusInfo = () => {
     if (isCompleted) {
       return {
-        label: "COMPLETED",
+        label: "Complete",
         icon: "checkmark-circle" as const,
         color: theme.colors.primaryText,
       };
@@ -120,33 +121,33 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
     if (pomodoroMode && !showDurationPicker) {
       if (pomodoroPhase === "work") {
         return {
-          label: "WORK SESSION",
+          label: "Focus sprint",
           icon: "flame" as const,
           color: theme.colors.primaryText,
         };
       }
       return {
-        label: pomodoroPhase === "shortBreak" ? "SHORT REST" : "LONG REST",
+        label: pomodoroPhase === "shortBreak" ? "Short rest" : "Long rest",
         icon: "cafe" as const,
         color: theme.colors.successText,
       };
     }
     if (isActive) {
       return {
-        label: "FOCUSING",
+        label: "In focus",
         icon: "pulse" as const,
         color: theme.colors.primaryText,
       };
     }
     if (isPaused) {
       return {
-        label: "PAUSED",
+        label: "Paused",
         icon: "pause" as const,
         color: theme.colors.textSecondary,
       };
     }
     return {
-      label: "READY",
+      label: "Ready",
       icon: "radio-button-on" as const,
       color: theme.colors.textSecondary,
     };
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
     borderRadius: DIAL_SIZE / 2,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 12 },
     shadowRadius: 28,
     elevation: 8,
@@ -303,9 +304,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   statusTagText: {
-    fontSize: 10,
-    letterSpacing: 1.1,
-    textTransform: "uppercase",
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
   timerDigits: {
     fontSize: 52,

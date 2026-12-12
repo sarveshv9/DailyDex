@@ -71,7 +71,7 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
               size={16}
               color={theme.colors.textSecondary}
             />
-            <Text style={styles.sectionLabel}>SELECT SESSION LENGTH</Text>
+            <Text style={styles.sectionLabel}>How long?</Text>
           </View>
 
           {/* Quick Duration Pills */}
@@ -210,7 +210,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: theme.colors.primary,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: isDarkMode ? 0.25 : 0.1,
           shadowRadius: 4,

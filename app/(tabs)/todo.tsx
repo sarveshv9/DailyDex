@@ -629,10 +629,10 @@ const EmptyState = ({
 }: EmptyStateProps) => {
   const message =
     filter === "today"
-      ? "No tasks set for today. Plan your key priorities."
+      ? "No tasks set for today. Jot down your top priorities."
       : filter === "later"
-        ? "Nothing pending for later. All caught up!"
-        : "A clean slate. Intention is the first step to progress.";
+        ? "Nothing waiting for later. Enjoy the breathing room."
+        : "Your list is clear — enjoy the breathing room, or jot down one thing for today.";
 
   return (
     <Animated.View
@@ -640,7 +640,7 @@ const EmptyState = ({
       layout={LinearTransition.springify()}
     >
       <SharedEmptyState
-        title="Clear & Focused"
+        title="Nothing waiting"
         description={message}
         actionLabel="Add a Task"
         onAction={onAddTask}
@@ -1205,7 +1205,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     quickAddBar: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: isDarkMode ? theme.colors.surfaceMuted : "#E8EFF9",
+      backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 0,
       borderRadius: 24,
       paddingHorizontal: 16,
@@ -1252,12 +1252,12 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 16,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 1 },
           shadowOpacity: isDarkMode ? 0 : 0.03,
           shadowRadius: 6,
         },
-        android: { elevation: 1 },
+        android: { elevation: 0 },
         web: { boxShadow: isDarkMode ? "none" : "0 1px 6px rgba(0, 0, 0, 0.03)" },
       }),
     },
@@ -1270,9 +1270,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode
-        ? "rgba(255,255,255,0.28)"
-        : "#CBD5E1",
+      borderColor: theme.colors.border,
       backgroundColor: "transparent",
       alignItems: "center",
       justifyContent: "center",
@@ -1470,10 +1468,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
 
     modalSectionLabel: {
-      fontFamily: theme.fonts.bold,
-      fontSize: themeTokens.fonts.size.xs,
-      textTransform: "uppercase",
-      letterSpacing: 0.8,
+      ...theme.typography.eyebrow,
       color: theme.colors.textSecondary,
       marginBottom: 10,
     },

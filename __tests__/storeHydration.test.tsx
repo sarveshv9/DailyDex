@@ -400,9 +400,11 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       expect(state.isLoaded).toBe(true);
 
       // Assert theme was NOT loaded raw from storage, but recomputed fresh
+      const { createTheme } = require("../constants/themeGenerator");
+      const expectedDark = createTheme("#FF5722", "dark");
       expect((state.theme as any).staleMarker).toBeUndefined();
-      expect(state.theme.colors.background).toBe("#000000"); // Pure OLED black background
-      expect(state.theme.colors.surface).toBe("#121212"); // Pure neutral black card surface from SURFACE_NEUTRALS
+      expect(state.theme.colors.background).toBe(expectedDark.colors.background);
+      expect(state.theme.colors.surface).toBe(expectedDark.colors.surface);
       expect(state.theme.colors.primary).toBeDefined();
 
       // Assert customThemes entry is normalized to { id, pokemonId, accentHex, name }
@@ -419,9 +421,10 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       });
 
       const updatedState = useThemeStore.getState();
+      const expectedLight = createTheme("#FF5722", "light");
       expect(updatedState.isDarkMode).toBe(false);
-      expect(updatedState.theme.colors.background).toBe("#F0F4FA"); // Soft airy wash from SURFACE_NEUTRALS
-      expect(updatedState.theme.colors.surface).toBe("#FFFFFF"); // Light card surface from SURFACE_NEUTRALS
+      expect(updatedState.theme.colors.background).toBe(expectedLight.colors.background);
+      expect(updatedState.theme.colors.surface).toBe(expectedLight.colors.surface);
       expect(updatedState.theme.colors.primarySoft).toBeDefined();
       expect(updatedState.theme.colors.onPrimary).toBeDefined();
     });

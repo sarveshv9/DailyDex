@@ -1024,7 +1024,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.09 : 0.04),
         ],
         defaultHeaderBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.92),
-        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF',
+        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : theme.colors.surface,
         defaultPillBg: theme.colors.surfaceMuted,
         emptyRowBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.55),
         defaultCardBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)',

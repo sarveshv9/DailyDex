@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         paddingHorizontal: 18,
         borderBottomWidth: StyleSheet.hairlineWidth,
-        shadowColor: "#000",
+        shadowColor: themeTokens.colors.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.04,
         shadowRadius: 4,

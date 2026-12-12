@@ -108,7 +108,7 @@ const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => 
   let shadowStyle = {
     ...Platform.select({
       ios: {
-        shadowColor: "#000000",
+        shadowColor: theme.colors.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 8,

@@ -232,7 +232,7 @@ export default function FocusScreen() {
               size={11}
               color={theme.colors.primaryText}
             />
-            <Text style={styles.taskLabel}>CURRENTLY FOCUSING ON</Text>
+            <Text style={styles.taskLabel}>Focusing on</Text>
           </View>
           <Text style={styles.taskName} numberOfLines={2}>
             {isCurrentTimer && storeTaskName ? storeTaskName : paramTaskName}
@@ -351,10 +351,9 @@ const getStyles = (theme: Theme) =>
     },
     taskLabel: {
       fontFamily: theme.fonts.bold,
-      fontSize: 10,
+      fontSize: 11,
       color: theme.colors.primaryText,
-      letterSpacing: 1.1,
-      textTransform: "uppercase",
+      letterSpacing: 0.3,
     },
     taskName: {
       fontFamily: theme.fonts.bold,

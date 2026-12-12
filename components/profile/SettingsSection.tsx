@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppSwitch } from "../ui/AppSwitch";
+import { themeTokens } from "../../constants/themeTokens";
 import { useSettings } from "../../context/SettingsContext";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
@@ -208,10 +209,10 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
             value={value}
             onValueChange={onValueChange}
             trackColor={{
-              false: theme.isDarkMode ? "#3F3F46" : "#D4D4D8",
+              false: theme.colors.switchTrackOff,
               true: theme.colors.primary,
             }}
-            thumbColor="#FFFFFF"
+            thumbColor={themeTokens.colors.white}
           />
         </View>
         {!isLast && <View style={styles.rowDivider} />}
@@ -243,7 +244,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
         ]}
       >
-        App Experience & Preferences
+        Experience & preferences
       </Text>
 
       <View
@@ -306,7 +307,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           },
         ]}
       >
-        Data & Storage
+        Data & backup
       </Text>
 
       <View
@@ -356,7 +357,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           },
         ]}
       >
-        About & Legal
+        About & legal
       </Text>
 
       <View
@@ -423,7 +424,7 @@ const getStyles = (theme: Theme) => {
       borderWidth: 0,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.05,
           shadowRadius: 10,

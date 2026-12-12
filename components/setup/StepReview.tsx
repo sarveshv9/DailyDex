@@ -143,7 +143,7 @@ export function StepReview({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.25 : 0.05,
                                 shadowRadius: 10,
@@ -315,7 +315,7 @@ export function StepReview({
                                     },
                                     Platform.select({
                                         ios: {
-                                            shadowColor: "#000",
+                                            shadowColor: themeTokens.colors.shadow,
                                             shadowOffset: { width: 0, height: 3 },
                                             shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                             shadowRadius: 8,
