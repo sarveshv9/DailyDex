@@ -213,13 +213,8 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
         nowMinutes < row.startMinutes + row.duration;
 
     const rowBg = isHappeningNow
-        ? theme.colors.primarySoft
+        ? theme.colors.surfaceElevated
         : theme.colors.surface;
-    const iconBg = cachedBlendOpaque(
-        color,
-        theme.colors.surface,
-        theme.isDarkMode ? 0.18 : 0.12
-    );
 
     return (
         <Pressable
@@ -231,7 +226,7 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                 styles.eventCard,
                 {
                     backgroundColor: rowBg,
-                    borderColor: isHappeningNow ? theme.colors.primary : palette.defaultCardBorder,
+                    borderColor: isHappeningNow ? `${color}66` : palette.defaultCardBorder,
                     borderWidth: 1,
                 },
                 pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
@@ -247,7 +242,13 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                             style={[
                                 styles.iconPill,
                                 {
-                                    backgroundColor: iconBg,
+                                    backgroundColor: cachedBlendOpaque(
+                                        color,
+                                        theme.colors.surface,
+                                        theme.isDarkMode ? 0.18 : 0.12
+                                    ),
+                                    borderColor: `${color}45`,
+                                    borderWidth: 1,
                                 },
                             ]}
                         >
@@ -1027,13 +1028,13 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
 
     const palette: AgendaThemePalette = useMemo(() => ({
         todayHeaderColors: [
-            cachedBlendOpaque(theme.colors.primary, theme.colors.surface, theme.isDarkMode ? 0.14 : 0.08),
-            theme.colors.background,
+            theme.colors.surface,
+            theme.colors.surface,
         ],
         defaultHeaderBg: theme.colors.surface,
-        todayPillBg: theme.colors.surfaceElevated,
+        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : theme.colors.surfaceMuted,
         defaultPillBg: theme.colors.surfaceMuted,
-        emptyRowBg: theme.colors.surface,
+        emptyRowBg: theme.colors.surfaceMuted,
         defaultCardBorder: theme.colors.border,
         defaultIconBg: theme.colors.surfaceMuted,
         defaultIconBorder: theme.colors.border,
@@ -1392,18 +1393,18 @@ const styles = StyleSheet.create({
     eventCard: {
         marginHorizontal: 16,
         marginVertical: 4,
-        borderRadius: 18,
+        borderRadius: 999,
         overflow: 'hidden',
         ...Platform.select({
-            android: { elevation: 0 },
+            android: { elevation: 1 },
             web: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)' },
         }),
     },
     eventCardInner: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 10,
-        paddingLeft: 10,
+        paddingVertical: 6,
+        paddingLeft: 6,
         paddingRight: 14,
     },
     timeCol: {
