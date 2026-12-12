@@ -53,6 +53,12 @@ export function buildMonthGrid(year: number, month: number): (Date | null)[][] {
 
 export function fmtTime12h(time?: string): string {
     if (!time) return '';
+    const ampmMatch = time.trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$/);
+    if (ampmMatch) {
+        const h12 = parseInt(ampmMatch[1], 10) % 12 || 12;
+        const mins = ampmMatch[2];
+        return `${h12}:${mins}${ampmMatch[3].toLowerCase()}`;
+    }
     const parts = time.split(':');
     const h = parseInt(parts[0], 10);
     const m = parseInt(parts[1] ?? '0', 10);

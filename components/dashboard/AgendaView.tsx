@@ -41,7 +41,7 @@ const MS_PER_DAY = 86_400_000;
 const MAINTAIN_VISIBLE_CONTENT_POSITION = { minIndexForVisible: 0 };
 const STAGGER_STEP_MS = 38;
 const MAX_STAGGER_ITEMS = 8;
-const ESTIMATED_ROW_HEIGHT = 58;
+const ESTIMATED_ROW_HEIGHT = 64;
 const ESTIMATED_EMPTY_HEIGHT = 48;
 const SECTION_HEADER_HEIGHT = 58;
 const SECTION_FOOTER_HEIGHT = 12;
@@ -212,12 +212,17 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
         nowMinutes >= row.startMinutes &&
         nowMinutes < row.startMinutes + row.duration;
 
-    const rowBg = cachedBlendOpaque(
+    const rowBg = isHappeningNow
+        ? cachedBlendOpaque(
+              color,
+              theme.colors.surface,
+              theme.isDarkMode ? 0.16 : 0.09
+          )
+        : theme.colors.surface;
+    const iconTileBg = cachedBlendOpaque(
         color,
         theme.colors.surface,
-        isHappeningNow
-            ? (theme.isDarkMode ? 0.20 : 0.12)
-            : (theme.isDarkMode ? 0.08 : 0.045)
+        theme.isDarkMode ? 0.18 : 0.12
     );
 
     return (
@@ -230,7 +235,7 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                 styles.eventCard,
                 {
                     backgroundColor: rowBg,
-                    borderColor: isHappeningNow ? `${color}66` : palette.defaultCardBorder,
+                    borderColor: isHappeningNow ? `${color}55` : palette.defaultCardBorder,
                     borderWidth: 1,
                 },
                 pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
@@ -240,15 +245,14 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
             testID={`agenda-task-${row.dateKey}-${item.id ?? row.indexInDay}`}
         >
             <View style={styles.eventCardInner}>
+                <View style={[styles.accentBar, { backgroundColor: color }]} />
                 <View style={styles.contentCol}>
                     <View style={styles.titleRow}>
                         <View
                             style={[
                                 styles.iconPill,
                                 {
-                                    backgroundColor: palette.defaultIconBg,
-                                    borderColor: `${color}35`,
-                                    borderWidth: 1,
+                                    backgroundColor: iconTileBg,
                                 },
                             ]}
                         >
@@ -1393,19 +1397,26 @@ const styles = StyleSheet.create({
     eventCard: {
         marginHorizontal: 16,
         marginVertical: 4,
-        borderRadius: 999,
+        borderRadius: 16,
         overflow: 'hidden',
         ...Platform.select({
-            android: { elevation: 1 },
+            android: { elevation: 0 },
             web: { boxShadow: '0 2px 10px rgba(0, 0, 0, 0.04)' },
         }),
     },
     eventCardInner: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 6,
-        paddingLeft: 6,
+        paddingVertical: 10,
+        paddingLeft: 10,
         paddingRight: 14,
+    },
+    accentBar: {
+        width: 3,
+        height: 24,
+        borderRadius: 2,
+        marginRight: 10,
+        opacity: 0.85,
     },
     timeCol: {
         alignItems: 'flex-end',
@@ -1435,7 +1446,7 @@ const styles = StyleSheet.create({
     iconPill: {
         width: 36,
         height: 36,
-        borderRadius: 18,
+        borderRadius: 11,
         alignItems: 'center',
         justifyContent: 'center',
     },
