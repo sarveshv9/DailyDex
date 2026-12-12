@@ -3,24 +3,83 @@ import {
   MaterialTopTabBarProps,
   TopTabs as MaterialTopTabs,
 } from 'expo-router/js-top-tabs';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Animated,
+  Animated as RNAnimated,
   BackHandler,
+  Platform,
   Pressable,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
 import {
-  GestureHandlerRootView,
   State as GestureState,
   PanGestureHandler,
   PanGestureHandlerStateChangeEvent,
 } from 'react-native-gesture-handler';
+import Reanimated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassSurface } from '../../components/ui/GlassSurface';
+import { MOTION } from '../../constants/motion';
 import { useTheme } from '../../context/ThemeContext';
-import * as Haptics from '../../utils/haptics';
+import { useAppHaptics } from '../../hooks/useAppHaptics';
+
+interface TabIconScaleProps {
+  focused: boolean;
+  pressed: boolean;
+  children: React.ReactNode;
+}
+
+function TabIconScale({ focused, pressed, children }: TabIconScaleProps) {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+  const wasFocused = useRef(focused);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      scale.value = 1;
+      wasFocused.current = focused;
+      return;
+    }
+
+    if (pressed) {
+      scale.value = withTiming(0.9, {
+        duration: MOTION.duration.instant,
+        easing: MOTION.easing.easeOut,
+      });
+    } else if (focused && !wasFocused.current) {
+      scale.value = withSequence(
+        withTiming(1.14, {
+          duration: MOTION.duration.instant,
+          easing: MOTION.easing.easeOut,
+        }),
+        withSpring(1, MOTION.spring.tactile)
+      );
+    } else {
+      scale.value = withSpring(1, MOTION.spring.tactile);
+    }
+
+    wasFocused.current = focused;
+  }, [focused, pressed, reduceMotion, scale]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Reanimated.View style={[styles.iconWrapper, animStyle]}>
+      {children}
+    </Reanimated.View>
+  );
+}
 
 function CustomTabBar({
   state,
@@ -30,10 +89,12 @@ function CustomTabBar({
   position,
 }: MaterialTopTabBarProps) {
   const { theme } = useTheme();
+  const haptics = useAppHaptics();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(16, insets.bottom + 8);
   const prevIndex = useRef(state.index);
+  const [pressedIndex, setPressedIndex] = useState<number | null>(null);
 
   const tabBarWidth = width * 0.9;
   const tabWidth = tabBarWidth / state.routes.length;
@@ -57,64 +118,19 @@ function CustomTabBar({
     return () => subscription.remove();
   }, [state.index, state.routes, navigateToTab]);
 
-  // Use interpolation to move the indicator
+  // Use interpolation to move the indicator in sync with pager swipe progress
   const translateX = position.interpolate({
     inputRange: state.routes.map((_: TabRoute, i: number) => i),
     outputRange: state.routes.map((_: TabRoute, i: number) => i * tabWidth),
   });
 
-  // Scale animation for each tab for tactile touch and focus micro-bounce
-  const [tabScales] = React.useState(() =>
-    state.routes.map(() => new Animated.Value(1))
-  );
-
-  // Add haptic feedback and icon pop when active tab changes
+  // Add haptic feedback when active tab changes
   useEffect(() => {
     if (prevIndex.current !== state.index) {
-      Haptics.selectionAsync();
+      haptics.selection();
       prevIndex.current = state.index;
     }
-
-    const activeScale = tabScales[state.index];
-    if (activeScale) {
-      Animated.sequence([
-        Animated.timing(activeScale, {
-          toValue: 1.15,
-          duration: 90,
-          useNativeDriver: true,
-        }),
-        Animated.spring(activeScale, {
-          toValue: 1,
-          friction: 6,
-          tension: 120,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [state.index, tabScales]);
-
-  const handlePressIn = (index: number) => {
-    const scale = tabScales[index];
-    if (scale) {
-      Animated.timing(scale, {
-        toValue: 0.9,
-        duration: 90,
-        useNativeDriver: true,
-      }).start();
-    }
-  };
-
-  const handlePressOut = (index: number) => {
-    const scale = tabScales[index];
-    if (scale) {
-      Animated.spring(scale, {
-        toValue: 1,
-        friction: 5,
-        tension: 110,
-        useNativeDriver: true,
-      }).start();
-    }
-  };
+  }, [state.index, haptics]);
 
   const onHandlerStateChange = (event: PanGestureHandlerStateChangeEvent) => {
     if (event.nativeEvent.state === GestureState.END) {
@@ -127,10 +143,8 @@ function CustomTabBar({
         let targetIndex = state.index;
 
         if (translationX > 0 || velocityX > 0) {
-          // Swipe right - go to previous tab
           targetIndex = Math.max(0, state.index - 1);
         } else if (translationX < 0 || velocityX < 0) {
-          // Swipe left - go to next tab
           targetIndex = Math.min(state.routes.length - 1, state.index + 1);
         }
 
@@ -141,6 +155,16 @@ function CustomTabBar({
     }
   };
 
+  const floatingShadow =
+    Platform.OS === 'android'
+      ? { elevation: 8 }
+      : {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: theme.isDarkMode ? 0.36 : 0.12,
+          shadowRadius: 16,
+        };
+
   return (
     <View style={[styles.tabBarContainer, { bottom: bottomOffset }]}>
       <PanGestureHandler
@@ -148,64 +172,27 @@ function CustomTabBar({
         activeOffsetX={[-15, 15]}
         failOffsetY={[-25, 25]}
       >
-        <Animated.View
+        <View
           style={[
-            styles.tabBar,
-            {
-              width: tabBarWidth,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
-            },
+            styles.tabBarOuter,
+            floatingShadow,
+            { width: tabBarWidth },
           ]}
         >
-          {/* Clean Flat solid background */}
-          <View
+          <GlassSurface
+            variant="elevated"
             style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: theme.colors.surface },
-            ]}
-            pointerEvents="none"
-          />
-          {/* Background icons (outlined) - each in their own position */}
-          {state.routes.map((route: TabRoute, index: number) => {
-            const { options } = descriptors[route.key];
-            const icon = options.tabBarIcon as (props: {
-              focused: boolean;
-              color: string;
-            }) => React.ReactNode;
-
-            return (
-              <View
-                key={`bg-${route.key}`}
-                style={[styles.backgroundIconContainer, { left: index * tabWidth, width: tabWidth }]}
-              >
-                <Animated.View
-                  style={[
-                    styles.iconWrapper,
-                    { transform: [{ scale: tabScales[index] || 1 }] },
-                  ]}
-                >
-                  {icon({
-                    focused: false,
-                    color: theme.colors.textSecondary,
-                  })}
-                </Animated.View>
-              </View>
-            );
-          })}
-
-          {/* The beautiful sliding pill indicator with foreground icons */}
-          <Animated.View
-            style={[
-              styles.indicator,
+              styles.tabBar,
               {
-                width: tabWidth,
-                backgroundColor: theme.colors.primary,
-                transform: [{ translateX }],
+                width: tabBarWidth,
+                borderWidth: 1,
+                borderColor: theme.isDarkMode
+                  ? theme.colors.rimHighlight
+                  : theme.colors.border,
               },
             ]}
           >
-            {/* Foreground icons (filled) - these are revealed as the indicator moves */}
+            {/* Background icons (outlined) - each in their own position */}
             {state.routes.map((route: TabRoute, index: number) => {
               const { options } = descriptors[route.key];
               const icon = options.tabBarIcon as (props: {
@@ -213,76 +200,110 @@ function CustomTabBar({
                 color: string;
               }) => React.ReactNode;
 
-              // Calculate the position of each icon relative to the indicator
-              const iconTranslateX = position.interpolate({
-                inputRange: state.routes.map((_: TabRoute, i: number) => i),
-                outputRange: state.routes.map((_: TabRoute, i: number) => (i - index) * tabWidth),
-              });
-
               return (
-                <Animated.View
-                  key={`fg-${route.key}`}
-                  style={[
-                    styles.foregroundIconContainer,
-                    {
-                      transform: [{ translateX: iconTranslateX }],
-                    },
-                  ]}
+                <View
+                  key={`bg-${route.key}`}
+                  style={[styles.backgroundIconContainer, { left: index * tabWidth, width: tabWidth }]}
                 >
-                  <Animated.View
-                    style={[
-                      styles.iconWrapper,
-                      { transform: [{ scale: tabScales[index] || 1 }] },
-                    ]}
+                  <TabIconScale
+                    focused={state.index === index}
+                    pressed={pressedIndex === index}
                   >
                     {icon({
-                      focused: true,
-                      color: theme.colors.onPrimary,
+                      focused: false,
+                      color: theme.colors.textSecondary,
                     })}
-                  </Animated.View>
-                </Animated.View>
+                  </TabIconScale>
+                </View>
               );
             })}
-          </Animated.View>
 
-          {/* The pressable areas, layered on top */}
-          {state.routes.map((route: TabRoute, index: number) => {
-            const isFocused = state.index === index;
+            {/* Sliding pill indicator with foreground icons */}
+            <RNAnimated.View
+              style={[
+                styles.indicator,
+                {
+                  width: tabWidth,
+                  backgroundColor: theme.colors.primary,
+                  transform: [{ translateX }],
+                },
+              ]}
+            >
+              {/* Foreground icons (filled) - revealed as the indicator moves */}
+              {state.routes.map((route: TabRoute, index: number) => {
+                const { options } = descriptors[route.key];
+                const icon = options.tabBarIcon as (props: {
+                  focused: boolean;
+                  color: string;
+                }) => React.ReactNode;
 
-            const onPress = () => {
-              // Only fire haptic if we're actually switching tabs
-              if (!isFocused) {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              }
-              const event = emitter.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!isFocused && !event.defaultPrevented) {
-                navigateToTab(route.key);
-              }
-            };
+                const iconTranslateX = position.interpolate({
+                  inputRange: state.routes.map((_: TabRoute, i: number) => i),
+                  outputRange: state.routes.map((_: TabRoute, i: number) => (i - index) * tabWidth),
+                });
 
-            const onLongPress = () =>
-              emitter.emit({ type: 'tabLongPress', target: route.key });
+                return (
+                  <RNAnimated.View
+                    key={`fg-${route.key}`}
+                    style={[
+                      styles.foregroundIconContainer,
+                      {
+                        transform: [{ translateX: iconTranslateX }],
+                      },
+                    ]}
+                  >
+                    <TabIconScale
+                      focused={state.index === index}
+                      pressed={pressedIndex === index}
+                    >
+                      {icon({
+                        focused: true,
+                        color: theme.colors.onPrimary,
+                      })}
+                    </TabIconScale>
+                  </RNAnimated.View>
+                );
+              })}
+            </RNAnimated.View>
 
-            return (
-              <Pressable
-                key={`touch-${route.key}`}
-                accessibilityRole="button"
-                accessibilityState={isFocused ? { selected: true } : {}}
-                onPress={onPress}
-                onPressIn={() => handlePressIn(index)}
-                onPressOut={() => handlePressOut(index)}
-                onLongPress={onLongPress}
-                style={styles.tabBarButton}
-              >
-                <View style={styles.iconWrapper} />
-              </Pressable>
-            );
-          })}
-        </Animated.View>
+            {/* Pressable hit areas, layered on top */}
+            {state.routes.map((route: TabRoute, index: number) => {
+              const isFocused = state.index === index;
+
+              const onPress = () => {
+                if (!isFocused) {
+                  haptics.light();
+                }
+                const event = emitter.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!isFocused && !event.defaultPrevented) {
+                  navigateToTab(route.key);
+                }
+              };
+
+              const onLongPress = () =>
+                emitter.emit({ type: 'tabLongPress', target: route.key });
+
+              return (
+                <Pressable
+                  key={`touch-${route.key}`}
+                  accessibilityRole="button"
+                  accessibilityState={isFocused ? { selected: true } : {}}
+                  onPress={onPress}
+                  onPressIn={() => setPressedIndex(index)}
+                  onPressOut={() => setPressedIndex((curr) => (curr === index ? null : curr))}
+                  onLongPress={onLongPress}
+                  style={styles.tabBarButton}
+                >
+                  <View style={styles.iconWrapper} />
+                </Pressable>
+              );
+            })}
+          </GlassSurface>
+        </View>
       </PanGestureHandler>
     </View>
   );
@@ -290,64 +311,59 @@ function CustomTabBar({
 
 export default function TabLayout() {
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <MaterialTopTabs
-        tabBar={(props: MaterialTopTabBarProps) => <CustomTabBar {...props} />}
-        tabBarPosition="bottom"
-        screenOptions={{
-          tabBarShowLabel: false,
-          animationEnabled: true,
-          swipeEnabled: true, // Enable swipe on screen content
+    <MaterialTopTabs
+      tabBar={(props: MaterialTopTabBarProps) => <CustomTabBar {...props} />}
+      tabBarPosition="bottom"
+      screenOptions={{
+        tabBarShowLabel: false,
+        animationEnabled: true,
+        swipeEnabled: true,
+      }}
+    >
+      <MaterialTopTabs.Screen
+        name="todo"
+        options={{
+          tabBarLabel: 'Tasks',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'clipboard' : 'clipboard-outline'}
+              size={24}
+              color={String(color)}
+            />
+          ),
         }}
-      >
-        <MaterialTopTabs.Screen
-          name="todo"
-          options={{
-            tabBarLabel: 'Tasks',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons
-                name={focused ? 'clipboard' : 'clipboard-outline'}
-                size={24}
-                color={String(color)}
-              />
-            ),
-          }}
-        />
-        <MaterialTopTabs.Screen
-          name="index"
-          options={{
-            tabBarLabel: 'Home',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons
-                name={focused ? 'home' : 'home-outline'}
-                size={24}
-                color={String(color)}
-              />
-            ),
-          }}
-        />
-        <MaterialTopTabs.Screen
-          name="profile"
-          options={{
-            tabBarLabel: 'Profile',
-            tabBarIcon: ({ color, focused }) => (
-              <Ionicons
-                name={focused ? 'person' : 'person-outline'}
-                size={24}
-                color={String(color)}
-              />
-            ),
-          }}
-        />
-      </MaterialTopTabs>
-    </GestureHandlerRootView>
+      />
+      <MaterialTopTabs.Screen
+        name="index"
+        options={{
+          tabBarLabel: 'Home',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={24}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
+      <MaterialTopTabs.Screen
+        name="profile"
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'person' : 'person-outline'}
+              size={24}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
+    </MaterialTopTabs>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
   tabBarContainer: {
     position: 'absolute',
     bottom: 30,
@@ -357,18 +373,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tabBarOuter: {
+    height: '100%',
+    borderRadius: 99,
+  },
   tabBar: {
     flexDirection: 'row',
     height: '100%',
     borderRadius: 99,
-    elevation: 0,
     overflow: 'hidden',
   },
   tabBarButton: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 2, // Ensure buttons are on top
+    zIndex: 2,
   },
   iconWrapper: {
     height: '100%',
@@ -382,7 +401,7 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     flexDirection: 'row',
     zIndex: 1,
-    overflow: 'hidden', // Clip the icons to the pill shape
+    overflow: 'hidden',
   },
   backgroundIconContainer: {
     justifyContent: 'center',

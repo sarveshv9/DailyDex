@@ -166,14 +166,26 @@ function ThemedStackShell() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
         <Stack.Screen name="routine" options={{ headerShown: false }} />
-        <Stack.Screen name="setup" options={{ headerShown: false }} />
-        <Stack.Screen name="privacy" options={{ headerShown: false, presentation: "card" }} />
-        <Stack.Screen name="terms" options={{ headerShown: false, presentation: "card" }} />
-        <Stack.Screen name="focus" options={{ headerShown: false, presentation: "modal" }} />
-        <Stack.Screen name="settings" options={{ presentation: "modal", headerShown: false }} />
+        <Stack.Screen name="setup" options={{ headerShown: false, animation: "fade" }} />
+        <Stack.Screen
+          name="privacy"
+          options={{ headerShown: false, presentation: "card", animation: "slide_from_right" }}
+        />
+        <Stack.Screen
+          name="terms"
+          options={{ headerShown: false, presentation: "card", animation: "slide_from_right" }}
+        />
+        <Stack.Screen
+          name="focus"
+          options={{ headerShown: false, presentation: "modal", animation: "fade_from_bottom" }}
+        />
+        <Stack.Screen
+          name="settings"
+          options={{ presentation: "modal", headerShown: false, animation: "fade_from_bottom" }}
+        />
         <Stack.Screen name="+not-found" options={{ title: "Oops!" }} />
       </Stack>
       <DecisionModalHost />
