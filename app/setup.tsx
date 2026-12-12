@@ -452,6 +452,16 @@ export default function SetupScreen() {
         }
         prevTransitionStepRef.current = currentStep.id;
 
+        if (
+            currentStep.id === "welcome" ||
+            currentStep.id === "wake" ||
+            currentStep.id === "sleep"
+        ) {
+            stepOpacity.value = 1;
+            stepShiftX.value = 0;
+            return;
+        }
+
         if (reduceMotion) {
             stepShiftX.value = 0;
             stepOpacity.value = 0.65;
@@ -520,8 +530,6 @@ export default function SetupScreen() {
                 />
             )}
 
-            <View style={styles.stepsViewport}>
-            <Animated.View style={[styles.stepContainer, stepTransitionStyle]}>
             {currentStep.id === "welcome" && (
                 <View style={styles.stepContainer}>
                     <PokemonWelcome
@@ -593,6 +601,10 @@ export default function SetupScreen() {
                     skyProgress={skyProgress}
                 />
             </Animated.View>
+
+            {currentStep.id !== "welcome" && !isTimeStep && (
+            <View style={styles.stepsViewport}>
+            <Animated.View style={[styles.stepContainer, stepTransitionStyle]}>
 
             {currentStep.kind === "day-variation" && (
                 <Animated.View key={currentStep.id} style={styles.stepContainer}>
@@ -954,6 +966,7 @@ export default function SetupScreen() {
             )}
             </Animated.View>
             </View>
+            )}
 
             {/* Resume Draft Modal */}
             <Modal
