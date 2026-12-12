@@ -31,7 +31,7 @@ export default function NotFoundScreen() {
               <Ionicons
                 name="compass-outline"
                 size={36}
-                color={theme.colors.primary}
+                color={theme.colors.primaryText}
               />
             </View>
 

@@ -112,7 +112,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
               <Ionicons
                 name={taskIcon}
                 size={28}
-                color={isDarkMode ? "#FFFFFF" : theme.colors.primary}
+                color={isDarkMode ? theme.colors.text : theme.colors.primaryText}
               />
             </View>
 
@@ -167,7 +167,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                       <Ionicons
                         name="timer-outline"
                         size={18}
-                        color={theme.colors.primary}
+                        color={theme.colors.primaryText}
                       />
                     </Pressable>
                   }

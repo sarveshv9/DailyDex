@@ -130,7 +130,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                             <Ionicons
                                 name={isHeaderExpanded ? 'chevron-up' : 'chevron-down'}
                                 size={16}
-                                color={theme.colors.primary}
+                                color={theme.colors.primaryText}
                                 style={{ marginLeft: 4 }}
                             />
                         </View>

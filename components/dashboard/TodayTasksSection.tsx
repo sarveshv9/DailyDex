@@ -70,7 +70,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
     >
       <View style={styles.sectionHeaderRow}>
         <View style={styles.headerTitleGroup}>
-          <Text style={styles.sectionLabel}>TODAY'S INTENTIONS</Text>
+          <Text style={styles.sectionLabel}>TODAY&apos;S INTENTIONS</Text>
           {todayTasks.length > 0 && (
             <View style={styles.counterBadge}>
               <Text style={styles.counterBadgeText}>
@@ -153,7 +153,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
                         <Ionicons
                           name="timer-outline"
                           size={18}
-                          color={theme.colors.primary}
+                          color={theme.colors.primaryText}
                         />
                       </Pressable>
                     )}
@@ -190,7 +190,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             <Ionicons
               name="add"
               size={18}
-              color={theme.colors.primary}
+              color={theme.colors.primaryText}
               style={{ marginRight: 6 }}
             />
           )}
@@ -268,7 +268,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     counterBadgeText: {
       fontSize: 12,
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
       fontVariant: ["tabular-nums"],
     },
     viewAllButton: {
@@ -279,7 +279,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     viewAllText: {
       fontSize: 13,
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
     contentContainer: {
       gap: 0,

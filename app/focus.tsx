@@ -230,7 +230,7 @@ export default function FocusScreen() {
             <Ionicons
               name="sparkles"
               size={11}
-              color={theme.colors.primary}
+              color={theme.colors.primaryText}
             />
             <Text style={styles.taskLabel}>CURRENTLY FOCUSING ON</Text>
           </View>
@@ -352,7 +352,7 @@ const getStyles = (theme: Theme) =>
     taskLabel: {
       fontFamily: theme.fonts.bold,
       fontSize: 10,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
       letterSpacing: 1.1,
       textTransform: "uppercase",
     },

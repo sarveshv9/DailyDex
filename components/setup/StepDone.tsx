@@ -94,7 +94,7 @@ export function StepDone({
                                     color={
                                         status === "error"
                                             ? theme.colors.dangerText
-                                            : theme.colors.primary
+                                            : theme.colors.primaryText
                                     }
                                 />
                             )}

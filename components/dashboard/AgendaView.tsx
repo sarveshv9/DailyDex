@@ -18,7 +18,7 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 import { Theme } from '../../styles/shared';
-import { blendOpaque } from '../../utils/color';
+import { blendOpaque, deriveOnPrimary } from '../../utils/color';
 import * as Haptics from '../../utils/haptics';
 import {
     ICON_MAP,
@@ -264,7 +264,7 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                     </View>
                     {isHappeningNow && (
                         <View style={[styles.nowPill, { backgroundColor: color }]}>
-                            <Text style={styles.nowPillText}>NOW</Text>
+                            <Text style={[styles.nowPillText, { color: deriveOnPrimary(color) }]}>NOW</Text>
                         </View>
                     )}
                 </View>
@@ -485,7 +485,7 @@ const AgendaSectionHeader = memo<{
                         style={[
                             styles.dayNumPillText,
                             {
-                                color: isToday ? '#FFFFFF' : theme.colors.text,
+                                color: isToday ? theme.colors.onPrimary : theme.colors.text,
                                 fontFamily: theme.fonts.bold,
                             },
                         ]}
@@ -547,7 +547,7 @@ const AgendaSectionHeader = memo<{
                     isCollapsed={isCollapsed}
                     isAnimating={isAnimating}
                     isClosing={isClosing}
-                    color={isToday ? theme.colors.primary : theme.colors.textSecondary}
+                    color={isToday ? theme.colors.primaryText : theme.colors.textSecondary}
                 />
             </View>
         </>
@@ -1443,7 +1443,6 @@ const styles = StyleSheet.create({
         borderRadius: 6,
     },
     nowPillText: {
-        color: '#FFFFFF',
         fontSize: 9.5,
         fontWeight: '700',
         letterSpacing: 0.4,

@@ -28,6 +28,7 @@ jest.mock('react-native-reanimated', () => {
         FadeOut: { duration: () => ({}) },
         useSharedValue: (init: number) => ({ value: init }),
         useAnimatedStyle: () => ({}),
+        useReducedMotion: () => false,
         withSpring: (val: number) => val,
         withTiming: (val: number) => val,
         withDelay: (_ms: number, val: unknown) => val,

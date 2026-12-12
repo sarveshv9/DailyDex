@@ -105,7 +105,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
     heading: { 
         fontSize: 18, 
         fontFamily: theme.fonts.bold,
-        color: theme.colors.primary,
+        color: theme.colors.primaryText,
         marginTop: 32, 
         marginBottom: 12 
     },

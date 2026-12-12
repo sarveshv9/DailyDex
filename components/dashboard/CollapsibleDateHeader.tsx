@@ -114,7 +114,7 @@ const WeekStripPage = memo<WeekPageProps>(({
                                 {
                                     fontFamily: isSelected || isToday ? theme.fonts.bold : theme.fonts.medium,
                                     color: isSelected
-                                        ? '#FFFFFF'
+                                        ? theme.colors.onPrimary
                                         : isToday
                                             ? theme.colors.primaryText
                                             : cell.isWeekend
@@ -212,7 +212,7 @@ const MonthGridPage = memo<MonthGridPageProps>(({
                                         {
                                             fontFamily: isSelected || isToday ? theme.fonts.bold : theme.fonts.medium,
                                             color: isSelected
-                                                ? '#FFFFFF'
+                                                ? theme.colors.onPrimary
                                                 : isToday
                                                     ? theme.colors.primaryText
                                                     : cell.isWeekend

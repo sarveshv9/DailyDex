@@ -4,15 +4,13 @@ import { Dimensions, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
-  useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
-  withRepeat,
-  withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
-import { themeTokens } from "../../constants/themeTokens";
+import { MOTION } from "../../constants/motion";
 import { useTheme } from "../../context/ThemeContext";
 import { useTimerRemainingSeconds } from "../../hooks/useTimerRemainingSeconds";
 import { useTimerStore } from "../../stores/timerStore";
@@ -35,6 +33,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
   selectedMode,
 }) => {
   const { theme, isDarkMode } = useTheme();
+  const reducedMotion = useReducedMotion();
 
   // Granular store subscriptions (only dial re-renders on seconds tick)
   const isActive = useTimerStore((s) => s.isActive);
@@ -72,10 +71,11 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
       : selectedDuration
     : duration || displayTime || 1;
 
+  const setupProgress = Math.max(0.15, Math.min(1, displayTime / 3600));
   const progress = isCompleted
     ? 0
     : showDurationPicker
-      ? 1
+      ? setupProgress
       : Math.max(0, Math.min(1, displayTime / totalDuration));
 
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
@@ -83,6 +83,10 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
   // Smooth continuous stroke transition
   const animatedOffset = useSharedValue(strokeDashoffset);
   useEffect(() => {
+    if (reducedMotion) {
+      animatedOffset.value = strokeDashoffset;
+      return;
+    }
     if (isActive) {
       // 1-second continuous sweep for the active countdown
       animatedOffset.value = withTiming(strokeDashoffset, {
@@ -91,36 +95,12 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
       });
     } else {
       // Gentle spring when selecting durations, stopping, or resetting
-      animatedOffset.value = withSpring(strokeDashoffset, {
-        damping: 18,
-        stiffness: 120,
-      });
+      animatedOffset.value = withSpring(strokeDashoffset, MOTION.spring.gentle);
     }
-  }, [strokeDashoffset, isActive, animatedOffset]);
+  }, [strokeDashoffset, isActive, animatedOffset, reducedMotion]);
 
   const animatedCircleProps = useAnimatedProps(() => ({
     strokeDashoffset: animatedOffset.value,
-  }));
-
-  // Calming breathing pulse on session status badge while focusing
-  const pulseScale = useSharedValue(1);
-  useEffect(() => {
-    if (isActive) {
-      pulseScale.value = withRepeat(
-        withSequence(
-          withTiming(1.05, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-          withTiming(1.0, { duration: 1500, easing: Easing.inOut(Easing.ease) })
-        ),
-        -1,
-        true
-      );
-    } else {
-      pulseScale.value = withTiming(1, { duration: 250 });
-    }
-  }, [isActive, pulseScale]);
-
-  const animatedBadgeStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulseScale.value }],
   }));
 
   const formatTime = (seconds: number) => {
@@ -134,7 +114,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
       return {
         label: "COMPLETED",
         icon: "checkmark-circle" as const,
-        color: theme.colors.primary,
+        color: theme.colors.primaryText,
       };
     }
     if (pomodoroMode && !showDurationPicker) {
@@ -142,20 +122,20 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
         return {
           label: "WORK SESSION",
           icon: "flame" as const,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         };
       }
       return {
         label: pomodoroPhase === "shortBreak" ? "SHORT REST" : "LONG REST",
         icon: "cafe" as const,
-        color: themeTokens.colors.success,
+        color: theme.colors.successText,
       };
     }
     if (isActive) {
       return {
         label: "FOCUSING",
         icon: "pulse" as const,
-        color: theme.colors.primary,
+        color: theme.colors.primaryText,
       };
     }
     if (isPaused) {
@@ -227,21 +207,25 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
               } seconds remaining`}
             accessibilityValue={{ min: 0, max: totalDuration, now: displayTime }}
           >
-            {/* Session Status Tag with Subtle Breathing Motion */}
-            <Animated.View
+            {/* Session Status Tag */}
+            <View
               style={[
                 styles.statusTag,
                 {
                   backgroundColor: theme.colors.primarySoft,
                 },
-                animatedBadgeStyle,
               ]}
             >
               <Ionicons name={statusInfo.icon} size={11} color={statusInfo.color} />
-              <Text style={[styles.statusTagText, { color: statusInfo.color }]}>
+              <Text
+                style={[
+                  styles.statusTagText,
+                  { color: statusInfo.color, fontFamily: theme.fonts.bold },
+                ]}
+              >
                 {statusInfo.label}
               </Text>
-            </Animated.View>
+            </View>
 
             {/* Tabular Timer Text */}
             <Text
@@ -320,7 +304,6 @@ const styles = StyleSheet.create({
   },
   statusTagText: {
     fontSize: 10,
-    fontWeight: "700",
     letterSpacing: 1.1,
     textTransform: "uppercase",
   },

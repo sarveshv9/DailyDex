@@ -128,7 +128,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: 'UbuntuMedium',
     fontSize: 18,
-    color: '#FFFFFF',
   },
   legalLinksRow: {
     flexDirection: 'row',
