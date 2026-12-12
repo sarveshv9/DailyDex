@@ -10,14 +10,15 @@ type IoniconName = keyof typeof Ionicons.glyphMap;
 interface GreetingDetails {
   text: string;
   icon: IoniconName;
+  warm: boolean;
 }
 
 const getGreetingDetails = (hour: number): GreetingDetails => {
-  if (hour < 5) return { text: "Good Night", icon: "moon-outline" };
-  if (hour < 12) return { text: "Good Morning", icon: "sunny-outline" };
-  if (hour < 17) return { text: "Good Afternoon", icon: "partly-sunny-outline" };
-  if (hour < 21) return { text: "Good Evening", icon: "cloudy-night-outline" };
-  return { text: "Good Night", icon: "moon-outline" };
+  if (hour < 5) return { text: "Good Night", icon: "moon-outline", warm: false };
+  if (hour < 12) return { text: "Good Morning", icon: "sunny-outline", warm: true };
+  if (hour < 17) return { text: "Good Afternoon", icon: "partly-sunny-outline", warm: true };
+  if (hour < 21) return { text: "Good Evening", icon: "cloudy-night-outline", warm: false };
+  return { text: "Good Night", icon: "moon-outline", warm: false };
 };
 
 const formatDate = (date: Date): string =>
@@ -69,7 +70,7 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
             <Ionicons
               name={greetingInfo.icon}
               size={24}
-              color={theme.colors.text}
+              color={greetingInfo.warm ? theme.colors.warningText : theme.colors.primaryText}
             />
           </View>
           <View style={styles.dateRow}>
@@ -89,8 +90,8 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
           <View style={styles.progressRingWrapper}>
             <ProgressRing
               progress={dailyProgressFraction}
-              size={48}
-              strokeWidth={3.5}
+              size={54}
+              strokeWidth={4}
               color={theme.colors.primary}
               trackColor={theme.colors.track}
             >
@@ -98,8 +99,8 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
             </ProgressRing>
             <Text style={styles.progressLabel}>
               {totalIntentions > 0
-                ? `${todayTasksDone}/${totalIntentions}`
-                : "0/0"}
+                ? `${todayTasksDone} of ${totalIntentions}`
+                : "0 of 0"}
             </Text>
           </View>
         </View>

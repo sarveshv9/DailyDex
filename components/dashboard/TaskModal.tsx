@@ -12,15 +12,19 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleProp,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-  ViewStyle,
 } from "react-native";
+import Reanimated, {
+  FadeIn,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MOTION } from "../../constants/motion";
 import { Theme, getSharedStyles, themeTokens } from "../../styles/shared";
 import { useTheme } from "../../context/ThemeContext";
 import * as Haptics from "../../utils/haptics";
@@ -83,6 +87,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
   const [editedTask, setEditedTask] = useState<RoutineItem>(() => cloneTask(task));
   const [activeAccordion, setActiveAccordion] = useState<"none" | "time" | "duration" | "repeat">("none");
   const [showIconPicker, setShowIconPicker] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const isDark = theme.isDarkMode;
 
@@ -331,17 +336,25 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
 
             {/* ── Accordion: Inline Time Picker ── */}
             {activeAccordion === "time" && (
-              <View style={styles.accordionContainer}>
+              <Reanimated.View
+                entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
+                layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.duration.normal)}
+                style={styles.accordionContainer}
+              >
                 <TimePicker
                   value={editedTask.time || "8:00 AM"}
                   onChange={(t) => setEditedTask((prev) => ({ ...prev, time: t }))}
                 />
-              </View>
+              </Reanimated.View>
             )}
 
             {/* ── Accordion: Duration Stepper & Presets ── */}
             {activeAccordion === "duration" && (
-              <View style={styles.accordionContainer}>
+              <Reanimated.View
+                entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
+                layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.duration.normal)}
+                style={styles.accordionContainer}
+              >
                 {/* Stepper */}
                 <View style={styles.stepperRow}>
                   <TouchableOpacity
@@ -371,12 +384,16 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   onChange={(dur) => setEditedTask((prev) => ({ ...prev, duration: dur }))}
                   activeColor={taskColor}
                 />
-              </View>
+              </Reanimated.View>
             )}
 
             {/* ── Accordion: Repeat Schedule ── */}
             {activeAccordion === "repeat" && (
-              <View style={styles.accordionContainer}>
+              <Reanimated.View
+                entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
+                layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.duration.normal)}
+                style={styles.accordionContainer}
+              >
                 <DaysOfWeekPicker
                   selectedDays={editedTask.daysOfWeek || []}
                   onChange={(days) => setEditedTask((prev) => ({ ...prev, daysOfWeek: days }))}
@@ -421,7 +438,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                     );
                   })}
                 </View>
-              </View>
+              </Reanimated.View>
             )}
           </View>
 
@@ -436,7 +453,10 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               scrollEventThrottle={16}
             >
               {/* ── Subtasks Card ── */}
-              <View style={styles.card}>
+              <Reanimated.View
+                layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.duration.normal)}
+                style={styles.card}
+              >
                 <View style={styles.cardHeaderRow}>
                   <View style={styles.cardTitleWithIcon}>
                     <Ionicons name="checkbox-outline" size={17} color={taskDot} />
@@ -458,7 +478,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   }
                   activeColor={taskColor}
                 />
-              </View>
+              </Reanimated.View>
 
               {/* ── Notes / Intention Card ── */}
               <Card style={styles.card}>

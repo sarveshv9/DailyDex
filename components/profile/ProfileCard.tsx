@@ -273,6 +273,8 @@ const getStyles = (theme: Theme) => {
     compactCard: {
       backgroundColor: theme.colors.surface,
       borderRadius: 24,
+      borderWidth: 1,
+      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       overflow: "hidden",
     },
     compactCardInner: {
@@ -331,11 +333,11 @@ const getStyles = (theme: Theme) => {
     },
     compactUserBio: {
       fontSize: 13,
-      fontFamily: theme.fonts.regular,
+      fontFamily: theme.fonts.lightItalic,
       color: theme.colors.textSecondary,
       marginTop: 4,
-      lineHeight: 18,
-      opacity: 0.85,
+      lineHeight: 19,
+      opacity: 0.9,
     },
     compactEditButton: {
       width: 38,
@@ -361,7 +363,8 @@ const getStyles = (theme: Theme) => {
     },
     cardContainer: {
       backgroundColor: theme.colors.surface,
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
       overflow: "hidden",
       paddingHorizontal: theme.spacing.lg,

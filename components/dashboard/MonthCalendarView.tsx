@@ -71,8 +71,9 @@ function DayDetailComponent({ date, items, theme }: DayDetailProps) {
                 detail.container,
                 {
                     backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.border,
+                    borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
                 },
+                Platform.OS === 'ios' ? { shadowColor: theme.colors.shadow } : null,
             ]}
         >
             {/* Header */}
@@ -123,10 +124,11 @@ function DayDetailComponent({ date, items, theme }: DayDetailProps) {
                                     <Text style={[detail.taskName, { color: theme.colors.text, fontFamily: theme.fonts.medium }]}>
                                         {label}
                                     </Text>
-                                    <Text style={[detail.taskMeta, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
-                                        {fmtTime(item.time)}
-                                        {item.duration ? ` · ${item.duration}m` : ''}
-                                    </Text>
+                                    {item.duration ? (
+                                        <Text style={[detail.taskMeta, { color: theme.colors.textSecondary, fontFamily: theme.fonts.regular }]}>
+                                            {item.duration} min
+                                        </Text>
+                                    ) : null}
                                 </View>
                                 <View style={[detail.taskPill, { backgroundColor: pillTint, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
                                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dotColor }} />
@@ -550,12 +552,11 @@ const detail = StyleSheet.create({
         borderWidth: 1,
         ...Platform.select({
             ios: {
-                shadowColor: theme.colors.shadow,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.08,
                 shadowRadius: 16,
             },
-            android: { elevation: 3 },
+            android: { elevation: 0 },
         }),
     },
     header: {

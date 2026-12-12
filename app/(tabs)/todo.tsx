@@ -20,9 +20,10 @@ import { FlashList } from "@shopify/flash-list";
 import Animated, {
   Easing,
   FadeIn,
-  FadeOut,
+  FadeInDown,
   LinearTransition,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -30,11 +31,13 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
 import { TASKS_STORAGE_KEY, STORAGE_KEYS } from "../../constants/storageKeys";
+import { MOTION } from "../../constants/motion";
 import { useTimerStore } from "../../stores/timerStore";
 import { showDialog } from "../../stores/dialogStore";
 import { DecisionModalHost } from "../../components/ui/DecisionModal";
 import { ActiveTimerBadge } from "../../components/common/ActiveTimerBadge";
 import { EmptyState as SharedEmptyState } from "../../components/ui/EmptyState";
+import { AnimatedCheckbox } from "../../components/ui/AnimatedCheckbox";
 import { Chip } from "../../components/ui/Chip";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
@@ -132,14 +135,8 @@ const TaskItemComponent = ({
   const strikeWidth = useSharedValue(task.completed ? 100 : 0);
   const textWidth = useSharedValue(0);
 
-  const checkedProgress = useSharedValue(task.completed ? 1 : 0);
-
   useEffect(() => {
     if (task.completed) {
-      checkedProgress.value = withTiming(1, {
-        duration: 200,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-      });
       strikeWidth.value = withDelay(
         50,
         withTiming(100, {
@@ -148,29 +145,16 @@ const TaskItemComponent = ({
         })
       );
     } else {
-      checkedProgress.value = withTiming(0, {
-        duration: 150,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-      });
       strikeWidth.value = withTiming(0, {
         duration: 150,
         easing: Easing.bezier(0.25, 0.1, 0.25, 1),
       });
     }
-  }, [task.completed, strikeWidth, checkedProgress]);
+  }, [task.completed, strikeWidth]);
 
   const animatedStrikeStyle = useAnimatedStyle(() => ({
     width: (strikeWidth.value / 100) * textWidth.value,
     opacity: strikeWidth.value > 0 ? 0.6 : 0,
-  }));
-
-  const animatedCheckboxFillStyle = useAnimatedStyle(() => ({
-    opacity: checkedProgress.value,
-  }));
-
-  const checkAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.88 + checkedProgress.value * 0.12 }],
-    opacity: checkedProgress.value,
   }));
 
   const handleToggle = useCallback(() => {
@@ -216,26 +200,13 @@ const TaskItemComponent = ({
       accessibilityLabel={`${task.text}, ${task.category === "today" ? "Today priority" : "Later"}, ${task.completed ? "completed" : "not completed"}. Tap to edit, long press to delete.`}
     >
       {/* Tactile Checkbox */}
-      <Pressable
+      <AnimatedCheckbox
+        checked={task.completed}
+        onToggle={handleToggle}
+        stopPropagation
         style={styles.checkboxTouchTarget}
-        onPress={(e) => {
-          e.stopPropagation();
-          handleToggle();
-        }}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: task.completed }}
         accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
-      >
-        <View style={styles.checkbox}>
-          <Animated.View
-            style={[styles.checkboxFill, animatedCheckboxFillStyle]}
-          />
-          <Animated.View style={checkAnimatedStyle}>
-            <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
-          </Animated.View>
-        </View>
-      </Pressable>
+      />
 
       {/* Task Content */}
       <View style={styles.taskContentCol}>
@@ -627,6 +598,7 @@ const EmptyState = ({
   filter,
   onAddTask,
 }: EmptyStateProps) => {
+  const reduceMotion = useReducedMotion();
   const message =
     filter === "today"
       ? "No tasks set for today. Jot down your top priorities."
@@ -636,8 +608,8 @@ const EmptyState = ({
 
   return (
     <Animated.View
-      entering={FadeIn.delay(120).duration(260)}
-      layout={LinearTransition.springify()}
+      entering={reduceMotion ? undefined : FadeIn.delay(120).duration(260)}
+      layout={reduceMotion ? undefined : LinearTransition.springify()}
     >
       <SharedEmptyState
         title="Nothing waiting"
@@ -678,7 +650,9 @@ const TodoHeaderComponent = ({
   isDarkMode,
 }: TodoHeaderProps) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
   const [quickInputText, setQuickInputText] = useState("");
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const quickInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
 
   const handleSubmit = useCallback(() => {
@@ -739,7 +713,10 @@ const TodoHeaderComponent = ({
       </View>
 
       {/* Quick-Add Inline Input */}
-      <View style={styles.quickAddBar}>
+      <Animated.View
+        entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.duration.normal)}
+        style={[styles.quickAddBar, isInputFocused && styles.quickAddBarFocused]}
+      >
         <Ionicons
           name="add"
           size={20}
@@ -757,6 +734,8 @@ const TodoHeaderComponent = ({
           placeholderTextColor={theme.colors.textSecondary}
           value={quickInputText}
           onChangeText={setQuickInputText}
+          onFocus={() => setIsInputFocused(true)}
+          onBlur={() => setIsInputFocused(false)}
           onSubmitEditing={handleSubmit}
           returnKeyType="done"
           maxLength={240}
@@ -783,7 +762,7 @@ const TodoHeaderComponent = ({
             <Ionicons name="arrow-up" size={18} color={theme.colors.onPrimary} />
           </Pressable>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 };
@@ -997,11 +976,7 @@ export default function TodoScreen() {
 
   const renderTaskItem = useCallback(
     ({ item }: { item: Task }) => (
-      <Animated.View
-        layout={LinearTransition.duration(150).easing(Easing.out(Easing.quad))}
-        exiting={FadeOut.duration(120)}
-        style={styles.taskCardWrapper}
-      >
+      <View style={styles.taskCardWrapper}>
         <TaskItem
           task={item}
           onToggle={handleToggleTask}
@@ -1010,7 +985,7 @@ export default function TodoScreen() {
           theme={theme}
           isDarkMode={isDarkMode}
         />
-      </Animated.View>
+      </View>
     ),
     [
       handleToggleTask,
@@ -1206,11 +1181,16 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.colors.surfaceMuted,
-      borderWidth: 0,
+      borderWidth: 1.5,
+      borderColor: "transparent",
       borderRadius: 24,
       paddingHorizontal: 16,
       height: 48,
       gap: 10,
+    },
+    quickAddBarFocused: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.surfaceElevated,
     },
     quickAddInput: {
       flex: 1,

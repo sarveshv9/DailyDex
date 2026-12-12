@@ -167,7 +167,19 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
     const styles = React.useMemo(() => getStyles(theme), [theme]);
     return (
       <>
-        <View style={styles.settingItem}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingItem,
+            pressed && { backgroundColor: theme.colors.surfaceMuted },
+          ]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            onValueChange(!value);
+          }}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: value }}
+          accessibilityLabel={text}
+        >
           <View style={styles.settingItemLeft}>
             <View
               style={[
@@ -214,7 +226,7 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
             }}
             thumbColor={themeTokens.colors.white}
           />
-        </View>
+        </Pressable>
         {!isLast && <View style={styles.rowDivider} />}
       </>
     );
@@ -421,7 +433,7 @@ const getStyles = (theme: Theme) => {
     settingsCard: {
       borderRadius: 24,
       overflow: "hidden",
-      borderWidth: 0,
+      borderWidth: 1,
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.shadow,
@@ -429,7 +441,7 @@ const getStyles = (theme: Theme) => {
           shadowOpacity: 0.05,
           shadowRadius: 10,
         },
-        android: { elevation: 3 },
+        android: { elevation: 0 },
       }),
     },
     settingItem: {

@@ -22,6 +22,7 @@ import { useTheme } from '../../context/ThemeContext';
 import * as Haptics from '../../utils/haptics';
 import { RoutineItem, ICON_MAP, formatDuration, isWakeupOrSleep } from '../../utils/utils';
 import { themeTokens } from '../../constants/themeTokens';
+import { AnimatedCheckbox } from '../ui/AnimatedCheckbox';
 
 import { getCategoryColor, getSoftTint } from '../../constants/categoryColors';
 
@@ -250,30 +251,16 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
             )}
 
             {onToggleComplete && (
-              <Pressable
+              <AnimatedCheckbox
                 testID={`toggle-complete-${routineData.id}`}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                onPress={(e) => {
-                  e.stopPropagation();
-                  onToggleComplete(routineData);
-                }}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: !!routineData.completed }}
+                checked={!!routineData.completed}
+                onToggle={() => onToggleComplete(routineData)}
+                color={categoryColor}
+                stopPropagation
                 accessibilityLabel={
                   routineData.completed ? "Mark incomplete" : "Mark complete"
                 }
-                style={[
-                  styles.checkCircle,
-                  routineData.completed && {
-                    backgroundColor: categoryColor,
-                    borderColor: categoryColor,
-                  },
-                ]}
-              >
-                {routineData.completed ? (
-                  <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
-                ) : null}
-              </Pressable>
+              />
             )}
           </View>
 
