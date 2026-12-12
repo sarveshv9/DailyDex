@@ -7,20 +7,21 @@ export const themeTokens = {
   colors: {
     white: "#FFFFFF",
     black: "#000000",
-    ink: "#0B0B0E",
+    shadow: "#000000",
+    ink: "#1B1917",
     gray: {
-      50: "#F8F8F8",
-      100: "#E7E7EA",
-      200: "#EEEEEE",
-      300: "#E0E0E0",
-      400: "#CCCCCC",
-      500: "#9A9AA3",
-      600: "#666666",
-      700: "#333333",
-      800: "#2B2B31",
-      850: "#1F1F24",
-      900: "#1F1F23",
-      950: "#151519",
+      50: "#F7F4EE",
+      100: "#EFECE5",
+      200: "#E6E2D8",
+      300: "#D6D2C9",
+      400: "#B3AFA6",
+      500: "#8B867D",
+      600: "#5A554E",
+      700: "#3A3940",
+      800: "#26262D",
+      850: "#212127",
+      900: "#17171B",
+      950: "#0D0D0F",
     },
     // Semantic status colors
     danger: "#FF4545",
@@ -34,6 +35,10 @@ export const themeTokens = {
     },
     warning: "#FFB020",
     warningDark: "#854D0E",
+    warningTextLight: "#92400E",
+    warningTextDark: "#FCD34D",
+    warningSoftLight: "#FEF3C7",
+    warningSoftDark: "#2D1E0F",
     warningLight: "#FDE047",
     success: "#2FD170",
     successDark: "#166534",
@@ -60,6 +65,7 @@ export const themeTokens = {
     md: 12,
     lg: 16,
     xl: 24,
+    xxl: 28,
     full: 9999,
   },
 
@@ -68,6 +74,7 @@ export const themeTokens = {
       regular: "UbuntuRegular",
       medium: "UbuntuMedium",
       bold: "UbuntuBold",
+      lightItalic: "UbuntuLightI",
     },
     size: {
       xs: 12,
@@ -86,6 +93,66 @@ export const themeTokens = {
     },
   },
 
+  typography: {
+    hero: {
+      fontSize: 34,
+      lineHeight: 40,
+      letterSpacing: -0.7,
+      fontFamily: "UbuntuBold",
+    },
+    display: {
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      fontFamily: "UbuntuBold",
+    },
+    h2: {
+      fontSize: 20,
+      lineHeight: 26,
+      letterSpacing: -0.3,
+      fontFamily: "UbuntuBold",
+    },
+    h3: {
+      fontSize: 17,
+      lineHeight: 22,
+      letterSpacing: -0.2,
+      fontFamily: "UbuntuBold",
+    },
+    body: {
+      fontSize: 15,
+      lineHeight: 22,
+      letterSpacing: 0,
+      fontFamily: "UbuntuRegular",
+    },
+    bodyMedium: {
+      fontSize: 15,
+      lineHeight: 22,
+      letterSpacing: 0,
+      fontFamily: "UbuntuMedium",
+    },
+    caption: {
+      fontSize: 13,
+      lineHeight: 18,
+      letterSpacing: 0.1,
+      fontFamily: "UbuntuRegular",
+    },
+    eyebrow: {
+      fontSize: 12,
+      lineHeight: 16,
+      letterSpacing: 0.3,
+      fontFamily: "UbuntuBold",
+    },
+    whisper: {
+      fontSize: 13,
+      lineHeight: 19,
+      letterSpacing: 0.1,
+      fontFamily: "UbuntuLightI",
+    },
+    tabular: {
+      fontVariant: ["tabular-nums"] as ("tabular-nums")[],
+    },
+  },
+
   icons: {
     stroke: 1.75,
     xs: 14,
@@ -98,17 +165,17 @@ export const themeTokens = {
   glass: {
     light: {
       cardBg: "#FFFFFF",
-      borderColor: "#E0E0E0",
-      shadowOpacity: 0,
-      iconTintAlpha: "1C", // ~11% of primary
-      neutralFill: "#EEEEEE",
+      borderColor: "rgba(24, 22, 18, 0.08)",
+      shadowOpacity: 0.05,
+      iconTintAlpha: "1C",
+      neutralFill: "#EFECE5",
     },
     dark: {
-      cardBg: "#000000",
-      borderColor: "#1C1C22",
+      cardBg: "#17171B",
+      borderColor: "rgba(255, 252, 245, 0.09)",
       shadowOpacity: 0,
-      iconTintAlpha: "29", // ~16% of primary
-      neutralFill: "#0A0A0D",
+      iconTintAlpha: "29",
+      neutralFill: "#212127",
     },
   },
 

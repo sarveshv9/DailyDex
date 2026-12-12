@@ -95,7 +95,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                     },
                     Platform.select({
                         ios: {
-                            shadowColor: "#000",
+                            shadowColor: theme.colors.shadow,
                             shadowOffset: { width: 0, height: 2 },
                             shadowOpacity: theme.isDarkMode ? 0.2 : 0.04,
                             shadowRadius: 6,

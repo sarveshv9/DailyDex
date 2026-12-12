@@ -274,7 +274,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
       alignItems: "center",
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 12 },
           shadowOpacity: isDarkMode ? 0.45 : 0.18,
           shadowRadius: 24,

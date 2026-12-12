@@ -275,7 +275,7 @@ export function StepDayCapture({
 
     const cardShadow = Platform.select({
         ios: {
-            shadowColor: "#000",
+            shadowColor: themeTokens.colors.shadow,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
             shadowRadius: 8,
@@ -615,9 +615,7 @@ export function StepDayCapture({
                                                             style={[
                                                                 styles.checkBadge,
                                                                 {
-                                                                    backgroundColor: theme.isDarkMode
-                                                                        ? "#2D1E0F"
-                                                                        : "#FEF3C7",
+                                                                    backgroundColor: theme.colors.warningSoft,
                                                                 },
                                                             ]}
                                                         >
@@ -625,9 +623,7 @@ export function StepDayCapture({
                                                                 style={[
                                                                     styles.checkBadgeText,
                                                                     {
-                                                                        color: theme.isDarkMode
-                                                                            ? "#FCD34D"
-                                                                            : "#92400E",
+                                                                        color: theme.colors.warningText,
                                                                         fontFamily: theme.fonts.bold,
                                                                     },
                                                                 ]}

@@ -70,7 +70,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
     >
       <View style={styles.sectionHeaderRow}>
         <View style={styles.headerTitleGroup}>
-          <Text style={styles.sectionLabel}>TODAY&apos;S INTENTIONS</Text>
+          <Text style={styles.sectionLabel}>Today&apos;s intentions</Text>
           {todayTasks.length > 0 && (
             <View style={styles.counterBadge}>
               <Text style={styles.counterBadgeText}>
@@ -299,7 +299,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode ? "rgba(255, 255, 255, 0.25)" : "#CBD5E1",
+      borderColor: theme.colors.border,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "transparent",
@@ -326,7 +326,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderRadius: 18,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.1)" : "#E0F0FE",
+      backgroundColor: theme.colors.primarySoft,
     },
     divider: {
       height: 1,
@@ -359,7 +359,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       justifyContent: "center",
       height: 48,
       borderRadius: 24,
-      backgroundColor: isDarkMode ? theme.colors.surfaceMuted : "#E8EFF9",
+      backgroundColor: theme.colors.surfaceMuted,
       paddingHorizontal: 16,
       marginTop: 8,
       borderWidth: 0,

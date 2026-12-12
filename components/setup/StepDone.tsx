@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
+import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { Button } from "../ui/Button";
 
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
         overflow: "hidden",
         ...Platform.select({
             ios: {
-                shadowColor: "#000",
+                shadowColor: themeTokens.colors.shadow,
                 shadowOffset: { width: 0, height: 4 },
                 shadowRadius: 12,
             },
@@ -366,7 +367,7 @@ const styles = StyleSheet.create({
         gap: 12,
         ...Platform.select({
             ios: {
-                shadowColor: "#000",
+                shadowColor: themeTokens.colors.shadow,
                 shadowOffset: { width: 0, height: 2 },
                 shadowRadius: 8,
             },

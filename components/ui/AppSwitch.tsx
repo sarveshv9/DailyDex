@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ViewStyle,
 } from "react-native";
+import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 
@@ -26,7 +27,7 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
   value,
   onValueChange,
   trackColor,
-  thumbColor = "#FFFFFF",
+  thumbColor = themeTokens.colors.white,
   disabled = false,
   style,
   accessibilityLabel,
@@ -50,8 +51,7 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
     onValueChange(!value);
   };
 
-  const offTrack =
-    trackColor?.false ?? (theme.isDarkMode ? "#3F3F46" : "#D4D4D8");
+  const offTrack = trackColor?.false ?? theme.colors.switchTrackOff;
   const onTrack = trackColor?.true ?? theme.colors.primary;
 
   const backgroundColor = animatedValue.interpolate({
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    shadowColor: "#000000",
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.22,
     shadowRadius: 2.5,

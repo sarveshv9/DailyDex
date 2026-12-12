@@ -905,7 +905,7 @@ const getStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surface,
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
-      shadowColor: "#000",
+      shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: -4 },
       shadowOpacity: 0.1,
       shadowRadius: 10,

@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
         borderWidth: 1.5,
         marginBottom: 14,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: themeTokens.colors.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,

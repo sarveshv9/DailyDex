@@ -235,7 +235,7 @@ const getStyles = (theme: Theme) => {
       gap: 16,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 10 },
           shadowOpacity: 0.15,
           shadowRadius: 20,

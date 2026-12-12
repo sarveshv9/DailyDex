@@ -550,7 +550,7 @@ const detail = StyleSheet.create({
         borderWidth: 1,
         ...Platform.select({
             ios: {
-                shadowColor: '#000',
+                shadowColor: theme.colors.shadow,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.08,
                 shadowRadius: 16,

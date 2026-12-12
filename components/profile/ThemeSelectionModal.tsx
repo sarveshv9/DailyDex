@@ -20,6 +20,8 @@ import {
     Theme,
     themeNames,
 } from "../../styles/shared";
+import { SPECIES_COLORS } from "../../constants/themeRegistry";
+import { themeTokens } from "../../constants/themeTokens";
 import { ModalSheet } from "../ui/ModalSheet";
 import { useTheme } from "../../context/ThemeContext";
 import { usePokemonQuery } from "../../api/pokemon";
@@ -36,19 +38,7 @@ type ThemeSelectionModalProps = {
     onSelectTheme: (themeName: string) => void;
 };
 
-// Maps PokeAPI species colors to exact hex matching the theme vibe
-const SPECIES_COLORS: Record<string, string> = {
-    black:  "#333333",
-    blue:   "#007AFF",
-    brown:  "#A0522D",
-    gray:   "#8E8E93",
-    green:  "#34C759",
-    pink:   "#FF2D55",
-    purple: "#AF52DE",
-    red:    "#FF3B30",
-    white:  "#9CA3AF",
-    yellow: "#FFCC00",
-};
+// Species colors imported from constants/themeRegistry
 
 /**
  * Theme Selection Modal
@@ -174,10 +164,10 @@ export function ThemeSelectionModal({
                                 onToggleDarkMode(v);
                             }}
                             trackColor={{
-                                false: isDarkMode ? "#3F3F46" : "#D4D4D8",
+                                false: currentTheme.colors.switchTrackOff,
                                 true: currentTheme.colors.primary,
                             }}
-                            thumbColor="#FFFFFF"
+                            thumbColor={themeTokens.colors.white}
                         />
                     </View>
 
@@ -194,10 +184,10 @@ export function ThemeSelectionModal({
                                 onToggleAutoTheme(v);
                             }}
                             trackColor={{
-                                false: isDarkMode ? "#3F3F46" : "#D4D4D8",
+                                false: currentTheme.colors.switchTrackOff,
                                 true: currentTheme.colors.primary,
                             }}
-                            thumbColor="#FFFFFF"
+                            thumbColor={themeTokens.colors.white}
                         />
                     </View>
                 </View>
@@ -376,7 +366,7 @@ export function ThemeSelectionModal({
                             <Text style={[styles.inputLabel, { marginTop: currentTheme.spacing.md }]}>Custom Hex Color (Optional)</Text>
                             <TextInput
                                 style={[styles.input, cCustomHex.match(/^#[0-9A-Fa-f]{6}$/) && { borderColor: previewTheme.colors.primary, borderWidth: 2 }]}
-                                placeholder="#C084FC"
+                                placeholder={THEME_ACCENTS.gengar.accent}
                                 placeholderTextColor={currentTheme.colors.textSecondary}
                                 value={cCustomHex}
                                 onChangeText={setCCustomHex}

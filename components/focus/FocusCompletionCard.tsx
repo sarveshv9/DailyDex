@@ -41,14 +41,14 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
 
   // Dynamic content based on session type
   let iconName: keyof typeof Ionicons.glyphMap = "checkmark-circle";
-  let title = "Session Accomplished";
+  let title = "Well spent";
   let message =
-    "Take a calming breath. Your mindful presence and dedicated focus have nurtured clarity.";
-  let primaryButtonText = "Complete & Return to Tasks";
+    "Take a breath. Quiet focus compounds over time.";
+  let primaryButtonText = "Done for now";
   let primaryButtonIcon: keyof typeof Ionicons.glyphMap =
     "checkmark-done-circle-outline";
   let primaryButtonAction = onComplete;
-  let secondaryButtonText = "Start Another Session";
+  let secondaryButtonText = "Go again";
   let secondaryButtonIcon: keyof typeof Ionicons.glyphMap = "refresh-outline";
   let secondaryButtonAction = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

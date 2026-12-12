@@ -92,7 +92,7 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
               size={48}
               strokeWidth={3.5}
               color={theme.colors.primary}
-              trackColor={isDarkMode ? "rgba(255, 255, 255, 0.08)" : "#E2E8F0"}
+              trackColor={theme.colors.track}
             >
               <Text style={styles.progressCount}>{todayTasksDone}</Text>
             </ProgressRing>

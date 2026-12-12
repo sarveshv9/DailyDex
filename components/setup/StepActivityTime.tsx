@@ -94,7 +94,7 @@ export function StepActivityTime({
 
     const cardElevation = Platform.select({
         ios: {
-            shadowColor: "#000",
+            shadowColor: themeTokens.colors.shadow,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
             shadowRadius: 8,

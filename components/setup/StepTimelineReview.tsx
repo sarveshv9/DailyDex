@@ -352,7 +352,7 @@ export function StepTimelineReview({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                 shadowRadius: 8,
@@ -463,7 +463,7 @@ export function StepTimelineReview({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                 shadowRadius: 8,

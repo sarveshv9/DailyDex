@@ -92,10 +92,10 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
 
           <View style={styles.compactTextContainer}>
             <Text style={styles.compactTitle} numberOfLines={1}>
-              Set Up Profile
+              Make it yours
             </Text>
             <Text style={styles.compactSubtitle} numberOfLines={1}>
-              Add your name, photo & bio
+              Add your name and a quick note
             </Text>
           </View>
 

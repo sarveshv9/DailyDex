@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
+import { themeTokens } from "../../constants/themeTokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "../../utils/haptics";
 import { Button } from "../ui/Button";
@@ -203,7 +204,7 @@ export function StepHarmonize({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.25 : 0.05,
                                 shadowRadius: 10,
@@ -284,7 +285,7 @@ export function StepHarmonize({
                                 },
                                 Platform.select({
                                     ios: {
-                                        shadowColor: "#000",
+                                        shadowColor: themeTokens.colors.shadow,
                                         shadowOffset: { width: 0, height: 3 },
                                         shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                         shadowRadius: 8,
@@ -439,7 +440,7 @@ export function StepHarmonize({
                             },
                             Platform.select({
                                 ios: {
-                                    shadowColor: "#000",
+                                    shadowColor: themeTokens.colors.shadow,
                                     shadowOffset: { width: 0, height: 3 },
                                     shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                     shadowRadius: 8,
