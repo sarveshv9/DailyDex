@@ -53,7 +53,8 @@ import { RoutineItem } from "../../utils/utils";
  *
  * - Focused strictly on user personalization, cloud sync, and app preferences.
  * - Free of gamification, streaks, and analytical clutter.
- * - Elegant clean flat aesthetics, standardized buttons (56px, borderRadius: 22).
+ * - Elegant clean flat aesthetics, standardized buttons (56px, borderRadius: 22).,
+ borderCurve: "continuous",
  */
 
 export default function ProfileScreen() {
@@ -485,6 +486,7 @@ const makeStyles = (theme: Theme) =>
     logoutButton: {
       height: 56,
       borderRadius: 22,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.dangerSoft,
       borderWidth: 0,
       flexDirection: "row",

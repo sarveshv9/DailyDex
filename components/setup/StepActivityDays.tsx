@@ -15,6 +15,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 const DAY_CHIPS: Array<{ day: DayIndex; short: string; label: string }> = [
     { day: 1, short: "M", label: "Mon" },
@@ -112,7 +113,7 @@ export function StepActivityDays({
                     skipLabel="Skip All"
                 />
 
-                <View
+                <G2View
                     style={[
                         styles.sectionCard,
                         {
@@ -268,7 +269,7 @@ export function StepActivityDays({
                         accessibilityRole="button"
                         accessibilityLabel="Repeat cadence"
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
                                 { backgroundColor: theme.colors.primarySoft },
@@ -279,7 +280,7 @@ export function StepActivityDays({
                                 size={18}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             style={[
                                 styles.cadenceLabel,
@@ -322,7 +323,7 @@ export function StepActivityDays({
                             color={theme.colors.textSecondary}
                         />
                     </Pressable>
-                </View>
+                </G2View>
 
                 <View style={styles.linksArea}>
                     <Pressable
@@ -483,6 +484,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 16 },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         overflow: "hidden",
@@ -516,6 +518,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 66,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         alignItems: "center",
@@ -545,6 +548,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -571,6 +575,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         height: 50,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
     },

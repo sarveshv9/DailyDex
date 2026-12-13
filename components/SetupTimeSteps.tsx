@@ -1387,6 +1387,7 @@ const makeStyles = (theme: Theme) => {
         timeCardDay: {
             backgroundColor: "#FFFFFF",
             borderRadius: 26,
+            borderCurve: "continuous",
             padding: 16,
             shadowColor: "#E8CBB8",
             shadowOffset: { width: 0, height: 8 },
@@ -1408,6 +1409,7 @@ const makeStyles = (theme: Theme) => {
         timePillDay: {
             backgroundColor: hexToRgba(theme.colors.primary, 0.08),
             borderRadius: 20,
+            borderCurve: "continuous",
             paddingVertical: 8,
             paddingHorizontal: 18,
             flexDirection: "row",
@@ -1420,6 +1422,7 @@ const makeStyles = (theme: Theme) => {
         timeCardNight: {
             backgroundColor: "#0D0F17",
             borderRadius: 26,
+            borderCurve: "continuous",
             padding: 16,
             borderWidth: 1,
             borderColor: "#1B1F2C",
@@ -1434,6 +1437,7 @@ const makeStyles = (theme: Theme) => {
         timePillNight: {
             backgroundColor: "#0A0C13",
             borderRadius: 20,
+            borderCurve: "continuous",
             paddingVertical: 8,
             paddingHorizontal: 18,
             flexDirection: "row",
@@ -1451,6 +1455,7 @@ const makeStyles = (theme: Theme) => {
         digitBoxNight: {
             paddingHorizontal: 10,
             borderRadius: 18,
+            borderCurve: "continuous",
             backgroundColor: "#0F1119",
         },
         digitDay: {
@@ -1486,12 +1491,14 @@ const makeStyles = (theme: Theme) => {
             paddingHorizontal: 12,
             paddingVertical: 8,
             borderRadius: 12,
+            borderCurve: "continuous",
         },
         ampmNight: {
             backgroundColor: hexToRgba(theme.colors.primary, 0.22),
             paddingHorizontal: 14,
             paddingVertical: 10,
             borderRadius: 12,
+            borderCurve: "continuous",
         },
         ampmTextDay: { fontSize: themeTokens.fonts.size.sm, fontFamily: fonts.bold, color: theme.colors.primaryText },
         ampmTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.primaryText },
@@ -1501,6 +1508,7 @@ const makeStyles = (theme: Theme) => {
             minHeight: 104,
             backgroundColor: hexToRgba(theme.colors.primary, 0.08),
             borderRadius: 22,
+            borderCurve: "continuous",
             paddingVertical: 16,
             paddingHorizontal: 18,
             flexDirection: "row",
@@ -1518,6 +1526,7 @@ const makeStyles = (theme: Theme) => {
             minHeight: 104,
             backgroundColor: "#0D0F17",
             borderRadius: 22,
+            borderCurve: "continuous",
             padding: 16,
             flexDirection: "row",
             alignItems: "center",
@@ -1529,6 +1538,7 @@ const makeStyles = (theme: Theme) => {
             width: 56,
             height: 56,
             borderRadius: 16,
+            borderCurve: "continuous",
             backgroundColor: "#1B2234",
             borderWidth: 1,
             borderColor: "rgba(255, 255, 255, 0.12)",

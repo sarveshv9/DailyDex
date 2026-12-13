@@ -16,6 +16,7 @@ import { Theme, getSharedStyles } from "../../styles/shared";
 import { hexToRgba } from "../../utils/color";
 import { Task } from "../../app/(tabs)/todo";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
+import { G2View } from "../ui/G2View";
 
 export interface TodayTasksSectionProps {
   tasks: Task[];
@@ -80,11 +81,11 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
         <View style={styles.headerTitleGroup}>
           <Text style={styles.sectionLabel}>Today&apos;s intentions</Text>
           {todayTasks.length > 0 && (
-            <View style={styles.counterBadge}>
+            <G2View style={styles.counterBadge}>
               <Text style={styles.counterBadgeText}>
                 {completedCount}/{todayTasks.length}
               </Text>
-            </View>
+            </G2View>
           )}
         </View>
 
@@ -99,7 +100,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
         </Pressable>
       </View>
 
-      <View style={styles.contentContainer}>
+      <G2View style={styles.contentContainer}>
         {displayedTasks.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>
@@ -224,7 +225,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             </Pressable>
           )}
         </View>
-      </View>
+      </G2View>
     </Animated.View>
   );
 };
@@ -257,6 +258,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
     },
     counterBadgeText: {
@@ -279,6 +281,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 0,
       backgroundColor: theme.colors.surface,
       borderRadius: 24,
+      borderCurve: "continuous",
       padding: 14,
       borderWidth: 1,
       borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,

@@ -25,6 +25,7 @@ import { themeTokens } from "../../constants/themeTokens";
 import { ModalSheet } from "../ui/ModalSheet";
 import { useTheme } from "../../context/ThemeContext";
 import { usePokemonQuery } from "../../api/pokemon";
+import { G2View } from "../ui/G2View";
 
 type ThemeSelectionModalProps = {
     visible: boolean;
@@ -152,7 +153,7 @@ export function ThemeSelectionModal({
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 
                 {/* Mode Toggles */}
-                <View style={styles.togglesContainer}>
+                <G2View style={styles.togglesContainer}>
                     <View style={styles.toggleRow}>
                         <View style={styles.toggleLabelGroup}>
                             <Ionicons name="moon" size={20} color={currentTheme.colors.primaryText} />
@@ -190,11 +191,11 @@ export function ThemeSelectionModal({
                             thumbColor={themeTokens.colors.white}
                         />
                     </View>
-                </View>
+                </G2View>
 
                 {/* Theme List from Central Registry */}
                 <Text style={styles.sectionTitle}>Themes</Text>
-                <View style={styles.listContainer}>
+                <G2View style={styles.listContainer}>
                     {themeNames.map((tName, index) => {
                         const preset = THEME_ACCENTS[tName];
                         const isApplied = baseActiveTheme === tName;
@@ -217,11 +218,11 @@ export function ThemeSelectionModal({
                                         pressed && { opacity: 0.7 },
                                     ]}
                                 >
-                                    <View style={[styles.dot, { backgroundColor: preset.accent }]}>
+                                    <G2View style={[styles.dot, { backgroundColor: preset.accent }]}>
                                         {thumb && (
                                             <Image source={{ uri: thumb }} style={styles.dotSprite} resizeMode="contain" />
                                         )}
-                                    </View>
+                                    </G2View>
                                     
                                     <View style={styles.themeInfo}>
                                         <Text style={[styles.themeLabel, isApplied && { color: currentTheme.colors.primaryText, fontFamily: currentTheme.fonts.bold }]}>
@@ -263,12 +264,12 @@ export function ThemeSelectionModal({
                                             pressed && { opacity: 0.7 },
                                         ]}
                                     >
-                                        <View style={[styles.dot, { backgroundColor: accent }]}>
+                                        <G2View style={[styles.dot, { backgroundColor: accent }]}>
                                             <Image 
                                                 source={{ uri: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${config.pokemonId}.png` }} 
                                                 style={styles.dotSprite} resizeMode="contain" 
                                             />
-                                        </View>
+                                        </G2View>
                                         
                                         <View style={styles.themeInfo}>
                                             <Text style={[styles.themeLabel, isApplied && { color: currentTheme.colors.primaryText, fontFamily: currentTheme.fonts.bold }]}>
@@ -307,13 +308,13 @@ export function ThemeSelectionModal({
                                 setShowCustomForm(true);
                             }}
                         >
-                            <View style={[styles.dot, { backgroundColor: currentTheme.colors.primarySoft }]}>
+                            <G2View style={[styles.dot, { backgroundColor: currentTheme.colors.primarySoft }]}>
                                 <Ionicons name="add" size={24} color={currentTheme.colors.primaryText} />
-                            </View>
+                            </G2View>
                             <Text style={[styles.themeLabel, { color: currentTheme.colors.primaryText, marginLeft: 12, fontFamily: currentTheme.fonts.bold }]}>Create Custom Theme</Text>
                         </Pressable>
                     ) : (
-                        <View style={styles.customForm}>
+                        <G2View style={styles.customForm}>
                             <View style={styles.customFormHeader}>
                                 <Text style={styles.customFormTitle}>Create Custom Theme</Text>
                                 <Pressable hitSlop={10} onPress={closeCustomForm}>
@@ -322,34 +323,34 @@ export function ThemeSelectionModal({
                             </View>
 
                             {/* Live Preview Card with Guaranteed Contrast */}
-                            <View style={[styles.previewCard, { borderColor: previewTheme.colors.border, backgroundColor: previewTheme.colors.surface }]}>
-                                <View style={[styles.previewAvatar, { backgroundColor: previewTheme.colors.primarySoft }]}>
+                            <G2View style={[styles.previewCard, { borderColor: previewTheme.colors.border, backgroundColor: previewTheme.colors.surface }]}>
+                                <G2View style={[styles.previewAvatar, { backgroundColor: previewTheme.colors.primarySoft }]}>
                                     {previewSprite ? (
                                         <Image source={{ uri: previewSprite }} style={styles.previewSprite} resizeMode="contain" />
                                     ) : (
                                         <Ionicons name="help-outline" size={36} color={currentTheme.colors.textSecondary} />
                                     )}
-                                </View>
+                                </G2View>
                                 <View style={{ flex: 1 }}>
                                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                                         <Text style={[styles.previewName, { color: previewName ? previewTheme.colors.primaryText : currentTheme.colors.textSecondary }]}>
                                             {previewName || "Type a name below..."}
                                         </Text>
                                         {previewTheme.wasAdjusted && (
-                                            <View style={styles.adjustedBadge}>
+                                            <G2View style={styles.adjustedBadge}>
                                                 <Text style={styles.adjustedBadgeText}>Adjusted for readability</Text>
-                                            </View>
+                                            </G2View>
                                         )}
                                     </View>
                                     <Text style={styles.previewHint}>
                                         {previewError ? "Not found. Try another name" : previewId ? `#${previewId}` : "Your Pokémon mascot"}
                                     </Text>
                                 </View>
-                            </View>
+                            </G2View>
 
                             {/* Search Input */}
                             <Text style={styles.inputLabel}>Search Pokémon</Text>
-                            <View style={styles.searchRow}>
+                            <G2View style={styles.searchRow}>
                                 <Ionicons name="search-outline" size={18} color={currentTheme.colors.textSecondary} />
                                 <TextInput
                                     style={styles.searchInput}
@@ -360,7 +361,7 @@ export function ThemeSelectionModal({
                                     autoCapitalize="none"
                                     autoCorrect={false}
                                 />
-                            </View>
+                            </G2View>
                             
                             {/* Custom Hex */}
                             <Text style={[styles.inputLabel, { marginTop: currentTheme.spacing.md }]}>Custom Hex Color (Optional)</Text>
@@ -383,9 +384,9 @@ export function ThemeSelectionModal({
                                     <Text style={[styles.customFormBtnTextSave, { color: previewTheme.colors.onPrimary }]}>Save & Apply Theme</Text>
                                 </Pressable>
                             </View>
-                        </View>
+                        </G2View>
                     )}
-                </View>
+                </G2View>
             </ScrollView>
         </ModalSheet>
     );
@@ -400,6 +401,7 @@ const getStyles = (theme: Theme) => {
     togglesContainer: {
         backgroundColor: theme.colors.surfaceMuted,
         borderRadius: theme.borderRadius.lg,
+        borderCurve: "continuous",
         paddingHorizontal: theme.spacing.md,
         marginBottom: theme.spacing.lg,
         borderWidth: 0,
@@ -428,6 +430,7 @@ const getStyles = (theme: Theme) => {
     listContainer: {
         backgroundColor: theme.colors.surfaceMuted,
         borderRadius: theme.borderRadius.lg,
+        borderCurve: "continuous",
         paddingHorizontal: theme.spacing.md,
         borderWidth: 0,
     },
@@ -439,6 +442,7 @@ const getStyles = (theme: Theme) => {
     },
     dot: {
         width: 40, height: 40, borderRadius: 12,
+        borderCurve: "continuous",
         overflow: "hidden",
         alignItems: "center", justifyContent: "center",
         flexShrink: 0,
@@ -475,12 +479,14 @@ const getStyles = (theme: Theme) => {
     deleteBtn: {
         padding: theme.spacing.sm,
         borderRadius: 8,
+        borderCurve: "continuous",
     },
     customForm: {
         marginTop: theme.spacing.sm,
         padding: theme.spacing.lg,
         backgroundColor: theme.colors.surface,
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     customFormHeader: {
@@ -499,12 +505,14 @@ const getStyles = (theme: Theme) => {
         alignItems: "center",
         gap: theme.spacing.md,
         borderRadius: 20,
+        borderCurve: "continuous",
         padding: theme.spacing.md,
         marginBottom: theme.spacing.lg,
         borderWidth: 0,
     },
     previewAvatar: {
         width: 60, height: 60, borderRadius: 16,
+        borderCurve: "continuous",
         alignItems: "center", justifyContent: "center",
     },
     previewSprite: {
@@ -525,6 +533,7 @@ const getStyles = (theme: Theme) => {
         paddingHorizontal: 6,
         paddingVertical: 2,
         borderRadius: 6,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     adjustedBadgeText: {
@@ -544,6 +553,7 @@ const getStyles = (theme: Theme) => {
         alignItems: "center",
         backgroundColor: theme.colors.surfaceMuted,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: theme.spacing.md,
         gap: theme.spacing.sm,
@@ -557,6 +567,7 @@ const getStyles = (theme: Theme) => {
     input: {
         backgroundColor: theme.colors.surfaceMuted,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: theme.spacing.md,
         paddingVertical: theme.spacing.sm,
@@ -573,6 +584,7 @@ const getStyles = (theme: Theme) => {
     customFormBtnSave: {
         height: 52,
         borderRadius: 18,
+        borderCurve: "continuous",
         width: "100%",
         flexDirection: "row",
         alignItems: "center",

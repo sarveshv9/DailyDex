@@ -16,6 +16,7 @@ import {
     minutesToTime12h,
     SetupDraft,
 } from "../../utils/setupDraft";
+import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
     0: "Sun",
@@ -195,7 +196,7 @@ export function StepHarmonize({
                 showsVerticalScrollIndicator={false}
             >
                 {/* Focal Summary Banner */}
-                <View
+                <G2View
                     style={[
                         styles.bannerCard,
                         {
@@ -220,7 +221,7 @@ export function StepHarmonize({
                         end={{ x: 0.2, y: 0.95 }}
                         style={styles.bannerGradient}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.bannerIconTile,
                                 {
@@ -235,7 +236,7 @@ export function StepHarmonize({
                                 size={20}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text
                                 style={[
@@ -270,12 +271,12 @@ export function StepHarmonize({
                             </Text>
                         </View>
                     </LinearGradient>
-                </View>
+                </G2View>
 
                 {/* Structured Before -> After Time Comparison Cards */}
                 <View style={styles.issuesList}>
                     {comparisonRows.map((row) => (
-                        <View
+                        <G2View
                             key={row.conflict.id}
                             style={[
                                 styles.issueCard,
@@ -345,7 +346,7 @@ export function StepHarmonize({
                                 </View>
                             </View>
 
-                            <View
+                            <G2View
                                 style={[
                                     styles.timeCompareStrip,
                                     { backgroundColor: theme.colors.surfaceMuted },
@@ -414,7 +415,7 @@ export function StepHarmonize({
                                         {row.afterTime}
                                     </Text>
                                 </View>
-                            </View>
+                            </G2View>
 
                             <Text
                                 style={{
@@ -426,12 +427,12 @@ export function StepHarmonize({
                             >
                                 {row.conflict.message}
                             </Text>
-                        </View>
+                        </G2View>
                     ))}
                 </View>
 
                 {fixedNotice && (
-                    <View
+                    <G2View
                         style={[
                             styles.noticeBox,
                             {
@@ -453,7 +454,7 @@ export function StepHarmonize({
                         <Text style={{ color: theme.colors.warningText, fontFamily: theme.fonts.medium, fontSize: 13 }}>
                             {fixedNotice}
                         </Text>
-                    </View>
+                    </G2View>
                 )}
 
                 {undoSnapshot && (
@@ -526,6 +527,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 14 },
     bannerCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         overflow: "hidden",
@@ -540,6 +542,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -555,6 +558,7 @@ const styles = StyleSheet.create({
     },
     issueCard: {
         borderRadius: 20,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         padding: 16,
@@ -585,6 +589,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         borderRadius: 14,
+        borderCurve: "continuous",
         paddingHorizontal: 12,
         paddingVertical: 10,
         gap: 8,
@@ -603,6 +608,7 @@ const styles = StyleSheet.create({
     noticeBox: {
         padding: 14,
         borderRadius: 20,
+        borderCurve: "continuous",
         borderLeftWidth: 3,
     },
     undoLink: { alignSelf: "center", paddingVertical: 8 },

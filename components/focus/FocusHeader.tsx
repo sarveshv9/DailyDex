@@ -13,6 +13,7 @@ import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
 
 export interface FocusHeaderProps {
   onBack: () => void;
@@ -75,10 +76,10 @@ const FocusHeaderComponent: React.FC<FocusHeaderProps> = ({
           <Ionicons name="chevron-down" size={24} color={theme.colors.primaryText} />
         </PressableScale>
 
-        <View style={styles.headerTitleContainer}>
+        <G2View style={styles.headerTitleContainer}>
           <Ionicons name="leaf-outline" size={16} color={theme.colors.primaryText} />
           <Text style={styles.headerTitle}>Focus Sanctuary</Text>
-        </View>
+        </G2View>
 
         <PressableScale
           onPress={onOpenAudioModal}
@@ -154,6 +155,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 16,
       paddingVertical: 7,
       borderRadius: 20,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     headerTitle: {

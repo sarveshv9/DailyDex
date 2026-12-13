@@ -5,6 +5,7 @@ import { getCategoryColor } from "../../constants/categoryColors";
 import { formatDurationLabel, ParsedDayBlock } from "../../utils/routineParser";
 import { parseToMinutes } from "../../utils/setupRoutines";
 import { getWakingWindowMinutes } from "./dayCanvasUtils";
+import { G2View } from "../ui/G2View";
 
 interface MiniTimelineStripProps {
     wakeTime: string;
@@ -65,7 +66,7 @@ export function MiniTimelineStrip({
     }, [blocks, wakeTime, sleepTime, theme.isDarkMode, theme.colors.primary]);
 
     return (
-        <View
+        <G2View
             style={[
                 styles.container,
                 {
@@ -115,7 +116,7 @@ export function MiniTimelineStrip({
                 ]}
             >
                 {segments.map((seg) => (
-                    <View
+                    <G2View
                         key={seg.id}
                         style={[
                             styles.segment,
@@ -128,13 +129,14 @@ export function MiniTimelineStrip({
                     />
                 ))}
             </View>
-        </View>
+        </G2View>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: 14,
         paddingVertical: 10,
@@ -163,6 +165,7 @@ const styles = StyleSheet.create({
         top: 0,
         bottom: 0,
         borderRadius: 4,
+        borderCurve: "continuous",
         opacity: 0.9,
     },
 });

@@ -10,5 +10,5 @@ class TaskCountdownPackage : ReactPackage {
     listOf(TaskCountdownModule(reactContext))
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
-    emptyList()
+    listOf(G2SquircleViewManager())
 }

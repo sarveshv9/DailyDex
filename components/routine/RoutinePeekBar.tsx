@@ -15,6 +15,7 @@ import { blendOpaque, scaleChroma } from "../../utils/color";
 import { RoutineItem, timeToMinutes } from "../../utils/utils";
 import { GlassSurface } from "../ui/GlassSurface";
 import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
 
 function getTaskTimingBadge(task: RoutineItem): { label: string; isNow: boolean } {
   const now = new Date();
@@ -145,7 +146,7 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
                 {nextTask && (() => {
                   const timing = getTaskTimingBadge(nextTask);
                   return (
-                    <View
+                    <G2View
                       style={[
                         styles.collapsedBadge,
                         {
@@ -185,7 +186,7 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
                       >
                         {timing.label}
                       </Text>
-                    </View>
+                    </G2View>
                   );
                 })()}
               </View>
@@ -283,6 +284,7 @@ const getStyles = (theme: Theme) =>
       paddingHorizontal: 6,
       paddingVertical: 1.5,
       borderRadius: themeTokens.borderRadius.sm,
+      borderCurve: "continuous",
       marginLeft: 5,
     },
     collapsedBadgeText: {

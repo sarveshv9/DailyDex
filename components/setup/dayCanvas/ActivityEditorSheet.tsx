@@ -390,6 +390,7 @@ const styles = StyleSheet.create({
     textInput: {
         height: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: 16,
         fontSize: 15,
@@ -404,6 +405,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 10,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     timeTabLabel: {

@@ -11,6 +11,7 @@ import Animated, {
 import { MOTION } from "../../constants/motion";
 import { Theme } from "../../styles/shared";
 import { PressableScale } from "../ui/PressableScale";
+import { AnimatedG2View } from "../ui/G2View";
 
 export interface FocusActiveControlsProps {
   isActive: boolean;
@@ -92,7 +93,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
         </PressableScale>
 
         {/* Reset Pill: Enabled ONLY when timer is paused */}
-        <Animated.View style={[styles.pillFlex, animatedResetStyle]}>
+        <AnimatedG2View style={[styles.pillFlex, animatedResetStyle]}>
           <PressableScale
             testID="focus-reset-btn"
             disabled={!isResetEnabled}
@@ -122,7 +123,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
               </Text>
             </View>
           </PressableScale>
-        </Animated.View>
+        </AnimatedG2View>
 
         {/* Pomodoro Advance Phase Pill */}
         {pomodoroMode && (
@@ -210,6 +211,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     pillFlex: {
       flex: 1,
       borderRadius: 26,
+      borderCurve: "continuous",
     },
     actionPillPrimary: {
       height: 52,
@@ -266,6 +268,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingVertical: 10,
       paddingHorizontal: 18,
       borderRadius: 20,
+      borderCurve: "continuous",
       backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.03)",
       marginTop: 4,
     },

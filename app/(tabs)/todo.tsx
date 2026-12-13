@@ -41,6 +41,7 @@ import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
 import { addTaskCompleted, removeTaskCompleted } from "../../utils/stats";
+import { G2View } from "../../components/ui/G2View";
 
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as any;
 
@@ -412,7 +413,7 @@ const TaskModalInner = ({
             </View>
 
             {/* Task Text Input */}
-            <View style={styles.modalInputWrapper}>
+            <G2View style={styles.modalInputWrapper}>
               <TextInput
                 style={styles.modalInput}
                 placeholder="What do you want to accomplish?"
@@ -438,7 +439,7 @@ const TaskModalInner = ({
                   <Ionicons name="close-circle" size={18} color={theme.colors.textSecondary} />
                 </Pressable>
               )}
-            </View>
+            </G2View>
 
             {/* Category Chips */}
             <Text style={styles.modalSectionLabel}>Priority & Timeline</Text>
@@ -1212,6 +1213,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
       borderRadius: 18,
+      borderCurve: "continuous",
       paddingVertical: 12,
       paddingHorizontal: 16,
       ...Platform.select({
@@ -1332,6 +1334,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 8,
       paddingVertical: 5,
       borderRadius: 14,
+      borderCurve: "continuous",
     },
     activeTimerText: {
       fontFamily: theme.fonts.bold,
@@ -1364,6 +1367,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     modalCard: {
       backgroundColor: theme.colors.surface,
       borderTopLeftRadius: 32,
+      borderCurve: "continuous",
       borderTopRightRadius: 32,
       borderWidth: 0,
       paddingHorizontal: 22,
@@ -1420,6 +1424,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderWidth: 0,
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 18,
+      borderCurve: "continuous",
       padding: 14,
       marginBottom: 18,
     },
@@ -1449,6 +1454,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 8,
       paddingVertical: 12,
       borderRadius: 16,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surfaceMuted,
     },
@@ -1469,6 +1475,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     modalSaveButton: {
       height: 48,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primary,
       flexDirection: "row",
       alignItems: "center",
@@ -1503,6 +1510,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 8,
       marginTop: 10,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: isDarkMode ? "rgba(255, 77, 79, 0.12)" : "rgba(255, 77, 79, 0.08)",
       borderWidth: 0,
     },
@@ -1523,6 +1531,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: "100%",
       maxWidth: 360,
       borderRadius: 26,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
       padding: 22,
@@ -1570,6 +1579,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flex: 1,
       height: 48,
       borderRadius: 16,
+      borderCurve: "continuous",
       alignItems: "center",
       justifyContent: "center",
     },

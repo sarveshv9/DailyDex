@@ -41,6 +41,7 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { formatDuration } from "../../hooks/useRoutineTaskForm";
 import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { G2View, AnimatedG2View } from "../ui/G2View";
 
 interface TaskModalProps {
   visible: boolean;
@@ -149,10 +150,10 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               </TouchableOpacity>
 
               {/* Time Range Pill Header */}
-              <View style={styles.timeRangePill}>
+              <G2View style={styles.timeRangePill}>
                 <Ionicons name="time-outline" size={13} color={taskColor} style={{ marginRight: 5 }} />
                 <Text style={styles.timeRangeText}>{getDisplayTime()}</Text>
-              </View>
+              </G2View>
 
               <Button
                 title="Save"
@@ -702,7 +703,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
       </Animated.View>
 
       <View style={styles.overlay} pointerEvents="box-none">
-        <Animated.View
+        <AnimatedG2View
           style={[styles.sheet, { transform: [{ translateY: slideAnim }] }]}
         >
           <TaskModalInner
@@ -718,7 +719,7 @@ const TaskModal: React.FC<TaskModalProps> = ({
             headerPanResponder={headerPanResponder}
             handleScroll={handleScroll}
           />
-        </Animated.View>
+        </AnimatedG2View>
       </View>
       {visible && <DecisionModalHost />}
     </Modal>
@@ -748,6 +749,7 @@ const getStyles = (theme: Theme) => {
     },
     sheet: {
       borderTopLeftRadius: 32,
+      borderCurve: "continuous",
       borderTopRightRadius: 32,
       height: SCREEN_HEIGHT * 0.88,
       maxHeight: SCREEN_HEIGHT * 0.94,
@@ -798,6 +800,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 5,
       paddingHorizontal: 12,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     timeRangeText: {
@@ -870,6 +873,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 8,
       paddingHorizontal: 6,
       borderRadius: 14,
+      borderCurve: "continuous",
       gap: 4,
     },
     controlPillActive: {
@@ -935,6 +939,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 5,
       paddingHorizontal: 12,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 0,
     },
@@ -956,6 +961,7 @@ const getStyles = (theme: Theme) => {
     card: {
       backgroundColor: theme.colors.surface,
       borderRadius: 20,
+      borderCurve: "continuous",
       borderWidth: 0,
       padding: 14,
     },
@@ -1014,6 +1020,7 @@ const getStyles = (theme: Theme) => {
       height: 48,
       paddingHorizontal: 16,
       borderRadius: 16,
+      borderCurve: "continuous",
     },
     chainText: {
       fontSize: 14,

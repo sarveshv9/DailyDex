@@ -23,6 +23,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { MOTION } from "../../constants/motion";
+import { AnimatedG2View } from "./G2View";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { getSharedStyles, Theme } from "../../styles/shared";
@@ -167,7 +168,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
             <Pressable style={StyleSheet.absoluteFill} onPress={handleBackdropClose} />
           </Animated.View>
 
-          <Animated.View style={[styles.sheet, contentContainerStyle, sheetAnimatedStyle]}>
+          <AnimatedG2View style={[styles.sheet, contentContainerStyle, sheetAnimatedStyle]}>
             <GestureDetector gesture={panGesture}>
               <View>
                 {showHandle && <View style={shared.modalHandle} />}
@@ -201,7 +202,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
             </GestureDetector>
 
             {children}
-          </Animated.View>
+          </AnimatedG2View>
           {visible && <DecisionModalHost />}
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
@@ -218,6 +219,7 @@ const getStyles = (theme: Theme, bottomInset: number = 0) => {
     sheet: {
       backgroundColor: theme.colors.surfaceElevated,
       borderTopLeftRadius: theme.borderRadius.lg + 8,
+      borderCurve: "continuous",
       borderTopRightRadius: theme.borderRadius.lg + 8,
       paddingHorizontal: theme.spacing.lg,
       paddingBottom: Math.max(bottomInset, Platform.OS === "ios" ? theme.spacing.xl : theme.spacing.lg),

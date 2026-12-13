@@ -13,6 +13,7 @@ import Svg, { Circle, G, Path } from "react-native-svg";
 import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const STAGE_WIDTH = Math.min(SCREEN_WIDTH - 24, 384);
@@ -335,9 +336,9 @@ export function PokemonWelcome({
 
             {/* Top Navigation: 5 Quick Steps & Skip All */}
             <View style={styles.topNav}>
-                <View style={styles.stepBadge}>
+                <G2View style={styles.stepBadge}>
                     <Text style={styles.stepBadgeText}>5 Quick Steps</Text>
-                </View>
+                </G2View>
                 <Pressable
                     onPress={() => {
                         Haptics.selectionAsync();
@@ -469,6 +470,7 @@ const styles = StyleSheet.create({
     stepBadge: {
         backgroundColor: "#FFFFFF",
         borderRadius: 30,
+        borderCurve: "continuous",
         paddingHorizontal: 18,
         paddingVertical: 9,
         shadowColor: "#000",

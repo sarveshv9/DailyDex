@@ -268,6 +268,7 @@ const getStyles = (theme: Theme) => {
       height: 180,
       backgroundColor: theme.colors.background,
       borderRadius: 16,
+      borderCurve: "continuous",
       padding: 14,
       fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
       fontSize: 12,

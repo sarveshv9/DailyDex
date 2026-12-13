@@ -19,6 +19,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { Theme } from "../../styles/shared";
 import type { LucideIcon } from "lucide-react-native";
+import { G2View, AnimatedG2View } from "../ui/G2View";
 
 export interface CrossPlatformSegmentedControlProps {
   values: string[];
@@ -81,14 +82,14 @@ export const CrossPlatformSegmentedControl: React.FC<
   };
 
   return (
-    <View
+    <G2View
       style={[styles.container, disabled && { opacity: 0.55 }]}
       onLayout={onLayout}
       accessibilityRole="tablist"
     >
       {/* Animated Sliding Pill */}
       {containerWidth > 0 && (
-        <Animated.View
+        <AnimatedG2View
           style={[
             styles.activeSlider,
             {
@@ -165,7 +166,7 @@ export const CrossPlatformSegmentedControl: React.FC<
           </Pressable>
         );
       })}
-    </View>
+    </G2View>
   );
 };
 
@@ -176,6 +177,7 @@ const getStyles = (theme: Theme) => {
       position: "relative",
       padding: 4,
       borderRadius: theme.borderRadius.lg,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -188,6 +190,7 @@ const getStyles = (theme: Theme) => {
       bottom: 4,
       left: 4,
       borderRadius: theme.borderRadius.md,
+      borderCurve: "continuous",
       zIndex: 1,
     },
     segment: {
@@ -197,6 +200,7 @@ const getStyles = (theme: Theme) => {
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.borderRadius.md,
+      borderCurve: "continuous",
       zIndex: 2,
     },
     contentRow: {

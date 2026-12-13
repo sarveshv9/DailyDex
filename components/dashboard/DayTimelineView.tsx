@@ -146,6 +146,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                                 paddingHorizontal: 10,
                                 paddingVertical: 6,
                                 borderRadius: 14,
+                                borderCurve: "continuous",
                                 backgroundColor: theme.colors.primarySoft,
                             },
                             pressed && { opacity: 0.7 },

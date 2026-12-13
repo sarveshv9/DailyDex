@@ -16,6 +16,7 @@ import { RoutineItem } from "../../utils/utils";
 import { ActiveTimerBadge } from "../common/ActiveTimerBadge";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
 import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -95,7 +96,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
       }
       style={styles.sectionContainer}
     >
-      <View style={styles.focusCard}>
+      <G2View style={styles.focusCard}>
         <LinearGradient
           colors={gradientColors}
           start={{ x: 0.1, y: 0 }}
@@ -167,11 +168,11 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
 
             <View style={styles.focusTopActions}>
               {currentTaskItem?.duration ? (
-                <View style={styles.durationBadge}>
+                <G2View style={styles.durationBadge}>
                   <Text style={styles.durationBadgeText}>
                     {currentTaskItem.duration}m
                   </Text>
-                </View>
+                </G2View>
               ) : null}
 
               {currentTaskItem ? (
@@ -243,7 +244,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
             />
           </PressableScale>
         </LinearGradient>
-      </View>
+      </G2View>
     </Animated.View>
   );
 };
@@ -258,6 +259,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     focusCard: {
       borderRadius: 28,
+      borderCurve: "continuous",
       borderWidth: 1,
       borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       backgroundColor: theme.colors.surface,
@@ -359,6 +361,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 11,
       paddingVertical: 5,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: isDarkMode ? theme.colors.surfaceMuted : theme.colors.surface,
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -376,6 +379,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       borderWidth: 0,
     },

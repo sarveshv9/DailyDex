@@ -39,6 +39,7 @@ import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -255,7 +256,7 @@ export function StepExtras({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                <View
+                <G2View
                     style={[
                         styles.sectionCard,
                         cardShadow,
@@ -302,7 +303,7 @@ export function StepExtras({
                                     ]}
                                 >
                                     <View style={styles.ritualTopRow}>
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.ritualIcon,
                                                 {
@@ -331,7 +332,7 @@ export function StepExtras({
                                                         : accentColor
                                                 }
                                             />
-                                        </View>
+                                        </G2View>
                                         <View
                                             style={[
                                                 styles.durationBadge,
@@ -422,7 +423,7 @@ export function StepExtras({
                             {describeOpen ? "Hide description" : "Describe it instead"}
                         </Text>
                     </Pressable>
-                </View>
+                </G2View>
 
                 {describeOpen && (
                     <DayComposer
@@ -477,11 +478,12 @@ export function StepExtras({
                                 autoFocus
                             />
                         )}
-                        <View
+                        <G2View
                             style={{
                                 alignItems: "center",
                                 backgroundColor: theme.colors.surfaceMuted,
                                 borderRadius: 14,
+                                borderCurve: "continuous",
                                 paddingVertical: 8,
                             }}
                         >
@@ -495,7 +497,7 @@ export function StepExtras({
                                 showQuickChips={false}
                                 showPreviewBadge={false}
                             />
-                        </View>
+                        </G2View>
                         <View style={{ flexDirection: "row", gap: 8 }}>
                             {QUICK_DURATIONS.map((mins) => {
                                 const active = picker.duration === mins;
@@ -569,6 +571,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 20, gap: 14 },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -584,6 +587,7 @@ const styles = StyleSheet.create({
     ritualTile: {
         width: "48%",
         borderRadius: 20,
+        borderCurve: "continuous",
         padding: 14,
         gap: 12,
         justifyContent: "space-between",
@@ -600,6 +604,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 11,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -631,6 +636,7 @@ const styles = StyleSheet.create({
     sheetInput: {
         minHeight: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: 16,
         fontSize: 15,

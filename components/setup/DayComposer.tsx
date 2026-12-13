@@ -31,6 +31,7 @@ import {
     WEEKDAYS,
     WEEKENDS,
 } from "../../utils/setupDraft";
+import { G2View } from "../ui/G2View";
 
 interface DayComposerProps {
     wakeTime: string;
@@ -252,7 +253,7 @@ export function DayComposer({
         <>
             <View style={[styles.headerRow, { borderBottomColor: theme.colors.divider }]}>
                 <View style={styles.headerLeft}>
-                    <View
+                    <G2View
                         style={[
                             styles.headerIconSquircle,
                             { backgroundColor: theme.colors.primarySoft },
@@ -263,7 +264,7 @@ export function DayComposer({
                             size={15}
                             color={theme.colors.primaryText}
                         />
-                    </View>
+                    </G2View>
                     <Text
                         style={[
                             styles.headerLabel,
@@ -385,7 +386,7 @@ export function DayComposer({
 
     return (
         <View style={styles.wrapper}>
-            <View
+            <G2View
                 style={[
                     styles.box,
                     {
@@ -416,7 +417,7 @@ export function DayComposer({
                 ) : (
                     boxContent
                 )}
-            </View>
+            </G2View>
 
             {speechError && (
                 <Text
@@ -447,6 +448,7 @@ const styles = StyleSheet.create({
     wrapper: { gap: 6 },
     box: {
         borderRadius: 20,
+        borderCurve: "continuous",
         borderWidth: 0,
         overflow: "hidden",
     },
@@ -468,6 +470,7 @@ const styles = StyleSheet.create({
         width: 28,
         height: 28,
         borderRadius: 9,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },

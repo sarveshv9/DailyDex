@@ -8,6 +8,7 @@ import { themeTokens } from "../../constants/themeTokens";
 import { hexToRgba } from "../../utils/color";
 import { getRoutineIcon, RoutineItem } from "../../utils/utils";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
+import { G2View } from "../ui/G2View";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -76,7 +77,7 @@ const UpNextRowComponent = ({
         />
       ) : null}
 
-      <View
+      <G2View
         style={[
           styles.upNextIconSquircle,
           task.completed && { opacity: 0.45 },
@@ -87,7 +88,7 @@ const UpNextRowComponent = ({
           size={22}
           color={theme.colors.primaryText}
         />
-      </View>
+      </G2View>
       <View style={styles.upNextInfo}>
         <Text
           style={[
@@ -112,10 +113,10 @@ const UpNextRowComponent = ({
         ) : null}
       </View>
 
-      <View style={styles.timeBadge}>
+      <G2View style={styles.timeBadge}>
         <Ionicons name="time-outline" size={12} color={theme.colors.primaryText} />
         <Text style={styles.timeBadgeText}>{formatTaskTime(task.time)}</Text>
-      </View>
+      </G2View>
     </Pressable>
   );
 };
@@ -177,7 +178,7 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
           ))}
         </View>
       ) : (
-        <View style={styles.emptyCardContainer}>
+        <G2View style={styles.emptyCardContainer}>
           <View style={styles.emptyCardInner}>
             <View style={styles.emptyIconCircle}>
               <Ionicons
@@ -206,7 +207,7 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
               <Text style={styles.emptyActionText}>View Full Timeline</Text>
             </Pressable>
           </View>
-        </View>
+        </G2View>
       )}
     </Animated.View>
   );
@@ -239,6 +240,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderWidth: 1,
       borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
+      borderCurve: "continuous",
       paddingVertical: 14,
       paddingHorizontal: 16,
       gap: 12,
@@ -282,6 +284,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: 44,
       height: 44,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: tileBg,
       alignItems: "center",
       justifyContent: "center",
@@ -318,6 +321,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     timeBadgeText: {
@@ -328,6 +332,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     emptyCardContainer: {
       borderRadius: 20,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surface,
       overflow: "hidden",
@@ -365,6 +370,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 16,
       paddingVertical: 10,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       borderWidth: 0,
       marginTop: 4,

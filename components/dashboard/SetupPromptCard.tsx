@@ -7,6 +7,7 @@ import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { PressableScale } from "../ui/PressableScale";
+import { AnimatedG2View } from "../ui/G2View";
 
 export interface SetupPromptCardProps {
   onStartSetup: () => void;
@@ -69,7 +70,7 @@ const SetupPromptCardComponent: React.FC<SetupPromptCardProps> = ({
 
   return (
     <View style={styles.container}>
-      <Animated.View
+      <AnimatedG2View
         entering={
           reduceMotion
             ? undefined
@@ -112,7 +113,7 @@ const SetupPromptCardComponent: React.FC<SetupPromptCardProps> = ({
             <Text style={styles.primaryButtonText}>Create Routine</Text>
           </PressableScale>
         </View>
-      </Animated.View>
+      </AnimatedG2View>
     </View>
   );
 };
@@ -129,6 +130,7 @@ const getStyles = (theme: Theme) => {
     setupCard: {
       width: "100%",
       borderRadius: 24,
+      borderCurve: "continuous",
       borderWidth: 1,
       borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       backgroundColor: theme.colors.surface,

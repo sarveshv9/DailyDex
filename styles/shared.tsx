@@ -97,6 +97,7 @@ export const getSharedStyles = (theme: Theme) => {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
+      borderCurve: "continuous",
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.shadow,
@@ -124,6 +125,7 @@ export const getSharedStyles = (theme: Theme) => {
       maxWidth: 480,
       backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.lg + 8,
+      borderCurve: "continuous",
       borderWidth: theme.isDarkMode ? 1 : 0,
       borderColor: theme.colors.rimHighlight,
       padding: theme.spacing.xl,
@@ -190,6 +192,7 @@ export const getSharedStyles = (theme: Theme) => {
       alignItems: "center",
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 18,
+      borderCurve: "continuous",
       borderWidth: 0,
       paddingHorizontal: 16,
     },
@@ -231,6 +234,7 @@ export const getSharedStyles = (theme: Theme) => {
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
     },
     badgeText: {
@@ -250,6 +254,7 @@ export const getSharedStyles = (theme: Theme) => {
       width: 40,
       height: 40,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       alignItems: "center",
       justifyContent: "center",

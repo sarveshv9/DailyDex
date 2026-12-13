@@ -14,6 +14,7 @@ import { Theme } from '../../styles/shared';
 import { RoutineItem, getRoutineItemsForDate, timeToMinutes } from '../../utils/utils';
 import { getCategoryColor, FALLBACK_CATEGORY_COLORS } from '../../constants/categoryColors';
 import { blendOpaque, scaleChroma } from '../../utils/color';
+import { G2View } from "../ui/G2View";
 
 interface Props {
     currentDate: Date;
@@ -66,7 +67,7 @@ function DayDetailComponent({ date, items, theme }: DayDetailProps) {
     const isToday = fmtDateKey(date) === fmtDateKey(new Date());
 
     return (
-        <View
+        <G2View
             style={[
                 detail.container,
                 {
@@ -91,11 +92,11 @@ function DayDetailComponent({ date, items, theme }: DayDetailProps) {
                         </Text>
                     </View>
                 </View>
-                <View style={[detail.badge, { backgroundColor: isToday ? theme.colors.primarySoft : theme.colors.surfaceMuted }]}>
+                <G2View style={[detail.badge, { backgroundColor: isToday ? theme.colors.primarySoft : theme.colors.surfaceMuted }]}>
                     <Text style={[detail.badgeText, { color: isToday ? theme.colors.primaryText : theme.colors.textSecondary, fontFamily: theme.fonts.bold }]}>
                         {items.length} {items.length === 1 ? 'task' : 'tasks'}
                     </Text>
-                </View>
+                </G2View>
             </View>
 
             {/* Divider */}
@@ -130,18 +131,18 @@ function DayDetailComponent({ date, items, theme }: DayDetailProps) {
                                         </Text>
                                     ) : null}
                                 </View>
-                                <View style={[detail.taskPill, { backgroundColor: pillTint, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                                <G2View style={[detail.taskPill, { backgroundColor: pillTint, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
                                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dotColor }} />
                                     <Text style={[detail.taskPillText, { color: theme.colors.text, fontFamily: theme.fonts.medium }]}>
                                         {fmtTime(item.time)}
                                     </Text>
-                                </View>
+                                </G2View>
                             </View>
                         );
                     })}
                 </View>
             )}
-        </View>
+        </G2View>
     );
 }
 
@@ -504,6 +505,7 @@ const grid = StyleSheet.create({
         flex: 1,
         aspectRatio: 0.85,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: 'center',
         justifyContent: 'center',
         paddingVertical: 6,
@@ -511,10 +513,12 @@ const grid = StyleSheet.create({
     },
     cellSelected: {
         borderRadius: 10,
+        borderCurve: "continuous",
     },
     cellToday: {
         borderWidth: 1.5,
         borderRadius: 10,
+        borderCurve: "continuous",
     },
     cellNum: {
         fontSize: 15,
@@ -547,6 +551,7 @@ const sep = StyleSheet.create({
 const detail = StyleSheet.create({
     container: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 20,
         overflow: 'hidden',
         borderWidth: 1,
@@ -588,6 +593,7 @@ const detail = StyleSheet.create({
         paddingHorizontal: 9,
         paddingVertical: 4.5,
         borderRadius: 12,
+        borderCurve: "continuous",
         marginTop: 2,
     },
     badgeText: {
@@ -638,6 +644,7 @@ const detail = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 2.5,
         borderRadius: 8,
+        borderCurve: "continuous",
         borderWidth: 1,
     },
     taskPillText: {

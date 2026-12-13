@@ -2,6 +2,7 @@ import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
+import { G2View } from "../ui/G2View";
 
 export interface SetupStepHeaderProps {
     eyebrow?: string;
@@ -85,7 +86,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                 ) : null}
             </View>
 
-            <View
+            <G2View
                 style={[
                     styles.speechBubble,
                     {
@@ -128,7 +129,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                         {subtitle}
                     </Text>
                 ) : null}
-            </View>
+            </G2View>
         </View>
     );
 };
@@ -154,6 +155,7 @@ const styles = StyleSheet.create({
     speechBubble: {
         width: "100%",
         borderRadius: 20,
+        borderCurve: "continuous",
         borderTopLeftRadius: 6,
         borderWidth: 1,
         paddingHorizontal: 16,

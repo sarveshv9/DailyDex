@@ -7,6 +7,8 @@ import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { Button } from "../ui/Button";
+import { G2View } from "../ui/G2View";
+import { AnimatedG2View } from "../ui/G2View";
 
 interface StepDoneProps {
     routineCount: number;
@@ -46,7 +48,7 @@ export function StepDone({
     return (
         <View style={styles.container}>
             <View style={styles.center}>
-                <Animated.View
+                <AnimatedG2View
                     entering={FadeInDown.duration(300)}
                     style={[
                         styles.heroCard,
@@ -66,7 +68,7 @@ export function StepDone({
                         end={{ x: 0.2, y: 0.95 }}
                         style={styles.heroCardInner}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.badge,
                                 {
@@ -99,7 +101,7 @@ export function StepDone({
                                     }
                                 />
                             )}
-                        </View>
+                        </G2View>
 
                         <Text
                             style={[
@@ -130,14 +132,14 @@ export function StepDone({
                                 : `Your day is ready: ${routineCount} routine${routineCount === 1 ? "" : "s"} scheduled.`}
                         </Text>
                     </LinearGradient>
-                </Animated.View>
+                </AnimatedG2View>
 
                 {status === "saved" ? (
                     <Animated.View
                         entering={FadeInDown.duration(320).delay(90)}
                         style={styles.bentoRow}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.bentoCard,
                                 {
@@ -147,7 +149,7 @@ export function StepDone({
                                 },
                             ]}
                         >
-                            <View
+                            <G2View
                                 style={[
                                     styles.bentoIcon,
                                     { backgroundColor: theme.colors.primarySoft },
@@ -158,7 +160,7 @@ export function StepDone({
                                     size={20}
                                     color={theme.colors.primaryText}
                                 />
-                            </View>
+                            </G2View>
                             <View style={styles.bentoTextCol}>
                                 <Text
                                     style={[
@@ -185,9 +187,9 @@ export function StepDone({
                                         : "Routines Scheduled"}
                                 </Text>
                             </View>
-                        </View>
+                        </G2View>
 
-                        <View
+                        <G2View
                             style={[
                                 styles.bentoCard,
                                 {
@@ -197,7 +199,7 @@ export function StepDone({
                                 },
                             ]}
                         >
-                            <View
+                            <G2View
                                 style={[
                                     styles.bentoIcon,
                                     { backgroundColor: theme.colors.primarySoft },
@@ -208,7 +210,7 @@ export function StepDone({
                                     size={20}
                                     color={theme.colors.primaryText}
                                 />
-                            </View>
+                            </G2View>
                             <View style={styles.bentoTextCol}>
                                 <Text
                                     style={[
@@ -233,7 +235,7 @@ export function StepDone({
                                     Daily Focus & Timers
                                 </Text>
                             </View>
-                        </View>
+                        </G2View>
                     </Animated.View>
                 ) : null}
             </View>
@@ -295,6 +297,7 @@ const styles = StyleSheet.create({
     heroCard: {
         width: "100%",
         borderRadius: 28,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         overflow: "hidden",
@@ -321,6 +324,7 @@ const styles = StyleSheet.create({
         width: 78,
         height: 78,
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3,
         alignItems: "center",
@@ -361,6 +365,7 @@ const styles = StyleSheet.create({
     bentoCard: {
         flex: 1,
         borderRadius: 22,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         padding: 16,
@@ -383,6 +388,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },

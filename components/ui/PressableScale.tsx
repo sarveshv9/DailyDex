@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { MOTION } from "../../constants/motion";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
+import { AnimatedG2View } from "./G2View";
 
 export type PressableHaptic =
   | "light"
@@ -116,9 +117,9 @@ export const PressableScale: React.FC<PressableScaleProps> = ({
       style={style}
       {...rest}
     >
-      <Animated.View style={[contentStyle, animatedStyle]}>
+      <AnimatedG2View style={[contentStyle, animatedStyle]}>
         {children}
-      </Animated.View>
+      </AnimatedG2View>
     </Pressable>
   );
 };

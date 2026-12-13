@@ -42,6 +42,7 @@ import {
   sortRoutineItems,
   timeToMinutes,
 } from "../utils/utils";
+import { G2View, RNAnimatedG2View } from "../components/ui/G2View";
 
 /* -------------------- Assets & Constants -------------------- */
 
@@ -776,7 +777,7 @@ export default function RoutineScreen() {
       />
 
       {/* ---- Detail Task List (Pager) ---- */}
-      <Animated.View
+      <RNAnimatedG2View
         style={[
           styles.listOverlay,
           {
@@ -793,7 +794,7 @@ export default function RoutineScreen() {
           pointerEvents="none"
         />
 
-        <View style={styles.listHeader} {...listHeaderPanResponder.panHandlers}>
+        <G2View style={styles.listHeader} {...listHeaderPanResponder.panHandlers}>
           <Pressable
             style={({ pressed }) => [styles.closeBar, pressed && { opacity: 0.6 }]}
             hitSlop={14}
@@ -815,7 +816,7 @@ export default function RoutineScreen() {
               return isToday ? `Today · ${formatted}` : formatted;
             })()}
           </Text>
-        </View>
+        </G2View>
 
         {/* 3-panel infinite pager */}
         <View
@@ -882,7 +883,7 @@ export default function RoutineScreen() {
             </Pressable>
           </View>
         )}
-      </Animated.View>
+      </RNAnimatedG2View>
 
       <TaskModal
         visible={modalVisible}
@@ -942,6 +943,7 @@ const getStyles = (theme: Theme) =>
       bottom: 0,
       backgroundColor: theme.colors.surface,
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
+      borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
       shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: -4 },
@@ -955,6 +957,7 @@ const getStyles = (theme: Theme) =>
       paddingVertical: themeTokens.spacing.md,
       backgroundColor: theme.colors.surface,
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
+      borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
     },
     gradientTop: {
@@ -964,6 +967,7 @@ const getStyles = (theme: Theme) =>
       right: 0,
       height: 70,
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
+      borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
       zIndex: 20,
     },

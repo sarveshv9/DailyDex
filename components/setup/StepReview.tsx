@@ -29,6 +29,7 @@ import {
 } from "../../utils/setupDraft";
 import { formatDuration } from "../../utils/timeMath";
 import { TimePicker } from "../ui/TimePicker";
+import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
     0: "Sun",
@@ -134,7 +135,7 @@ export function StepReview({
                 keyboardShouldPersistTaps="handled"
             >
                 {/* Split 2-Column Wake & Sleep Hero Card */}
-                <View
+                <G2View
                     style={[
                         styles.anchorSummary,
                         {
@@ -163,7 +164,7 @@ export function StepReview({
                             {/* Wake Column */}
                             <View style={styles.anchorCol}>
                                 <View style={styles.anchorColHeader}>
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.anchorSquircle,
                                             {
@@ -178,7 +179,7 @@ export function StepReview({
                                             size={17}
                                             color={theme.colors.warning}
                                         />
-                                    </View>
+                                    </G2View>
                                     <Text
                                         style={[
                                             styles.anchorColLabel,
@@ -241,7 +242,7 @@ export function StepReview({
                                     >
                                         Wind down
                                     </Text>
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.anchorSquircle,
                                             {
@@ -256,7 +257,7 @@ export function StepReview({
                                             size={16}
                                             color={theme.colors.primaryText}
                                         />
-                                    </View>
+                                    </G2View>
                                 </View>
                                 <Text
                                     style={[
@@ -287,7 +288,7 @@ export function StepReview({
                             </Text>
                         )}
                     </LinearGradient>
-                </View>
+                </G2View>
 
                 <View style={styles.list}>
                     {draft.activities.map((act) => {
@@ -305,7 +306,7 @@ export function StepReview({
                             theme.colors.primary;
 
                         return (
-                            <View
+                            <G2View
                                 key={act.id}
                                 style={[
                                     styles.card,
@@ -327,7 +328,7 @@ export function StepReview({
                             >
                                 <View style={styles.cardTop}>
                                     <View style={styles.cardLeft}>
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.cardIconWrap,
                                                 {
@@ -343,7 +344,7 @@ export function StepReview({
                                                 size={20}
                                                 color={accentColor}
                                             />
-                                        </View>
+                                        </G2View>
                                         <View style={{ flex: 1, gap: 6 }}>
                                             <Text
                                                 style={[
@@ -412,7 +413,7 @@ export function StepReview({
                                                 {WEEKDAYS_ORDER.map((wd) => {
                                                     const active = allActivityDays.includes(wd.day);
                                                     return (
-                                                        <View
+                                                        <G2View
                                                             key={wd.day}
                                                             style={[
                                                                 styles.miniDayPill,
@@ -436,7 +437,7 @@ export function StepReview({
                                                             >
                                                                 {wd.short}
                                                             </Text>
-                                                        </View>
+                                                        </G2View>
                                                     );
                                                 })}
                                             </View>
@@ -518,7 +519,7 @@ export function StepReview({
                                         <Text style={[styles.expandedLabel, { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold }]}>
                                             Start time
                                         </Text>
-                                        <View style={[styles.timePickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                        <G2View style={[styles.timePickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
                                             <TimePicker
                                                 value={minutesToTime12h(activeSlot.start)}
                                                 onChange={(val: string) =>
@@ -534,7 +535,7 @@ export function StepReview({
                                                 showQuickChips={false}
                                                 showPreviewBadge={false}
                                             />
-                                        </View>
+                                        </G2View>
 
                                         <Text style={[styles.expandedLabel, { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold, marginTop: 14 }]}>
                                             Duration ({formatDuration(duration)})
@@ -675,7 +676,7 @@ export function StepReview({
                                         </View>
                                     </View>
                                 )}
-                            </View>
+                            </G2View>
                         );
                     })}
                 </View>
@@ -707,6 +708,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 28, gap: 12 },
     anchorSummary: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         overflow: "hidden",
@@ -746,12 +748,14 @@ const styles = StyleSheet.create({
         width: 30,
         height: 30,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
     list: { gap: 10 },
     card: {
         borderRadius: 22,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
     },
@@ -767,6 +771,7 @@ const styles = StyleSheet.create({
         width: 42,
         height: 42,
         borderRadius: 13,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -794,6 +799,7 @@ const styles = StyleSheet.create({
         width: 22,
         height: 22,
         borderRadius: 7,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -821,7 +827,7 @@ const styles = StyleSheet.create({
         fontSize: 12.5,
         marginBottom: 8,
     },
-    timePickerWrap: { alignItems: "center", borderRadius: 14, paddingVertical: 8 },
+    timePickerWrap: { alignItems: "center", borderRadius: 14, borderCurve: "continuous", paddingVertical: 8 },
     durationPillsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     durationPill: {
         paddingHorizontal: 12,
@@ -848,6 +854,7 @@ const styles = StyleSheet.create({
     },
     notesInput: {
         borderRadius: 18,
+        borderCurve: "continuous",
         paddingHorizontal: 16,
         paddingVertical: 12,
         fontSize: 14,

@@ -17,6 +17,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { MOTION } from "../../constants/motion";
+import { AnimatedG2View } from "./G2View";
 import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
@@ -212,7 +213,7 @@ export const DecisionModalHost: React.FC = () => {
         />
       </Animated.View>
 
-      <Animated.View
+      <AnimatedG2View
         style={[styles.card, cardStyle]}
         testID="decision-modal-card"
       >
@@ -267,7 +268,7 @@ export const DecisionModalHost: React.FC = () => {
             );
           })}
         </View>
-      </Animated.View>
+      </AnimatedG2View>
     </View>
   );
 };
@@ -319,6 +320,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
       maxWidth: 380,
       backgroundColor: theme.colors.surfaceElevated,
       borderRadius: 28,
+      borderCurve: "continuous",
       borderWidth: isDarkMode ? 1 : 0,
       borderColor: theme.colors.rimHighlight,
       padding: themeTokens.spacing.xl,

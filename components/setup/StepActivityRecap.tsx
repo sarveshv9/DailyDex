@@ -20,6 +20,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
     0: "Sun",
@@ -155,7 +156,7 @@ export function StepActivityRecap({
                     skipLabel="Skip All"
                 />
 
-                <View
+                <G2View
                     style={[
                         styles.recapCard,
                         {
@@ -173,9 +174,9 @@ export function StepActivityRecap({
                     >
                         <View style={styles.recapHeader}>
                             <View style={styles.recapTitleRow}>
-                                <View style={[styles.recapIconSquircle, { backgroundColor: softTint }]}>
+                                <G2View style={[styles.recapIconSquircle, { backgroundColor: softTint }]}>
                                     <Ionicons name={iconName} size={22} color={accentColor} />
-                                </View>
+                                </G2View>
                                 <View style={{ flex: 1, gap: 2 }}>
                                     <Text
                                         style={[
@@ -238,7 +239,7 @@ export function StepActivityRecap({
                         )}
 
                         {/* Single-line Time Bar(s) + 7-Day Strip */}
-                        <View
+                        <G2View
                             style={[
                                 styles.recapInfoCard,
                                 {
@@ -261,7 +262,7 @@ export function StepActivityRecap({
                                             />
                                         )}
                                         <View style={styles.timeLineRow}>
-                                            <View
+                                            <G2View
                                                 style={[
                                                     styles.metaIconBadge,
                                                     { backgroundColor: theme.colors.primarySoft },
@@ -272,7 +273,7 @@ export function StepActivityRecap({
                                                     size={14}
                                                     color={theme.colors.primaryText}
                                                 />
-                                            </View>
+                                            </G2View>
                                             <View style={styles.timeLineContent}>
                                                 <Text
                                                     numberOfLines={1}
@@ -314,7 +315,7 @@ export function StepActivityRecap({
                                 {WEEK_PILLS.map((d) => {
                                     const active = allDays.includes(d.day);
                                     return (
-                                        <View
+                                        <G2View
                                             key={d.day}
                                             style={[
                                                 styles.weekDot,
@@ -340,14 +341,14 @@ export function StepActivityRecap({
                                             >
                                                 {d.label}
                                             </Text>
-                                        </View>
+                                        </G2View>
                                     );
                                 })}
                             </View>
-                        </View>
+                        </G2View>
 
                         {uncertainFields.length > 0 && (
-                            <View
+                            <G2View
                                 style={[
                                     styles.uncertainBox,
                                     {
@@ -371,13 +372,13 @@ export function StepActivityRecap({
                                 >
                                     Please check {uncertainFields.join(" & ")} before confirming.
                                 </Text>
-                            </View>
+                            </G2View>
                         )}
                     </LinearGradient>
-                </View>
+                </G2View>
 
                 {/* Grouped Settings-Style Card: Flexibility + Edit Links */}
-                <View
+                <G2View
                     style={[
                         styles.groupedCard,
                         {
@@ -396,7 +397,7 @@ export function StepActivityRecap({
                             },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
                                 { backgroundColor: theme.colors.primarySoft },
@@ -407,7 +408,7 @@ export function StepActivityRecap({
                                 size={18}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text
                                 numberOfLines={1}
@@ -458,7 +459,7 @@ export function StepActivityRecap({
                             },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
                                 { backgroundColor: theme.colors.primarySoft },
@@ -469,7 +470,7 @@ export function StepActivityRecap({
                                 size={18}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             numberOfLines={1}
                             style={[
@@ -513,7 +514,7 @@ export function StepActivityRecap({
                             },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
                                 { backgroundColor: theme.colors.primarySoft },
@@ -524,7 +525,7 @@ export function StepActivityRecap({
                                 size={18}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             numberOfLines={1}
                             style={[
@@ -568,7 +569,7 @@ export function StepActivityRecap({
                             { opacity: pressed ? 0.7 : 1 },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
                                 { backgroundColor: theme.colors.primarySoft },
@@ -579,7 +580,7 @@ export function StepActivityRecap({
                                 size={18}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             numberOfLines={1}
                             style={[
@@ -595,7 +596,7 @@ export function StepActivityRecap({
                             color={theme.colors.textSecondary}
                         />
                     </Pressable>
-                </View>
+                </G2View>
             </ScrollView>
 
             <SetupBottomBar
@@ -813,7 +814,7 @@ export function StepActivityRecap({
                                 </Pressable>
                             </View>
 
-                            <View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                            <G2View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
                                 <TimePicker
                                     value={minutesToTime12h(
                                         sheetTimeTab === "start" ? activeSlot.start : slotEnd
@@ -842,7 +843,7 @@ export function StepActivityRecap({
                                     showQuickChips={false}
                                     showPreviewBadge={false}
                                 />
-                            </View>
+                            </G2View>
 
                             <Button
                                 title="Done"
@@ -1036,7 +1037,7 @@ export function StepActivityRecap({
                                 </Pressable>
                             </View>
 
-                            <View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                            <G2View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
                                 <TimePicker
                                     value={minutesToTime12h(
                                         sheetTimeTab === "start" ? activeSlot.start : slotEnd
@@ -1065,7 +1066,7 @@ export function StepActivityRecap({
                                     showQuickChips={false}
                                     showPreviewBadge={false}
                                 />
-                            </View>
+                            </G2View>
 
                             {activity.slots.length > 1 && (
                                 <Button
@@ -1101,6 +1102,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 14 },
     recapCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         overflow: "hidden",
@@ -1125,6 +1127,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1150,6 +1153,7 @@ const styles = StyleSheet.create({
     },
     recapInfoCard: {
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         padding: 14,
         gap: 12,
@@ -1195,6 +1199,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1205,6 +1210,7 @@ const styles = StyleSheet.create({
         width: 26,
         height: 26,
         borderRadius: 8,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1214,10 +1220,12 @@ const styles = StyleSheet.create({
         gap: 8,
         padding: 10,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderLeftWidth: 3,
     },
     groupedCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         overflow: "hidden",
@@ -1233,6 +1241,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1267,6 +1276,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 52,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         alignItems: "center",
@@ -1287,6 +1297,7 @@ const styles = StyleSheet.create({
     },
     sheetPickerWrap: {
         borderRadius: 18,
+        borderCurve: "continuous",
         paddingVertical: 8,
         alignItems: "center",
     },

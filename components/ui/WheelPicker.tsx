@@ -12,6 +12,7 @@ import {
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "./G2View";
 
 export interface WheelPickerOption {
   label: string;
@@ -333,8 +334,8 @@ export const WheelPickerWrapper: React.FC<WheelPickerWrapperProps> = ({
   const theme = customTheme ?? contextTheme;
 
   return (
-    <View style={styles.wrapper}>
-      <View
+    <G2View style={styles.wrapper}>
+      <G2View
         pointerEvents="none"
         style={[
           styles.highlightBar,
@@ -344,7 +345,7 @@ export const WheelPickerWrapper: React.FC<WheelPickerWrapperProps> = ({
         ]}
       />
       <View style={styles.columnsRow}>{children}</View>
-    </View>
+    </G2View>
   );
 };
 
@@ -353,6 +354,7 @@ const styles = StyleSheet.create({
     position: "relative",
     height: CONTAINER_HEIGHT,
     borderRadius: 20,
+    borderCurve: "continuous",
     paddingHorizontal: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -365,6 +367,7 @@ const styles = StyleSheet.create({
     top: CENTER_OFFSET,
     height: ITEM_HEIGHT,
     borderRadius: 12,
+    borderCurve: "continuous",
   },
   columnsRow: {
     flexDirection: "row",

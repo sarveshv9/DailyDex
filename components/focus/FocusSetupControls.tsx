@@ -5,6 +5,7 @@ import { CrossPlatformSegmentedControl } from "../common/CrossPlatformSegmentedC
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
 import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
 
 export interface DurationOption {
   label: string;
@@ -128,7 +129,7 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
         </>
       ) : (
         <>
-          <View style={styles.pomodoroExplainerCard}>
+          <G2View style={styles.pomodoroExplainerCard}>
             <View style={styles.pomodoroExplainerTitleRow}>
               <Ionicons
                 name="sparkles-outline"
@@ -143,7 +144,7 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
               4 rounds of 25 min deep mindful focus, separated by 5 min
               restorative pauses, completing with an extended 15 min rest.
             </Text>
-          </View>
+          </G2View>
 
           {/* Standardized 56px Primary Action Button */}
           <PressableScale
@@ -199,6 +200,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     durationPillWrap: {
       flex: 1,
       borderRadius: themeTokens.borderRadius.lg,
+      borderCurve: "continuous",
     },
     durationPillActiveWrap: {
       ...Platform.select({
@@ -214,6 +216,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     durationPill: {
       height: 48,
       borderRadius: themeTokens.borderRadius.lg,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surfaceMuted,
       alignItems: "center",
@@ -234,6 +237,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
       borderRadius: theme.borderRadius.lg,
+      borderCurve: "continuous",
       width: "100%",
       overflow: "hidden",
       padding: themeTokens.spacing.lg,

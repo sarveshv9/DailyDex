@@ -18,6 +18,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useTimerRemainingSeconds } from "../../hooks/useTimerRemainingSeconds";
 import { useTimerStore } from "../../stores/timerStore";
 import { blendOpaque, hexToRgba } from "../../utils/color";
+import { G2View } from "../ui/G2View";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -384,7 +385,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
             accessibilityValue={{ min: 0, max: totalDuration, now: displayTime }}
           >
             {/* Session Status Tag */}
-            <View
+            <G2View
               style={[
                 styles.statusTag,
                 { backgroundColor: theme.colors.primarySoft },
@@ -399,7 +400,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
               >
                 {statusInfo.label}
               </Text>
-            </View>
+            </G2View>
 
             {/* Tabular Timer Text */}
             <Text
@@ -498,6 +499,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 16,
+    borderCurve: "continuous",
     marginBottom: 8,
   },
   statusTagText: {

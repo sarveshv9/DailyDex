@@ -16,6 +16,7 @@ import { themeTokens } from "../constants/themeTokens";
 import { useTheme } from "../context/ThemeContext";
 import { useSettings } from "../context/SettingsContext";
 import { Theme } from "../styles/shared";
+import { G2View } from "../components/ui/G2View";
 
 export default function SettingsScreen() {
   const { theme } = useTheme();
@@ -67,14 +68,14 @@ export default function SettingsScreen() {
         accessibilityLabel={label}
       >
         <View style={styles.rowLeft}>
-          <View
+          <G2View
             style={[
               styles.iconContainer,
               { backgroundColor: theme.colors.primarySoft },
             ]}
           >
             <Ionicons name={icon} size={20} color={theme.colors.primary} />
-          </View>
+          </G2View>
           <Text style={styles.rowLabel}>{label}</Text>
         </View>
         <AppSwitch
@@ -120,14 +121,14 @@ export default function SettingsScreen() {
       accessibilityLabel={label}
     >
       <View style={styles.rowLeft}>
-        <View
+        <G2View
           style={[
             styles.iconContainer,
             { backgroundColor: theme.colors.primarySoft },
           ]}
         >
           <Ionicons name={icon} size={20} color={theme.colors.primary} />
-        </View>
+        </G2View>
         <Text style={styles.rowLabel}>{label}</Text>
       </View>
       {rightValue ? (
@@ -168,7 +169,7 @@ export default function SettingsScreen() {
 
         {/* Notifications Section */}
         <Text style={styles.sectionTitle}>Notifications</Text>
-        <View style={styles.group}>
+        <G2View style={styles.group}>
           {renderSwitchRow(
             "notifications-outline",
             "Routine Reminders",
@@ -176,11 +177,11 @@ export default function SettingsScreen() {
             () => toggleNotification("taskReminders"),
             true
           )}
-        </View>
+        </G2View>
 
         {/* Interaction / Haptics Section */}
         <Text style={styles.sectionTitle}>Touch feedback</Text>
-        <View style={styles.group}>
+        <G2View style={styles.group}>
           {renderSwitchRow(
             "finger-print-outline",
             "Haptic Feedback",
@@ -188,11 +189,11 @@ export default function SettingsScreen() {
             handleToggleHaptics,
             true
           )}
-        </View>
+        </G2View>
 
         {/* About & Legal Section */}
         <Text style={styles.sectionTitle}>About & legal</Text>
-        <View style={styles.group}>
+        <G2View style={styles.group}>
           {renderNavRow(
             "document-text-outline",
             "Privacy Policy",
@@ -210,7 +211,7 @@ export default function SettingsScreen() {
             true,
             "v1.0.0 (Offline)"
           )}
-        </View>
+        </G2View>
 
         <View style={{ height: 60 }} />
       </ScrollView>
@@ -272,6 +273,7 @@ const makeStyles = (theme: Theme) =>
     group: {
       backgroundColor: theme.colors.surface,
       borderRadius: 24,
+      borderCurve: "continuous",
       overflow: "hidden",
       marginBottom: 32,
       borderWidth: 1,
@@ -311,6 +313,7 @@ const makeStyles = (theme: Theme) =>
       width: 36,
       height: 36,
       borderRadius: 12,
+      borderCurve: "continuous",
       alignItems: "center",
       justifyContent: "center",
     },

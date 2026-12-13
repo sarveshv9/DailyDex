@@ -25,6 +25,7 @@ import { SetupBottomBar } from "../SetupBottomBar";
 import { useTheme } from "../../../context/ThemeContext";
 import { themeTokens } from "../../../constants/themeTokens";
 import * as Haptics from "../../../utils/haptics";
+import { G2View, RNAnimatedG2View } from "../../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -367,7 +368,7 @@ export function StepPick({
 
                     {/* Collapsible Search Input */}
                     {isSearchOpen && (
-                        <View
+                        <G2View
                             style={[
                                 styles.searchBox,
                                 {
@@ -409,7 +410,7 @@ export function StepPick({
                                     />
                                 </Pressable>
                             )}
-                        </View>
+                        </G2View>
                     )}
 
                     {/* Main Habits List */}
@@ -589,7 +590,7 @@ export function StepPick({
 
             {/* Floating Toast Alert */}
             {toast && (
-                <Animated.View
+                <RNAnimatedG2View
                     style={[
                         styles.toastContainer,
                         {
@@ -644,7 +645,7 @@ export function StepPick({
                             </Text>
                         </Pressable>
                     )}
-                </Animated.View>
+                </RNAnimatedG2View>
             )}
         </View>
     );
@@ -718,6 +719,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         height: 48,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
     },
     searchInput: {
@@ -752,6 +754,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingVertical: 12,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         marginVertical: 8,
         minHeight: 46,
@@ -766,6 +769,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingVertical: 14,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderStyle: "dashed",
         marginTop: 8,
@@ -793,6 +797,7 @@ const styles = StyleSheet.create({
         height: 56,
         paddingHorizontal: 24,
         borderRadius: 22,
+        borderCurve: "continuous",
         borderWidth: 1,
         flexDirection: "row",
         alignItems: "center",
@@ -806,6 +811,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 56,
         borderRadius: 22,
+        borderCurve: "continuous",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -829,6 +835,7 @@ const styles = StyleSheet.create({
         paddingVertical: 13,
         paddingHorizontal: 18,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 1,
         shadowColor: themeTokens.colors.shadow,
         shadowOffset: { width: 0, height: 4 },

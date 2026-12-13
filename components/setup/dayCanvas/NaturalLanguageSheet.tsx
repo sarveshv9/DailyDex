@@ -26,6 +26,7 @@ import { ParsedDayBlock, parseRoutineDescription } from "../../../utils/routineP
 import { getRoutineIcon } from "../../../utils/utils";
 import { ModalSheet } from "../../ui/ModalSheet";
 import { computeEndTime, formatLongDuration } from "../dayCanvasUtils";
+import { G2View } from "../../ui/G2View";
 
 interface NaturalLanguageSheetProps {
     visible: boolean;
@@ -180,7 +181,7 @@ export function NaturalLanguageSheet({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.content}
             >
-                <View
+                <G2View
                     style={[
                         styles.inputContainer,
                         {
@@ -344,10 +345,10 @@ export function NaturalLanguageSheet({
                             </Text>
                         </Pressable>
                     </View>
-                </View>
+                </G2View>
 
                 {speechError && (
-                    <View
+                    <G2View
                         style={[
                             styles.noticeBox,
                             styles.speechErrorBox,
@@ -386,7 +387,7 @@ export function NaturalLanguageSheet({
                                 color={theme.colors.textSecondary}
                             />
                         </Pressable>
-                    </View>
+                    </G2View>
                 )}
 
                 {/* Try example button */}
@@ -459,7 +460,7 @@ export function NaturalLanguageSheet({
                 </Pressable>
 
                 {parseNotice && (
-                    <View
+                    <G2View
                         style={[
                             styles.noticeBox,
                             {
@@ -476,7 +477,7 @@ export function NaturalLanguageSheet({
                         >
                             {parseNotice}
                         </Text>
-                    </View>
+                    </G2View>
                 )}
 
                 {/* Editable Confirmation Preview */}
@@ -550,14 +551,14 @@ export function NaturalLanguageSheet({
                                             },
                                         ]}
                                     >
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.previewIcon,
                                                 { backgroundColor: softTint },
                                             ]}
                                         >
                                             <Ionicons name={iconName} size={16} color={accentColor} />
-                                        </View>
+                                        </G2View>
 
                                         <View style={{ flex: 1 }}>
                                             <View style={styles.previewCardTop}>
@@ -659,6 +660,7 @@ const styles = StyleSheet.create({
     },
     inputContainer: {
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
         overflow: "hidden",
     },
@@ -748,6 +750,7 @@ const styles = StyleSheet.create({
         gap: 6,
         height: 44,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
     },
     extractBtnText: {
         fontSize: 14,
@@ -755,6 +758,7 @@ const styles = StyleSheet.create({
     noticeBox: {
         padding: 12,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
     },
     noticeText: {
@@ -790,12 +794,14 @@ const styles = StyleSheet.create({
         gap: 10,
         padding: 10,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
     },
     previewIcon: {
         width: 32,
         height: 32,
         borderRadius: 9,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -827,6 +833,7 @@ const styles = StyleSheet.create({
         gap: 6,
         height: 48,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         marginTop: 4,
     },
     confirmBtnText: {

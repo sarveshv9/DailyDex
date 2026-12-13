@@ -6,6 +6,7 @@ import { Theme, getSharedStyles } from "../../styles/shared";
 import { showDialog } from "../../stores/dialogStore";
 import * as Haptics from "../../utils/haptics";
 import { ModalSheet } from "../ui/ModalSheet";
+import { G2View } from "../ui/G2View";
 
 export type UserShape = {
   name: string;
@@ -78,7 +79,7 @@ export const SettingModal = ({
       <Text style={shared.inputLabel}>
         {label}
       </Text>
-      <View
+      <G2View
         style={[
           shared.inputWrapper,
           {
@@ -107,7 +108,7 @@ export const SettingModal = ({
             },
           ]}
         />
-      </View>
+      </G2View>
     </View>
   );
 
@@ -121,20 +122,22 @@ export const SettingModal = ({
       >
         {/* Avatar Squircle Preview */}
         <View style={{ alignItems: "center", marginBottom: 24 }}>
-          <View
+          <G2View
             style={{
               padding: 4,
               borderRadius: 28,
+              borderCurve: "continuous",
               backgroundColor: theme.colors.primarySoft,
               borderWidth: 2,
               borderColor: theme.colors.primary,
             }}
           >
-            <View
+            <G2View
               style={{
                 width: 76,
                 height: 76,
                 borderRadius: 24,
+                borderCurve: "continuous",
                 backgroundColor: theme.colors.primary,
                 alignItems: "center",
                 justifyContent: "center",
@@ -149,8 +152,8 @@ export const SettingModal = ({
               >
                 {previewInitial}
               </Text>
-            </View>
-          </View>
+            </G2View>
+          </G2View>
           <Text
             style={{
               marginTop: 10,

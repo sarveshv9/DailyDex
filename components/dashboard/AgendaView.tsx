@@ -33,6 +33,7 @@ import {
     getTaskColor,
     normalizeDay,
 } from './calendarUtils';
+import { G2View } from "../ui/G2View";
 
 const INITIAL_RADIUS = 60;
 const CHUNK_DAYS = 60;
@@ -183,7 +184,7 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
 }) => {
     if (row.kind === 'empty' || !row.item) {
         return (
-            <View
+            <G2View
                 style={[
                     styles.emptyRow,
                     {
@@ -200,7 +201,7 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                 <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.lightItalic }]}>
                     No rituals scheduled
                 </Text>
-            </View>
+            </G2View>
         );
     }
 
@@ -486,7 +487,7 @@ const AgendaSectionHeader = memo<{
     const headerInner = (
         <>
             <View style={styles.sectionHeaderLeft}>
-                <View
+                <G2View
                     style={[
                         styles.dayNumPill,
                         isToday
@@ -509,7 +510,7 @@ const AgendaSectionHeader = memo<{
                     >
                         {d.getDate()}
                     </Text>
-                </View>
+                </G2View>
                 <View>
                     <Text
                         style={[
@@ -535,7 +536,7 @@ const AgendaSectionHeader = memo<{
                     </Text>
                 </View>
                 {isToday && (
-                    <View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
+                    <G2View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
                         <Text
                             style={[
                                 styles.todayBadgeText,
@@ -544,12 +545,12 @@ const AgendaSectionHeader = memo<{
                         >
                             TODAY
                         </Text>
-                    </View>
+                    </G2View>
                 )}
             </View>
             <View style={styles.sectionHeaderRight}>
                 {section.taskCount > 0 && (
-                    <View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
+                    <G2View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
                         <Text
                             style={[
                                 styles.sectionCount,
@@ -558,7 +559,7 @@ const AgendaSectionHeader = memo<{
                         >
                             {section.taskCount} {section.taskCount === 1 ? 'task' : 'tasks'}
                         </Text>
-                    </View>
+                    </G2View>
                 )}
                 <DayHeaderChevron
                     isCollapsed={isCollapsed}
@@ -1342,6 +1343,7 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -1361,6 +1363,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 6,
+        borderCurve: "continuous",
     },
     todayBadgeText: {
         fontSize: 10,
@@ -1370,6 +1373,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 10,
+        borderCurve: "continuous",
     },
     sectionCount: {
         fontSize: 11,
@@ -1386,6 +1390,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 12,
+        borderCurve: "continuous",
     },
     emptyText: {
         fontSize: 12.5,

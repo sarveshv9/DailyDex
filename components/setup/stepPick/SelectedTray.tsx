@@ -12,6 +12,7 @@ import { useTheme } from "../../../context/ThemeContext";
 import { themeTokens } from "../../../constants/themeTokens";
 import { getRoutineIcon } from "../../../utils/utils";
 import * as Haptics from "../../../utils/haptics";
+import { G2View } from "../../ui/G2View";
 
 interface SelectedTrayProps {
     selected: string[];
@@ -195,7 +196,7 @@ export function SelectedTray({
 
             {/* Gentle 10+ Nudge */}
             {count >= 10 && (
-                <View
+                <G2View
                     style={[
                         styles.nudgeBanner,
                         {
@@ -222,7 +223,7 @@ export function SelectedTray({
                         Start with fewer for better consistency. Around 5 works
                         well.
                     </Text>
-                </View>
+                </G2View>
             )}
         </View>
     );
@@ -300,6 +301,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 8,
         borderRadius: 12,
+        borderCurve: "continuous",
         borderWidth: 1,
     },
     nudgeText: {

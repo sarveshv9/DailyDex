@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 export interface FocusConfirmModalProps {
   visible: boolean;
@@ -42,7 +43,7 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
           onPress={onClose}
         />
 
-        <View style={styles.modalCard}>
+        <G2View style={styles.modalCard}>
           <View
             style={[
               styles.modalIconCircle,
@@ -181,7 +182,7 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
               </>
             )}
           </View>
-        </View>
+        </G2View>
       </View>
     </Modal>
   );
@@ -202,6 +203,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: "100%",
       maxWidth: 360,
       borderRadius: themeTokens.borderRadius.xl,
+      borderCurve: "continuous",
       overflow: "hidden",
       borderWidth: 0,
       backgroundColor: theme.colors.surface,

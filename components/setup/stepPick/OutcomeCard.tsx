@@ -22,6 +22,7 @@ import { useTheme } from "../../../context/ThemeContext";
 import { themeTokens } from "../../../constants/themeTokens";
 import { getRoutineIcon } from "../../../utils/utils";
 import * as Haptics from "../../../utils/haptics";
+import { G2View, AnimatedG2View } from "../../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -77,7 +78,7 @@ export function OutcomeCard({
     };
 
     return (
-        <Animated.View
+        <AnimatedG2View
             entering={
                 reduceMotion
                     ? undefined
@@ -198,7 +199,7 @@ export function OutcomeCard({
                             {commitment}
                         </Text>
                         {isFullySelected ? (
-                            <View
+                            <G2View
                                 style={[
                                     styles.packStateChip,
                                     { backgroundColor: theme.colors.primarySoft },
@@ -217,9 +218,9 @@ export function OutcomeCard({
                                 >
                                     All added
                                 </Text>
-                            </View>
+                            </G2View>
                         ) : isPartiallySelected ? (
-                            <View
+                            <G2View
                                 style={[
                                     styles.packStateChip,
                                     { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.primary, borderWidth: 1 },
@@ -233,7 +234,7 @@ export function OutcomeCard({
                                 >
                                     {checkedHabits.length}/{pack.habits.length} selected
                                 </Text>
-                            </View>
+                            </G2View>
                         ) : null}
                     </View>
 
@@ -441,7 +442,7 @@ export function OutcomeCard({
                                     ]}
                                 >
                                     <View style={styles.habitRowLeft}>
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.habitRowIconBubble,
                                                 {
@@ -463,7 +464,7 @@ export function OutcomeCard({
                                                         : theme.colors.primary
                                                 }
                                             />
-                                        </View>
+                                        </G2View>
                                         <View style={{ flex: 1 }}>
                                             <Text
                                                 style={[
@@ -498,7 +499,7 @@ export function OutcomeCard({
                                     </View>
 
                                     {/* Checkbox box */}
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.checkboxBox,
                                             {
@@ -528,20 +529,21 @@ export function OutcomeCard({
                                                 />
                                             </Animated.View>
                                         )}
-                                    </View>
+                                    </G2View>
                                 </Pressable>
                             );
                         })}
                     </View>
                 </View>
             )}
-        </Animated.View>
+        </AnimatedG2View>
     );
 }
 
 const styles = StyleSheet.create({
     cardContainer: {
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         marginBottom: 14,
         overflow: "hidden",
@@ -623,6 +625,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 12,
+        borderCurve: "continuous",
     },
     packStateChipText: {
         fontSize: 11,
@@ -693,6 +696,7 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         paddingHorizontal: 12,
         borderRadius: 12,
+        borderCurve: "continuous",
         borderWidth: 1,
         minHeight: 48,
     },
@@ -706,6 +710,7 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",
@@ -721,6 +726,7 @@ const styles = StyleSheet.create({
         width: 22,
         height: 22,
         borderRadius: 7,
+        borderCurve: "continuous",
         borderWidth: 2,
         alignItems: "center",
         justifyContent: "center",

@@ -19,6 +19,7 @@ import { formatDuration } from "../../utils/timeMath";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 interface StepActivityTimeProps {
     activity: DraftActivity;
@@ -124,7 +125,7 @@ export function StepActivityTime({
                 />
 
                 {/* Visual Time Range Hero Card */}
-                <View
+                <G2View
                     style={[
                         styles.heroCard,
                         { borderColor: theme.colors.divider },
@@ -205,9 +206,9 @@ export function StepActivityTime({
                             </Text>
                         </View>
                     </LinearGradient>
-                </View>
+                </G2View>
 
-                <View
+                <G2View
                     style={[
                         styles.sectionCard,
                         {
@@ -287,7 +288,7 @@ export function StepActivityTime({
                         </Pressable>
                     </View>
 
-                    <View
+                    <G2View
                         style={[
                             styles.pickerWrap,
                             { backgroundColor: theme.colors.surfaceMuted },
@@ -299,8 +300,8 @@ export function StepActivityTime({
                             showQuickChips={false}
                             showPreviewBadge={false}
                         />
-                    </View>
-                </View>
+                    </G2View>
+                </G2View>
             </ScrollView>
 
             <SetupBottomBar
@@ -320,6 +321,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 14 },
     heroCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         overflow: "hidden",
@@ -364,6 +366,7 @@ const styles = StyleSheet.create({
     },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         padding: 18,
@@ -392,5 +395,5 @@ const styles = StyleSheet.create({
         zIndex: 1,
     },
     timeTabLabel: { fontSize: 13 },
-    pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 10 },
+    pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, borderCurve: "continuous", paddingVertical: 10 },
 });

@@ -6,6 +6,7 @@ import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
 import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
 
 export interface FocusCompletionCardProps {
   durationMinutes: number;
@@ -106,7 +107,7 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
       }
       style={styles.completionSection}
     >
-      <View style={styles.completionCard}>
+      <G2View style={styles.completionCard}>
         <Animated.View
           entering={
             reduceMotion
@@ -136,7 +137,7 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
             {durationMinutes} minutes logged to your journey
           </Text>
         </View>
-      </View>
+      </G2View>
 
       {/* Primary Action Button */}
       <PressableScale
@@ -191,6 +192,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderWidth: 0,
       width: "100%",
       borderRadius: themeTokens.borderRadius.xl,
+      borderCurve: "continuous",
       overflow: "hidden",
       padding: themeTokens.spacing.xl,
       alignItems: "center",

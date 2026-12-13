@@ -1,8 +1,8 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BackHandler,
     Modal,
@@ -19,38 +19,37 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MOTION } from "../constants/motion";
-import { useTheme } from "../context/ThemeContext";
-import { Theme } from "../styles/shared";
-import { Button } from "../components/ui/Button";
-import { showDialog } from "../stores/dialogStore";
-import { useSetupStore } from "../stores/setupStore";
-import * as Haptics from "../utils/haptics";
-import { scheduleRoutineNotifications } from "../utils/notifications";
-import { RoutineItem } from "../utils/utils";
-import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 import { SkyBackground, StepTime } from "../components/SetupTimeSteps";
-import { PokemonWelcome } from "../components/setup/PokemonWelcome";
 import { AddHabitModal } from "../components/setup/AddHabitModal";
-import { TEMPLATES } from "../components/setup/stepPick/templates";
-import { ActivityTemplate } from "../components/setup/stepPick/types";
 import {
     PhaseProgressIndicator,
     SetupPhase,
 } from "../components/setup/PhaseProgressIndicator";
-import { StepDayVariation } from "../components/setup/StepDayVariation";
-import { StepDayCapture } from "../components/setup/StepDayCapture";
+import { PokemonWelcome } from "../components/setup/PokemonWelcome";
 import { StepActivityDays } from "../components/setup/StepActivityDays";
+import { StepActivityRecap } from "../components/setup/StepActivityRecap";
+import { StepActivitySplits } from "../components/setup/StepActivitySplits";
 import { StepActivityTime } from "../components/setup/StepActivityTime";
 import { StepActivityVariation } from "../components/setup/StepActivityVariation";
-import { StepActivitySplits } from "../components/setup/StepActivitySplits";
-import { StepActivityRecap } from "../components/setup/StepActivityRecap";
+import { StepDayCapture } from "../components/setup/StepDayCapture";
+import { StepDayVariation } from "../components/setup/StepDayVariation";
+import { StepDone } from "../components/setup/StepDone";
 import { StepExtras } from "../components/setup/StepExtras";
 import { StepGoals } from "../components/setup/StepGoals";
-import { StepTimelineReview } from "../components/setup/StepTimelineReview";
 import { StepHarmonize } from "../components/setup/StepHarmonize";
 import { StepReview } from "../components/setup/StepReview";
-import { StepDone } from "../components/setup/StepDone";
+import { StepTimelineReview } from "../components/setup/StepTimelineReview";
+import { TEMPLATES } from "../components/setup/stepPick/templates";
+import { ActivityTemplate } from "../components/setup/stepPick/types";
+import { Button } from "../components/ui/Button";
+import { MOTION } from "../constants/motion";
+import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
+import { useTheme } from "../context/ThemeContext";
+import { showDialog } from "../stores/dialogStore";
+import { useSetupStore } from "../stores/setupStore";
+import { Theme } from "../styles/shared";
+import * as Haptics from "../utils/haptics";
+import { scheduleRoutineNotifications } from "../utils/notifications";
 import {
     ALL_DAYS,
     compileDraftToRoutines,
@@ -64,39 +63,36 @@ import {
     SetupDraft,
     timeStrToMinutes,
 } from "../utils/setupDraft";
+import { RoutineItem } from "../utils/utils";
+import { G2View } from "../components/ui/G2View";
 export {
-    DraftItem,
-    ScheduleConflict,
-    ScheduleOverflowInfo,
-    parseToMinutes,
-    formatMinutesToTime,
     computeRoutineConflicts,
-    computeScheduleOverflow,
-    formatOverflowMessage,
+    computeScheduleOverflow, DraftItem, formatMinutesToTime, formatOverflowMessage,
     harmonizeRoutines,
     MergeRoutinesOptions,
-    mergeRoutinesWithSelection,
+    mergeRoutinesWithSelection, parseToMinutes, ScheduleConflict,
+    ScheduleOverflowInfo
 } from "../utils/setupRoutines";
 
 export interface StepDescriptor {
     id: string;
     kind:
-        | "welcome"
-        | "wake"
-        | "sleep"
-        | "day-variation"
-        | "day-capture"
-        | "activity-days"
-        | "activity-time"
-        | "activity-variation"
-        | "activity-splits"
-        | "activity-recap"
-        | "extras"
-        | "goals"
-        | "timeline-review"
-        | "harmonize"
-        | "final-review"
-        | "done";
+    | "welcome"
+    | "wake"
+    | "sleep"
+    | "day-variation"
+    | "day-capture"
+    | "activity-days"
+    | "activity-time"
+    | "activity-variation"
+    | "activity-splits"
+    | "activity-recap"
+    | "extras"
+    | "goals"
+    | "timeline-review"
+    | "harmonize"
+    | "final-review"
+    | "done";
     phase: SetupPhase;
     activityId?: string;
     shouldShow: (draft: SetupDraft) => boolean;
@@ -502,10 +498,10 @@ export default function SetupScreen() {
                     currentStep.id === "sleep"
                         ? "light"
                         : currentStep.id === "wake"
-                        ? "dark"
-                        : theme.isDarkMode
-                        ? "light"
-                        : "dark"
+                            ? "dark"
+                            : theme.isDarkMode
+                                ? "light"
+                                : "dark"
                 }
                 animated
             />
@@ -603,369 +599,369 @@ export default function SetupScreen() {
             </Animated.View>
 
             {currentStep.id !== "welcome" && !isTimeStep && (
-            <View style={styles.stepsViewport}>
-            <Animated.View style={[styles.stepContainer, stepTransitionStyle]}>
+                <View style={styles.stepsViewport}>
+                    <Animated.View style={[styles.stepContainer, stepTransitionStyle]}>
 
-            {currentStep.kind === "day-variation" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepDayVariation
-                        dayProfile={draft.dayProfile}
-                        onChangeDayProfile={(nextProfile) =>
-                            setDraft((prev) => ({ ...prev, dayProfile: nextProfile }))
-                        }
-                        onContinue={() => goNext()}
-                        onBack={goBack}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                </Animated.View>
-            )}
+                        {currentStep.kind === "day-variation" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepDayVariation
+                                    dayProfile={draft.dayProfile}
+                                    onChangeDayProfile={(nextProfile) =>
+                                        setDraft((prev) => ({ ...prev, dayProfile: nextProfile }))
+                                    }
+                                    onContinue={() => goNext()}
+                                    onBack={goBack}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                            </Animated.View>
+                        )}
 
-            {currentStep.kind === "day-capture" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepDayCapture
-                        draft={draft}
-                        onChangeDraft={(next) => setDraft(next)}
-                        onContinue={(updated) => goNext(updated)}
-                        onBack={goBack}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                </Animated.View>
-            )}
+                        {currentStep.kind === "day-capture" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepDayCapture
+                                    draft={draft}
+                                    onChangeDraft={(next) => setDraft(next)}
+                                    onContinue={(updated) => goNext(updated)}
+                                    onBack={goBack}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                            </Animated.View>
+                        )}
 
-            {currentStep.kind === "activity-days" && currentStep.activityId && (() => {
-                const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
-                const act = draft.activities[actIdx];
-                if (!act) return null;
-                return (
-                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                        <StepActivityDays
-                            activity={act}
-                            activityIndex={actIdx}
-                            totalActivities={draft.activities.length}
-                            onUpdateActivity={(updated) =>
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: prev.activities.map((a) =>
-                                        a.id === updated.id ? updated : a
-                                    ),
-                                }))
-                            }
-                            onRemoveActivity={() => {
-                                const nextActivities = draft.activities.filter((a) => a.id !== act.id);
-                                const nextDraft = { ...draft, activities: nextActivities };
-                                setDraft(nextDraft);
-                                goNext(nextDraft);
-                            }}
-                            onContinue={(confirmed) => {
-                                const nextDraft = {
-                                    ...draft,
-                                    activities: draft.activities.map((a) =>
-                                        a.id === confirmed.id ? confirmed : a
-                                    ),
-                                };
-                                goNext(nextDraft);
-                            }}
-                            onBack={goBack}
-                            onSkipAll={() => setSkipModalVisible(true)}
-                        />
-                    </Animated.View>
-                );
-            })()}
-
-            {currentStep.kind === "activity-time" && currentStep.activityId && (() => {
-                const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
-                const act = draft.activities[actIdx];
-                if (!act) return null;
-                return (
-                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                        <StepActivityTime
-                            activity={act}
-                            activityIndex={actIdx}
-                            totalActivities={draft.activities.length}
-                            onUpdateActivity={(updated) =>
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: prev.activities.map((a) =>
-                                        a.id === updated.id ? updated : a
-                                    ),
-                                }))
-                            }
-                            onContinue={(confirmed) => {
-                                const nextDraft = {
-                                    ...draft,
-                                    activities: draft.activities.map((a) =>
-                                        a.id === confirmed.id ? confirmed : a
-                                    ),
-                                };
-                                goNext(nextDraft);
-                            }}
-                            onBack={goBack}
-                            onSkipAll={() => setSkipModalVisible(true)}
-                        />
-                    </Animated.View>
-                );
-            })()}
-
-            {currentStep.kind === "activity-variation" && currentStep.activityId && (() => {
-                const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
-                const act = draft.activities[actIdx];
-                if (!act) return null;
-                return (
-                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                        <StepActivityVariation
-                            activity={act}
-                            activityIndex={actIdx}
-                            totalActivities={draft.activities.length}
-                            onUpdateActivity={(updated) =>
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: prev.activities.map((a) =>
-                                        a.id === updated.id ? updated : a
-                                    ),
-                                }))
-                            }
-                            onContinue={(confirmed) => {
-                                const nextDraft = {
-                                    ...draft,
-                                    activities: draft.activities.map((a) =>
-                                        a.id === confirmed.id ? confirmed : a
-                                    ),
-                                };
-                                goNext(nextDraft);
-                            }}
-                            onBack={goBack}
-                            onSkipAll={() => setSkipModalVisible(true)}
-                        />
-                    </Animated.View>
-                );
-            })()}
-
-            {currentStep.kind === "activity-splits" && currentStep.activityId && (() => {
-                const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
-                const act = draft.activities[actIdx];
-                if (!act) return null;
-                return (
-                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                        <StepActivitySplits
-                            activity={act}
-                            activityIndex={actIdx}
-                            totalActivities={draft.activities.length}
-                            onUpdateActivity={(updated) =>
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: prev.activities.map((a) =>
-                                        a.id === updated.id ? updated : a
-                                    ),
-                                }))
-                            }
-                            onContinue={() => goNext()}
-                            onBack={goBack}
-                            onSkipAll={() => setSkipModalVisible(true)}
-                        />
-                    </Animated.View>
-                );
-            })()}
-
-            {currentStep.kind === "activity-recap" && currentStep.activityId && (() => {
-                const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
-                const act = draft.activities[actIdx];
-                if (!act) return null;
-                return (
-                    <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                        <StepActivityRecap
-                            activity={act}
-                            activityIndex={actIdx}
-                            totalActivities={draft.activities.length}
-                            onUpdateActivity={(updated) =>
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: prev.activities.map((a) =>
-                                        a.id === updated.id ? updated : a
-                                    ),
-                                }))
-                            }
-                            onEditField={(field) => goToStep(`activity-${field}:${act.id}`)}
-                            onConfirm={(confirmed) => {
-                                const nextDraft = {
-                                    ...draft,
-                                    activities: draft.activities.map((a) =>
-                                        a.id === confirmed.id ? confirmed : a
-                                    ),
-                                };
-                                goNext(nextDraft);
-                            }}
-                            onBack={goBack}
-                            onSkipAll={() => setSkipModalVisible(true)}
-                        />
-                    </Animated.View>
-                );
-            })()}
-
-            {currentStep.kind === "extras" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepExtras
-                        draft={draft}
-                        onChangeDraft={(next) => setDraft(next)}
-                        onContinue={() => goNext()}
-                        onBack={goBack}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                </Animated.View>
-            )}
-
-            {currentStep.kind === "goals" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepGoals
-                        draft={draft}
-                        onChangeDraft={(next) => setDraft(next)}
-                        onContinue={(updated) => goNext(updated)}
-                        onBack={goBack}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                </Animated.View>
-            )}
-
-            {currentStep.kind === "timeline-review" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepTimelineReview
-                        draft={draft}
-                        initialDay={timelineFocusDay}
-                        onChangeDraft={(next) => setDraft(next)}
-                        onContinue={() => {
-                            setTimelineFocusDay(undefined);
-                            goNext();
-                        }}
-                        onBack={goBack}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                </Animated.View>
-            )}
-
-            {currentStep.kind === "harmonize" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepHarmonize
-                        draft={draft}
-                        onChangeDraft={(next) => setDraft(next)}
-                        onResolvedContinue={(updated) => goNext(updated)}
-                        onAdjustMyself={(day) => {
-                            setTimelineFocusDay(day);
-                            goToStep("timeline-review");
-                        }}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                </Animated.View>
-            )}
-
-            {currentStep.kind === "final-review" && (
-                <Animated.View key={currentStep.id} style={styles.stepContainer}>
-                    <StepReview
-                        draft={draft}
-                        onChangeDraft={(next) => setDraft(next)}
-                        onOpenAddHabit={() => setAddHabitModalVisible(true)}
-                        onContinue={() => goToStep("done")}
-                        onBack={goBack}
-                        onSkipAll={() => setSkipModalVisible(true)}
-                    />
-                    <AddHabitModal
-                        visible={addHabitModalVisible}
-                        selectedTasks={draft.activities.map((a) => a.title)}
-                        customActivities={customActivities}
-                        onToggleTask={(taskName) => {
-                            const norm = normalizeActivityTitle(taskName);
-                            const exists = draft.activities.find(
-                                (a) => normalizeActivityTitle(a.title) === norm
+                        {currentStep.kind === "activity-days" && currentStep.activityId && (() => {
+                            const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
+                            const act = draft.activities[actIdx];
+                            if (!act) return null;
+                            return (
+                                <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                    <StepActivityDays
+                                        activity={act}
+                                        activityIndex={actIdx}
+                                        totalActivities={draft.activities.length}
+                                        onUpdateActivity={(updated) =>
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: prev.activities.map((a) =>
+                                                    a.id === updated.id ? updated : a
+                                                ),
+                                            }))
+                                        }
+                                        onRemoveActivity={() => {
+                                            const nextActivities = draft.activities.filter((a) => a.id !== act.id);
+                                            const nextDraft = { ...draft, activities: nextActivities };
+                                            setDraft(nextDraft);
+                                            goNext(nextDraft);
+                                        }}
+                                        onContinue={(confirmed) => {
+                                            const nextDraft = {
+                                                ...draft,
+                                                activities: draft.activities.map((a) =>
+                                                    a.id === confirmed.id ? confirmed : a
+                                                ),
+                                            };
+                                            goNext(nextDraft);
+                                        }}
+                                        onBack={goBack}
+                                        onSkipAll={() => setSkipModalVisible(true)}
+                                    />
+                                </Animated.View>
                             );
-                            if (exists) {
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: prev.activities.filter((a) => a.id !== exists.id),
-                                }));
-                            } else {
-                                const tpl = [...TEMPLATES, ...customActivities].find(
-                                    (t) => normalizeActivityTitle(t.task) === norm
-                                );
-                                const newAct: DraftActivity = {
-                                    id: `habit-${Date.now()}`,
-                                    title: tpl?.task ?? taskName,
-                                    kind: "preset",
-                                    source: "manual",
-                                    flexibility: getDefaultFlexibility(taskName, "manual"),
-                                    imageKey: tpl?.imageKey ?? "star",
-                                    description: tpl?.description ?? "",
-                                    slots: [
-                                        {
-                                            id: `slot-h-${Date.now()}`,
-                                            days: [...ALL_DAYS],
-                                            start: tpl?.defaultTime
-                                                ? timeStrToMinutes(tpl.defaultTime)
-                                                : 9 * 60,
-                                            duration: tpl?.minutes ?? 30,
-                                            repeat: { everyNWeeks: 1 },
-                                        },
-                                    ],
-                                    fieldStatus: {
-                                        days: "user-confirmed",
-                                        time: "user-confirmed",
-                                        variation: "user-confirmed",
-                                    },
-                                };
-                                setDraft((prev) => ({
-                                    ...prev,
-                                    activities: [...prev.activities, newAct],
-                                }));
-                            }
-                        }}
-                        onAddCustom={(activity: ActivityTemplate) => {
-                            addCustomActivity(activity);
-                            const newAct: DraftActivity = {
-                                id: `habit-c-${Date.now()}`,
-                                title: activity.task,
-                                kind: "custom",
-                                source: "manual",
-                                flexibility: getDefaultFlexibility(activity.task, "manual"),
-                                imageKey: activity.imageKey,
-                                description: activity.description,
-                                slots: [
-                                    {
-                                        id: `slot-hc-${Date.now()}`,
-                                        days: [...ALL_DAYS],
-                                        start: timeStrToMinutes(activity.defaultTime),
-                                        duration: activity.minutes ?? 30,
-                                        repeat: { everyNWeeks: 1 },
-                                    },
-                                ],
-                                fieldStatus: {
-                                    days: "user-confirmed",
-                                    time: "user-confirmed",
-                                    variation: "user-confirmed",
-                                },
-                            };
-                            setDraft((prev) => ({
-                                ...prev,
-                                activities: [...prev.activities, newAct],
-                            }));
-                        }}
-                        onClose={() => setAddHabitModalVisible(false)}
-                    />
-                </Animated.View>
-            )}
+                        })()}
 
-            {currentStep.id === "done" && (
-                <Animated.View key="done" style={styles.stepContainer}>
-                    <StepDone
-                        routineCount={savedRoutineCount}
-                        status={doneStatus}
-                        onRetrySave={runSaveForDoneStep}
-                        onEnterApp={() => {
-                            resetDraft();
-                            router.replace("/(tabs)");
-                        }}
-                        onBack={goBack}
-                    />
-                </Animated.View>
-            )}
-            </Animated.View>
-            </View>
+                        {currentStep.kind === "activity-time" && currentStep.activityId && (() => {
+                            const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
+                            const act = draft.activities[actIdx];
+                            if (!act) return null;
+                            return (
+                                <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                    <StepActivityTime
+                                        activity={act}
+                                        activityIndex={actIdx}
+                                        totalActivities={draft.activities.length}
+                                        onUpdateActivity={(updated) =>
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: prev.activities.map((a) =>
+                                                    a.id === updated.id ? updated : a
+                                                ),
+                                            }))
+                                        }
+                                        onContinue={(confirmed) => {
+                                            const nextDraft = {
+                                                ...draft,
+                                                activities: draft.activities.map((a) =>
+                                                    a.id === confirmed.id ? confirmed : a
+                                                ),
+                                            };
+                                            goNext(nextDraft);
+                                        }}
+                                        onBack={goBack}
+                                        onSkipAll={() => setSkipModalVisible(true)}
+                                    />
+                                </Animated.View>
+                            );
+                        })()}
+
+                        {currentStep.kind === "activity-variation" && currentStep.activityId && (() => {
+                            const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
+                            const act = draft.activities[actIdx];
+                            if (!act) return null;
+                            return (
+                                <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                    <StepActivityVariation
+                                        activity={act}
+                                        activityIndex={actIdx}
+                                        totalActivities={draft.activities.length}
+                                        onUpdateActivity={(updated) =>
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: prev.activities.map((a) =>
+                                                    a.id === updated.id ? updated : a
+                                                ),
+                                            }))
+                                        }
+                                        onContinue={(confirmed) => {
+                                            const nextDraft = {
+                                                ...draft,
+                                                activities: draft.activities.map((a) =>
+                                                    a.id === confirmed.id ? confirmed : a
+                                                ),
+                                            };
+                                            goNext(nextDraft);
+                                        }}
+                                        onBack={goBack}
+                                        onSkipAll={() => setSkipModalVisible(true)}
+                                    />
+                                </Animated.View>
+                            );
+                        })()}
+
+                        {currentStep.kind === "activity-splits" && currentStep.activityId && (() => {
+                            const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
+                            const act = draft.activities[actIdx];
+                            if (!act) return null;
+                            return (
+                                <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                    <StepActivitySplits
+                                        activity={act}
+                                        activityIndex={actIdx}
+                                        totalActivities={draft.activities.length}
+                                        onUpdateActivity={(updated) =>
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: prev.activities.map((a) =>
+                                                    a.id === updated.id ? updated : a
+                                                ),
+                                            }))
+                                        }
+                                        onContinue={() => goNext()}
+                                        onBack={goBack}
+                                        onSkipAll={() => setSkipModalVisible(true)}
+                                    />
+                                </Animated.View>
+                            );
+                        })()}
+
+                        {currentStep.kind === "activity-recap" && currentStep.activityId && (() => {
+                            const actIdx = draft.activities.findIndex((a) => a.id === currentStep.activityId);
+                            const act = draft.activities[actIdx];
+                            if (!act) return null;
+                            return (
+                                <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                    <StepActivityRecap
+                                        activity={act}
+                                        activityIndex={actIdx}
+                                        totalActivities={draft.activities.length}
+                                        onUpdateActivity={(updated) =>
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: prev.activities.map((a) =>
+                                                    a.id === updated.id ? updated : a
+                                                ),
+                                            }))
+                                        }
+                                        onEditField={(field) => goToStep(`activity-${field}:${act.id}`)}
+                                        onConfirm={(confirmed) => {
+                                            const nextDraft = {
+                                                ...draft,
+                                                activities: draft.activities.map((a) =>
+                                                    a.id === confirmed.id ? confirmed : a
+                                                ),
+                                            };
+                                            goNext(nextDraft);
+                                        }}
+                                        onBack={goBack}
+                                        onSkipAll={() => setSkipModalVisible(true)}
+                                    />
+                                </Animated.View>
+                            );
+                        })()}
+
+                        {currentStep.kind === "extras" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepExtras
+                                    draft={draft}
+                                    onChangeDraft={(next) => setDraft(next)}
+                                    onContinue={() => goNext()}
+                                    onBack={goBack}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                            </Animated.View>
+                        )}
+
+                        {currentStep.kind === "goals" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepGoals
+                                    draft={draft}
+                                    onChangeDraft={(next) => setDraft(next)}
+                                    onContinue={(updated) => goNext(updated)}
+                                    onBack={goBack}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                            </Animated.View>
+                        )}
+
+                        {currentStep.kind === "timeline-review" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepTimelineReview
+                                    draft={draft}
+                                    initialDay={timelineFocusDay}
+                                    onChangeDraft={(next) => setDraft(next)}
+                                    onContinue={() => {
+                                        setTimelineFocusDay(undefined);
+                                        goNext();
+                                    }}
+                                    onBack={goBack}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                            </Animated.View>
+                        )}
+
+                        {currentStep.kind === "harmonize" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepHarmonize
+                                    draft={draft}
+                                    onChangeDraft={(next) => setDraft(next)}
+                                    onResolvedContinue={(updated) => goNext(updated)}
+                                    onAdjustMyself={(day) => {
+                                        setTimelineFocusDay(day);
+                                        goToStep("timeline-review");
+                                    }}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                            </Animated.View>
+                        )}
+
+                        {currentStep.kind === "final-review" && (
+                            <Animated.View key={currentStep.id} style={styles.stepContainer}>
+                                <StepReview
+                                    draft={draft}
+                                    onChangeDraft={(next) => setDraft(next)}
+                                    onOpenAddHabit={() => setAddHabitModalVisible(true)}
+                                    onContinue={() => goToStep("done")}
+                                    onBack={goBack}
+                                    onSkipAll={() => setSkipModalVisible(true)}
+                                />
+                                <AddHabitModal
+                                    visible={addHabitModalVisible}
+                                    selectedTasks={draft.activities.map((a) => a.title)}
+                                    customActivities={customActivities}
+                                    onToggleTask={(taskName) => {
+                                        const norm = normalizeActivityTitle(taskName);
+                                        const exists = draft.activities.find(
+                                            (a) => normalizeActivityTitle(a.title) === norm
+                                        );
+                                        if (exists) {
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: prev.activities.filter((a) => a.id !== exists.id),
+                                            }));
+                                        } else {
+                                            const tpl = [...TEMPLATES, ...customActivities].find(
+                                                (t) => normalizeActivityTitle(t.task) === norm
+                                            );
+                                            const newAct: DraftActivity = {
+                                                id: `habit-${Date.now()}`,
+                                                title: tpl?.task ?? taskName,
+                                                kind: "preset",
+                                                source: "manual",
+                                                flexibility: getDefaultFlexibility(taskName, "manual"),
+                                                imageKey: tpl?.imageKey ?? "star",
+                                                description: tpl?.description ?? "",
+                                                slots: [
+                                                    {
+                                                        id: `slot-h-${Date.now()}`,
+                                                        days: [...ALL_DAYS],
+                                                        start: tpl?.defaultTime
+                                                            ? timeStrToMinutes(tpl.defaultTime)
+                                                            : 9 * 60,
+                                                        duration: tpl?.minutes ?? 30,
+                                                        repeat: { everyNWeeks: 1 },
+                                                    },
+                                                ],
+                                                fieldStatus: {
+                                                    days: "user-confirmed",
+                                                    time: "user-confirmed",
+                                                    variation: "user-confirmed",
+                                                },
+                                            };
+                                            setDraft((prev) => ({
+                                                ...prev,
+                                                activities: [...prev.activities, newAct],
+                                            }));
+                                        }
+                                    }}
+                                    onAddCustom={(activity: ActivityTemplate) => {
+                                        addCustomActivity(activity);
+                                        const newAct: DraftActivity = {
+                                            id: `habit-c-${Date.now()}`,
+                                            title: activity.task,
+                                            kind: "custom",
+                                            source: "manual",
+                                            flexibility: getDefaultFlexibility(activity.task, "manual"),
+                                            imageKey: activity.imageKey,
+                                            description: activity.description,
+                                            slots: [
+                                                {
+                                                    id: `slot-hc-${Date.now()}`,
+                                                    days: [...ALL_DAYS],
+                                                    start: timeStrToMinutes(activity.defaultTime),
+                                                    duration: activity.minutes ?? 30,
+                                                    repeat: { everyNWeeks: 1 },
+                                                },
+                                            ],
+                                            fieldStatus: {
+                                                days: "user-confirmed",
+                                                time: "user-confirmed",
+                                                variation: "user-confirmed",
+                                            },
+                                        };
+                                        setDraft((prev) => ({
+                                            ...prev,
+                                            activities: [...prev.activities, newAct],
+                                        }));
+                                    }}
+                                    onClose={() => setAddHabitModalVisible(false)}
+                                />
+                            </Animated.View>
+                        )}
+
+                        {currentStep.id === "done" && (
+                            <Animated.View key="done" style={styles.stepContainer}>
+                                <StepDone
+                                    routineCount={savedRoutineCount}
+                                    status={doneStatus}
+                                    onRetrySave={runSaveForDoneStep}
+                                    onEnterApp={() => {
+                                        resetDraft();
+                                        router.replace("/(tabs)");
+                                    }}
+                                    onBack={goBack}
+                                />
+                            </Animated.View>
+                        )}
+                    </Animated.View>
+                </View>
             )}
 
             {/* Resume Draft Modal */}
@@ -976,10 +972,10 @@ export default function SetupScreen() {
                 onRequestClose={() => setResumeDraftCandidate(null)}
             >
                 <View style={styles.modalBackdrop}>
-                    <View style={styles.modalCard}>
-                        <View style={styles.modalIconWrap}>
+                    <G2View style={styles.modalCard}>
+                        <G2View style={styles.modalIconWrap}>
                             <Ionicons name="refresh-outline" size={26} color={theme.colors.primary} />
-                        </View>
+                        </G2View>
                         <Text style={styles.modalTitle}>Resume your setup?</Text>
                         <Text style={styles.modalSubtitle}>
                             You have an unfinished schedule saved from earlier. Would you like to pick up where you left off?
@@ -1010,7 +1006,7 @@ export default function SetupScreen() {
                                 }}
                             />
                         </View>
-                    </View>
+                    </G2View>
                 </View>
             </Modal>
 
@@ -1026,7 +1022,7 @@ export default function SetupScreen() {
                     onPress={() => setSkipModalVisible(false)}
                 >
                     <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-                        <View style={styles.modalIconWrap}>
+                        <G2View style={styles.modalIconWrap}>
                             <Ionicons
                                 name={
                                     draft.activities.length > 0
@@ -1036,15 +1032,14 @@ export default function SetupScreen() {
                                 size={28}
                                 color={theme.colors.primary}
                             />
-                        </View>
+                        </G2View>
                         <Text style={styles.modalTitle}>
                             {draft.activities.length > 0 ? "Save Selected Habits?" : "Skip Setup?"}
                         </Text>
                         <Text style={styles.modalSubtitle}>
                             {draft.activities.length > 0
-                                ? `You've added ${draft.activities.length} activit${
-                                      draft.activities.length > 1 ? "ies" : "y"
-                                  }. Keep what you've entered or discard everything?`
+                                ? `You've added ${draft.activities.length} activit${draft.activities.length > 1 ? "ies" : "y"
+                                }. Keep what you've entered or discard everything?`
                                 : `We'll set up your daily rhythm with Wake Up (${wakeTimeStr}) and Sleep (${sleepTimeStr}).`}
                         </Text>
                         <View style={styles.modalActions}>
@@ -1119,6 +1114,7 @@ const getStyles = (theme: Theme) =>
             maxWidth: 360,
             backgroundColor: theme.colors.surface,
             borderRadius: 24,
+            borderCurve: "continuous",
             padding: 24,
             alignItems: "center",
             borderWidth: 0,
@@ -1127,6 +1123,7 @@ const getStyles = (theme: Theme) =>
             width: 56,
             height: 56,
             borderRadius: 20,
+            borderCurve: "continuous",
             backgroundColor: theme.colors.primarySoft,
             alignItems: "center",
             justifyContent: "center",

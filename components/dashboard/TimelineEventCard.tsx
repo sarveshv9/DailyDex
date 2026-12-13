@@ -34,6 +34,7 @@ import { themeTokens } from '../../constants/themeTokens';
 import { AnimatedCheckbox } from '../ui/AnimatedCheckbox';
 
 import { getCategoryColor, getSoftTint } from '../../constants/categoryColors';
+import { G2View } from "../ui/G2View";
 
 export interface TimelineEventCardProps {
   item: RoutineItem;
@@ -158,6 +159,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           <View
             style={[
               styles.spineSegment,
+              styles.spineSegmentTop,
               {
                 backgroundColor: isFirst
                   ? 'transparent'
@@ -170,16 +172,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           />
 
           {/* Node Circle */}
-          <View
-            style={[
-              styles.nodeHaloWrapper,
-              isCurrentOrNext && {
-                backgroundColor: theme.colors.primarySoft,
-                borderColor: isDarkMode ? 'transparent' : `${theme.colors.primary}40`,
-                borderWidth: isDarkMode ? 0 : 1,
-              },
-            ]}
-          >
+          <View style={styles.nodeHaloWrapper}>
             <View
               style={[
                 styles.nodeCircle,
@@ -243,7 +236,6 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
         <Pressable
           style={({ pressed }) => [
             styles.contentPressable,
-            isCurrentOrNext && styles.contentHighlighted,
             routineData.completed && styles.contentCompleted,
             pressed && onPress && { opacity: 0.82, transform: [{ scale: 0.985 }] },
           ]}
@@ -257,24 +249,32 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           testID="timeline-event-card"
         >
           <View style={styles.contentHeaderRow}>
-            <Text
-              style={[
-                styles.titleText,
-                routineData.completed && styles.titleTextCompleted,
-              ]}
-              numberOfLines={1}
-              testID="event-title"
-            >
-              {title}
-            </Text>
+            <View style={styles.titleGroup}>
+              <Text
+                style={[
+                  styles.titleText,
+                  routineData.completed && styles.titleTextCompleted,
+                ]}
+                numberOfLines={1}
+                testID="event-title"
+              >
+                {title}
+              </Text>
+
+              {isCurrentOrNext && (
+                <View style={styles.upNextPill}>
+                  <Text style={styles.upNextPillText}>Up next</Text>
+                </View>
+              )}
+            </View>
 
             {effectiveChain !== 'none' && (
-              <View style={styles.overlapBadge}>
+              <G2View style={styles.overlapBadge}>
                 <Ionicons name="link-outline" size={11} color={categoryColor} />
                 <Text style={[styles.overlapBadgeText, { color: categoryColor }]}>
                   Chained
                 </Text>
-              </View>
+              </G2View>
             )}
 
             {onToggleComplete && (
@@ -352,8 +352,8 @@ const getStyles = (theme: Theme) => {
     timeCol: {
       width: TIME_COL_W,
       alignItems: 'flex-end',
+      justifyContent: 'center',
       paddingRight: 8,
-      paddingTop: 14,
     },
     timeValText: {
       fontSize: themeTokens.fonts.size.sm,
@@ -378,11 +378,12 @@ const getStyles = (theme: Theme) => {
     },
     spineSegment: {
       width: SPINE_WIDTH,
-      height: 14,
+    },
+    spineSegmentTop: {
+      flex: 1,
     },
     spineSegmentBottom: {
       flex: 1,
-      height: undefined,
     },
     nodeHaloWrapper: {
       width: NODE_SIZE + 8,
@@ -408,12 +409,17 @@ const getStyles = (theme: Theme) => {
       paddingRight: 20,
       paddingVertical: 12,
     },
-    contentHighlighted: {
+    upNextPill: {
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 999,
       backgroundColor: theme.colors.primarySoft,
-      borderRadius: 16,
-      marginRight: 16,
-      paddingRight: 14,
-      marginVertical: 2,
+    },
+    upNextPillText: {
+      fontSize: 10.5,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.primary,
+      letterSpacing: 0.2,
     },
     contentCompleted: {
       opacity: 0.7,
@@ -424,8 +430,15 @@ const getStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       gap: 8,
     },
-    titleText: {
+    titleGroup: {
       flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minWidth: 0,
+    },
+    titleText: {
+      flexShrink: 1,
       fontSize: themeTokens.fonts.size.lg,
       fontFamily: theme.fonts.bold,
       color: theme.colors.text,
@@ -443,6 +456,7 @@ const getStyles = (theme: Theme) => {
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 6,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     overlapBadgeText: {
@@ -472,6 +486,7 @@ const getStyles = (theme: Theme) => {
     skeletonBox: {
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 4,
+      borderCurve: "continuous",
     },
     skeletonCircle: {
       width: NODE_SIZE,
@@ -519,8 +534,8 @@ const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?:
     <Animated.View style={[styles.eventRow, animatedStyle]}>
       {/* Column A */}
       <View style={styles.timeCol}>
-        <View style={[styles.skeletonBox, { width: 34, height: 12, marginBottom: 4 }]} />
-        <View style={[styles.skeletonBox, { width: 20, height: 10 }]} />
+        <G2View style={[styles.skeletonBox, { width: 34, height: 12, marginBottom: 4 }]} />
+        <G2View style={[styles.skeletonBox, { width: 20, height: 10 }]} />
       </View>
 
       {/* Column B */}
@@ -543,8 +558,8 @@ const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?:
 
       {/* Column C */}
       <View style={styles.contentPressable}>
-        <View style={[styles.skeletonBox, { width: 140, height: 16, marginBottom: 6 }]} />
-        <View style={[styles.skeletonBox, { width: 190, height: 12 }]} />
+        <G2View style={[styles.skeletonBox, { width: 140, height: 16, marginBottom: 6 }]} />
+        <G2View style={[styles.skeletonBox, { width: 190, height: 12 }]} />
       </View>
     </Animated.View>
   );

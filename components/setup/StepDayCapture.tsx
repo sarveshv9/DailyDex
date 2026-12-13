@@ -39,6 +39,7 @@ import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -318,7 +319,7 @@ export function StepDayCapture({
                 />
 
                 {unparsedItems.length > 0 && (
-                    <View
+                    <G2View
                         style={[
                             styles.unparsedBox,
                             {
@@ -350,11 +351,11 @@ export function StepDayCapture({
                                 Add manually
                             </Text>
                         </Pressable>
-                    </View>
+                    </G2View>
                 )}
 
                 {/* b. Major Activity Quick-Pick Grid */}
-                <View
+                <G2View
                     style={[
                         styles.sectionCard,
                         cardShadow,
@@ -418,7 +419,7 @@ export function StepDayCapture({
                                         alreadyAdded ? `Remove ${shortcut.label}` : `Add ${shortcut.label}`
                                     }
                                 >
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.quickPickIcon,
                                             {
@@ -437,7 +438,7 @@ export function StepDayCapture({
                                                     : accentColor
                                             }
                                         />
-                                    </View>
+                                    </G2View>
                                     <Text
                                         numberOfLines={1}
                                         style={[
@@ -484,7 +485,7 @@ export function StepDayCapture({
                     </View>
 
                     {customOpen && (
-                        <View
+                        <G2View
                             style={[
                                 styles.customRow,
                                 {
@@ -531,9 +532,9 @@ export function StepDayCapture({
                                     Add
                                 </Text>
                             </Pressable>
-                        </View>
+                        </G2View>
                     )}
-                </View>
+                </G2View>
 
                 {/* c. Added so far grouped routine list */}
                 {draft.activities.length > 0 && (
@@ -546,7 +547,7 @@ export function StepDayCapture({
                         >
                             Added so far ({draft.activities.length})
                         </Text>
-                        <View
+                        <G2View
                             style={[
                                 styles.groupedListCard,
                                 cardShadow,
@@ -584,7 +585,7 @@ export function StepDayCapture({
                                                 },
                                             ]}
                                         >
-                                            <View
+                                            <G2View
                                                 style={[
                                                     styles.groupedRowIcon,
                                                     { backgroundColor: softTint },
@@ -595,7 +596,7 @@ export function StepDayCapture({
                                                     size={16}
                                                     color={accentColor}
                                                 />
-                                            </View>
+                                            </G2View>
                                             <View style={{ flex: 1, gap: 2 }}>
                                                 <View style={styles.addedTop}>
                                                     <Text
@@ -611,7 +612,7 @@ export function StepDayCapture({
                                                         {act.title}
                                                     </Text>
                                                     {needsCheck && (
-                                                        <View
+                                                        <G2View
                                                             style={[
                                                                 styles.checkBadge,
                                                                 {
@@ -630,7 +631,7 @@ export function StepDayCapture({
                                                             >
                                                                 Check this
                                                             </Text>
-                                                        </View>
+                                                        </G2View>
                                                     )}
                                                 </View>
                                                 {firstSlot && (
@@ -670,7 +671,7 @@ export function StepDayCapture({
                                     </React.Fragment>
                                 );
                             })}
-                        </View>
+                        </G2View>
                     </View>
                 )}
 
@@ -736,10 +737,11 @@ export function StepDayCapture({
                     {mealChoices.map((m) => {
                         const isEditing = editingMealId === m.id;
                         return (
-                            <View
+                            <G2View
                                 key={m.id}
                                 style={{
                                     borderRadius: 18,
+                                    borderCurve: "continuous",
                                     borderWidth: 1.5,
                                     borderBottomWidth: 3.5,
                                     borderColor: m.enabled ? theme.colors.primary : theme.colors.border,
@@ -808,7 +810,7 @@ export function StepDayCapture({
                                         />
                                     </View>
                                 )}
-                            </View>
+                            </G2View>
                         );
                     })}
 
@@ -837,6 +839,7 @@ const styles = StyleSheet.create({
     },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -846,6 +849,7 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         padding: 12,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 8,
     },
@@ -870,6 +874,7 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         minHeight: 54,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
     },
@@ -877,6 +882,7 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -900,6 +906,7 @@ const styles = StyleSheet.create({
         paddingLeft: 16,
         minHeight: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         marginTop: 4,
     },
@@ -914,6 +921,7 @@ const styles = StyleSheet.create({
     customAddText: { fontSize: 13 },
     groupedListCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     groupedRow: {
@@ -927,6 +935,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -936,7 +945,7 @@ const styles = StyleSheet.create({
     },
     addedTop: { flexDirection: "row", alignItems: "center", gap: 8 },
     addedTitle: { fontSize: 14 },
-    checkBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+    checkBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 , borderCurve: "continuous",},
     checkBadgeText: { fontSize: 12 },
     addedMeta: { fontSize: 12 },
     removeBtn: {
@@ -952,6 +961,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     undoText: { fontSize: 13 },

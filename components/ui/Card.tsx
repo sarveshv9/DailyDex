@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
+import { G2View } from "./G2View";
 import { PressableScale } from "./PressableScale";
 
 export type CardVariant = "flat" | "solid" | "elevated" | "glass";
@@ -48,7 +49,7 @@ export const Card: React.FC<CardProps> = ({
     );
   }
 
-  return <View style={[styles.card, style]}>{children}</View>;
+  return <G2View style={[styles.card, style]}>{children}</G2View>;
 };
 
 const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => {
@@ -98,6 +99,7 @@ const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => 
       borderWidth: StyleSheet.hairlineWidth,
       borderColor,
       borderRadius: theme.borderRadius.lg,
+      borderCurve: "continuous",
       padding: paddingValue,
       ...shadowStyle,
     },

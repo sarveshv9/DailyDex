@@ -8,6 +8,7 @@ import { themeTokens } from "../../constants/themeTokens";
 import { useSettings } from "../../context/SettingsContext";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 interface SettingsSectionProps {
   theme: Theme;
@@ -67,7 +68,7 @@ const SettingItem = React.memo<SettingItemProps>(
           accessibilityLabel={text}
         >
           <View style={styles.settingItemLeft}>
-            <View
+            <G2View
               style={[
                 styles.iconContainer,
                 {
@@ -78,7 +79,7 @@ const SettingItem = React.memo<SettingItemProps>(
               ]}
             >
               <Ionicons name={iconName} size={20} color={iconColor} />
-            </View>
+            </G2View>
 
             <View style={styles.textContainer}>
               <Text
@@ -181,14 +182,14 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
           accessibilityLabel={text}
         >
           <View style={styles.settingItemLeft}>
-            <View
+            <G2View
               style={[
                 styles.iconContainer,
                 { backgroundColor: theme.colors.primarySoft },
               ]}
             >
               <Ionicons name={iconName} size={20} color={theme.colors.primaryText} />
-            </View>
+            </G2View>
 
             <View style={styles.textContainer}>
               <Text
@@ -259,7 +260,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         Experience & preferences
       </Text>
 
-      <View
+      <G2View
         style={[
           styles.settingsCard,
           {
@@ -306,7 +307,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           }}
           isLast
         />
-      </View>
+      </G2View>
 
       {/* 2. Data Management */}
       <Text
@@ -322,7 +323,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         Data & backup
       </Text>
 
-      <View
+      <G2View
         style={[
           styles.settingsCard,
           {
@@ -356,7 +357,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           isLast
           isDestructive
         />
-      </View>
+      </G2View>
 
       {/* 3. Legal & About */}
       <Text
@@ -372,7 +373,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         About & legal
       </Text>
 
-      <View
+      <G2View
         style={[
           styles.settingsCard,
           {
@@ -403,7 +404,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           onPress={() => {}}
           isLast
         />
-      </View>
+      </G2View>
 
       {/* Version Card Footnote */}
       <View style={styles.versionFooter}>
@@ -432,6 +433,7 @@ const getStyles = (theme: Theme) => {
     },
     settingsCard: {
       borderRadius: 24,
+      borderCurve: "continuous",
       overflow: "hidden",
       borderWidth: 1,
       ...Platform.select({
@@ -466,6 +468,7 @@ const getStyles = (theme: Theme) => {
       width: 38,
       height: 38,
       borderRadius: 12,
+      borderCurve: "continuous",
     },
     settingText: {
       ...shared.settingItemText,

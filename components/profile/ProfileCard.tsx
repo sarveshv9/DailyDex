@@ -13,6 +13,7 @@ import {
 import { useTheme } from "../../context/ThemeContext";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 export interface ProfileUserData {
   id?: string;
@@ -82,13 +83,13 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
           end={{ x: 0.2, y: 0.95 }}
           style={styles.compactCardInner}
         >
-          <View style={styles.compactAvatar}>
+          <G2View style={styles.compactAvatar}>
             <Ionicons
               name="person-add-outline"
               size={20}
               color={theme.colors.primaryText}
             />
-          </View>
+          </G2View>
 
           <View style={styles.compactTextContainer}>
             <Text style={styles.compactTitle} numberOfLines={1}>
@@ -129,8 +130,8 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
           end={{ x: 0.2, y: 0.95 }}
           style={styles.compactCardInner}
         >
-          <View style={styles.compactAvatarRing}>
-            <View style={styles.compactAvatar}>
+          <G2View style={styles.compactAvatarRing}>
+            <G2View style={styles.compactAvatar}>
               {userProfile.avatar?.startsWith("http") ? (
                 <Image
                   source={{ uri: userProfile.avatar }}
@@ -140,8 +141,8 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
               ) : (
                 <Text style={styles.compactAvatarText}>{avatarInitial}</Text>
               )}
-            </View>
-          </View>
+            </G2View>
+          </G2View>
 
           <View style={styles.compactTextContainer}>
             <Text style={styles.compactUserName} numberOfLines={1}>
@@ -172,7 +173,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
   }
 
   return (
-    <View style={styles.cardContainer}>
+    <G2View style={styles.cardContainer}>
       {/* Top Action Affordance */}
       <Pressable
         style={({ pressed }) => [
@@ -263,7 +264,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
           <Text style={styles.saveButtonText}>Save Changes</Text>
         </Pressable>
       </View>
-    </View>
+    </G2View>
   );
 };
 
@@ -273,6 +274,7 @@ const getStyles = (theme: Theme) => {
     compactCard: {
       backgroundColor: theme.colors.surface,
       borderRadius: 24,
+      borderCurve: "continuous",
       borderWidth: 1,
       borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       overflow: "hidden",
@@ -287,6 +289,7 @@ const getStyles = (theme: Theme) => {
     compactAvatarRing: {
       padding: 3,
       borderRadius: 21,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       borderWidth: 2,
       borderColor: theme.colors.primary,
@@ -295,6 +298,7 @@ const getStyles = (theme: Theme) => {
       width: 56,
       height: 56,
       borderRadius: 18,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       alignItems: "center",
       justifyContent: "center",
@@ -366,6 +370,7 @@ const getStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
+      borderCurve: "continuous",
       overflow: "hidden",
       paddingHorizontal: theme.spacing.lg,
       paddingTop: theme.spacing.xl,

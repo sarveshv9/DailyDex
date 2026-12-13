@@ -15,6 +15,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 interface StepActivitySplitsProps {
     activity: DraftActivity;
@@ -133,7 +134,7 @@ export function StepActivitySplits({
                 />
 
                 {/* Visual Session Block Bar Card */}
-                <View
+                <G2View
                     style={[
                         styles.blockCard,
                         { borderColor: theme.colors.divider },
@@ -155,7 +156,7 @@ export function StepActivitySplits({
                             Session flow
                         </Text>
 
-                        <View
+                        <G2View
                             style={[
                                 styles.blockBar,
                                 { backgroundColor: theme.colors.surface },
@@ -242,9 +243,9 @@ export function StepActivitySplits({
                             >
                                 {minutesToTime12h(endMin)}
                             </Text>
-                        </View>
+                        </G2View>
                     </LinearGradient>
-                </View>
+                </G2View>
 
                 {/* 2-Column Side-by-Side Bento Grid */}
                 <View style={styles.bentoGrid}>
@@ -273,7 +274,7 @@ export function StepActivitySplits({
                         accessibilityRole="button"
                     >
                         <View style={styles.bentoTop}>
-                            <View
+                            <G2View
                                 style={[
                                     styles.iconWrap,
                                     {
@@ -293,7 +294,7 @@ export function StepActivitySplits({
                                             : theme.colors.primaryText
                                     }
                                 />
-                            </View>
+                            </G2View>
                             <View
                                 style={[
                                     styles.addBadge,
@@ -349,7 +350,7 @@ export function StepActivitySplits({
                         accessibilityRole="button"
                     >
                         <View style={styles.bentoTop}>
-                            <View
+                            <G2View
                                 style={[
                                     styles.iconWrap,
                                     {
@@ -368,7 +369,7 @@ export function StepActivitySplits({
                                             : theme.colors.primaryText
                                     }
                                 />
-                            </View>
+                            </G2View>
                             <View
                                 style={[
                                     styles.addBadge,
@@ -415,14 +416,14 @@ export function StepActivitySplits({
                 subtitle={`${minutesToTime12h(pickStart)} · ${pickDur}m`}
             >
                 <View style={{ gap: 14, paddingBottom: 8 }}>
-                    <View style={{ alignItems: "center", backgroundColor: theme.colors.surfaceMuted, borderRadius: 14, paddingVertical: 8 }}>
+                    <G2View style={{ alignItems: "center", backgroundColor: theme.colors.surfaceMuted, borderRadius: 14, borderCurve: "continuous", paddingVertical: 8 }}>
                         <TimePicker
                             value={minutesToTime12h(pickStart)}
                             onChange={(val: string) => setPickStart(timeStrToMinutes(val))}
                             showQuickChips={false}
                             showPreviewBadge={false}
                         />
-                    </View>
+                    </G2View>
                     <View style={{ flexDirection: "row", gap: 8 }}>
                         {[30, 45, 60, 90].map((m) => (
                             <Pressable
@@ -485,6 +486,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 14 },
     blockCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         overflow: "hidden",
@@ -502,6 +504,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 12,
         borderRadius: 16,
+        borderCurve: "continuous",
         gap: 8,
     },
     blockTime: {
@@ -545,6 +548,7 @@ const styles = StyleSheet.create({
         flex: 1,
         minHeight: 144,
         borderRadius: 22,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         padding: 16,
@@ -560,6 +564,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 40,
         borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },

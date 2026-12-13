@@ -10,6 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { MOTION } from "../../constants/motion";
 import { useTheme } from "../../context/ThemeContext";
+import { AnimatedG2View } from "./G2View";
 
 export interface SkeletonBoxProps {
   width?: DimensionValue;
@@ -56,13 +57,19 @@ export function SkeletonBox({
     opacity: shimmerOpacity.value,
   }));
 
+  const isPillOrCircle =
+    borderRadius >= 999 ||
+    borderRadius >= height / 2 ||
+    (typeof width === "number" && borderRadius >= width / 2);
+
   return (
-    <Animated.View
+    <AnimatedG2View
       style={[
         {
           width,
           height,
           borderRadius,
+          ...(isPillOrCircle ? {} : { borderCurve: "continuous" as const }),
           backgroundColor: theme.colors.surfaceMuted,
         },
         animStyle,

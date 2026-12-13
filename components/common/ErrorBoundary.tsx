@@ -21,6 +21,7 @@ import { router } from "expo-router";
 import { useTheme } from "../../context/ThemeContext";
 import { darkThemes, lightThemes, Theme, getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 interface Props {
   children?: ReactNode;
@@ -136,23 +137,25 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
         ]}
       />
 
-      <View
+      <G2View
         style={[
           shared.glassCard,
           styles.card,
           {
             borderRadius: borderRadius.lg * 1.5,
+            borderCurve: "continuous",
             padding: spacing.xl,
           },
         ]}
       >
         {/* Glowing Icon Header */}
-        <View
+        <G2View
           style={[
             shared.iconTile,
             styles.iconTile,
             {
               borderRadius: borderRadius.lg,
+              borderCurve: "continuous",
               borderWidth: 1,
               borderColor: colors.border,
             },
@@ -163,7 +166,7 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
             color={colors.primaryText}
             strokeWidth={1.8}
           />
-        </View>
+        </G2View>
 
         {/* Title & Description */}
         <Text
@@ -201,6 +204,7 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
               styles.primaryBtn,
               {
                 borderRadius: borderRadius.lg,
+                borderCurve: "continuous",
                 opacity: pressed ? 0.9 : 1,
                 transform: [{ scale: pressed ? 0.98 : 1 }],
               },
@@ -226,6 +230,7 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
               styles.secondaryBtn,
               {
                 borderRadius: borderRadius.lg,
+                borderCurve: "continuous",
                 opacity: pressed ? 0.75 : 1,
               },
             ]}
@@ -269,13 +274,14 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
             </Pressable>
 
             {showDetails && (
-              <View
+              <G2View
                 style={[
                   styles.errorBox,
                   {
                     backgroundColor: colors.background,
                     borderColor: colors.border,
                     borderRadius: borderRadius.md,
+                    borderCurve: "continuous",
                     padding: spacing.md,
                   },
                 ]}
@@ -322,11 +328,11 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
                     </Text>
                   </ScrollView>
                 )}
-              </View>
+              </G2View>
             )}
           </View>
         )}
-      </View>
+      </G2View>
     </View>
   );
 }
