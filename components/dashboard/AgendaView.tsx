@@ -4,6 +4,8 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import {
     FlatList,
     LayoutChangeEvent,
+    NativeScrollEvent,
+    NativeSyntheticEvent,
     Platform,
     Pressable,
     StyleSheet,
@@ -63,6 +65,24 @@ function cachedBlendOpaque(fg: string, bg: string, alpha: number): string {
 }
 
 const keyExtractor = (item: AgendaSection) => item.dateKey;
+
+/** Binary search for the section index whose offset range contains `scrollY`. */
+function findSectionIndexForOffset(offsets: number[], scrollY: number): number {
+    let lo = 0;
+    let hi = offsets.length - 1;
+    let ans = 0;
+    const target = scrollY + 2;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (offsets[mid] <= target) {
+            ans = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return ans;
+}
 
 interface AgendaRowItem {
     kind: 'task' | 'empty';
@@ -477,10 +497,11 @@ const AgendaSectionHeader = memo<{
     isCollapsed: boolean;
     isAnimating: boolean;
     isClosing: boolean;
+    isSticky?: boolean;
     theme: Theme;
     palette: AgendaThemePalette;
     onToggleCollapse: (dateKey: string, taskCount: number) => void;
-}>(({ section, isToday, isCollapsed, isAnimating, isClosing, theme, palette, onToggleCollapse }) => {
+}>(({ section, isToday, isCollapsed, isAnimating, isClosing, isSticky = false, theme, palette, onToggleCollapse }) => {
     const d = section.date;
     const pillBadgeBg = isToday ? palette.todayPillBg : palette.defaultPillBg;
 
@@ -574,7 +595,7 @@ const AgendaSectionHeader = memo<{
     return (
         <Pressable
             onPress={() => onToggleCollapse(section.dateKey, section.taskCount)}
-            testID={`agenda-day-header-${section.dateKey}`}
+            testID={isSticky ? `agenda-sticky-header-${section.dateKey}` : `agenda-day-header-${section.dateKey}`}
             accessibilityRole="button"
             accessibilityState={{ expanded: !isCollapsed }}
             accessibilityLabel={`${DAY_FULL[d.getDay()]} ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${section.taskCount} tasks`}
@@ -871,8 +892,17 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         };
     }, []);
 
+    const onCollapseHeaderRef = useRef(onCollapseHeader);
+    onCollapseHeaderRef.current = onCollapseHeader;
+
+    const handlePressTask = useCallback((item: RoutineItem) => {
+        onCollapseHeaderRef.current?.();
+        onPressTask?.(item);
+    }, [onPressTask]);
+
     const toggleDayCollapsed = useCallback((dateKey: string, itemCount: number) => {
         Haptics.selectionAsync();
+        onCollapseHeaderRef.current?.();
         const existingCollapseTimer = collapseTimersRef.current.get(dateKey);
         if (existingCollapseTimer) {
             clearTimeout(existingCollapseTimer);
@@ -1099,6 +1129,8 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             }
             if (!listRef.current) return;
 
+            lastEmittedDateKeyRef.current = targetKey;
+            setStickyState({ index: sectionIndex, pushUp: 0 });
             pendingAnchorKeyRef.current = targetKey;
             isAnimatedScrollRef.current = animated;
             if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
@@ -1134,6 +1166,8 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         if (idx === undefined || !listRef.current) return;
         pendingScrollTargetRef.current = null;
 
+        lastEmittedDateKeyRef.current = pending.key;
+        setStickyState({ index: idx, pushUp: 0 });
         pendingAnchorKeyRef.current = pending.key;
         isAnimatedScrollRef.current = pending.animated;
         if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
@@ -1188,6 +1222,48 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         };
     }, []);
 
+    const [stickyState, setStickyState] = useState<{ index: number; pushUp: number } | null>(null);
+    const lastEmittedDateKeyRef = useRef<string>(fmtDateKey(selectedDateRef.current ?? today));
+    const sectionOffsetsRef = useRef<number[]>(sectionLayouts.offsets);
+    sectionOffsetsRef.current = sectionLayouts.offsets;
+
+    const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const scrollY = e.nativeEvent.contentOffset.y;
+        const offsets = sectionOffsetsRef.current;
+        const list = sectionsRef.current;
+        if (offsets.length === 0 || list.length === 0) return;
+
+        if (scrollY < (offsets[0] ?? 0) - 1) {
+            setStickyState(prev => (prev === null ? prev : null));
+            return;
+        }
+
+        const idx = findSectionIndexForOffset(offsets, scrollY);
+        const sec = list[idx];
+        if (!sec) return;
+
+        const nextOffset = offsets[idx + 1];
+        const pushUp =
+            nextOffset != null && nextOffset - scrollY < SECTION_HEADER_HEIGHT
+                ? Math.min(0, nextOffset - scrollY - SECTION_HEADER_HEIGHT)
+                : 0;
+
+        setStickyState(prev => {
+            if (prev && prev.index === idx && Math.abs(prev.pushUp - pushUp) < 1) {
+                return prev;
+            }
+            return { index: idx, pushUp };
+        });
+
+        if (!isProgrammaticScroll.current) {
+            onCollapseHeaderRef.current?.();
+            if (sec.dateKey !== lastEmittedDateKeyRef.current) {
+                lastEmittedDateKeyRef.current = sec.dateKey;
+                onScrollActiveDateRef.current(sec.date);
+            }
+        }
+    }, []);
+
     const viewabilityConfig = useRef({
         itemVisiblePercentThreshold: 15,
         minimumViewTime: 60,
@@ -1199,10 +1275,6 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const handleViewableItemsChanged = useRef(
         ({ viewableItems }: { viewableItems: { item?: AgendaSection; index?: number | null }[] }) => {
             if (!hasUserScrolled.current || isProgrammaticScroll.current || viewableItems.length === 0) return;
-            const first = viewableItems.find(v => v.item);
-            if (first?.item?.date) {
-                onScrollActiveDateRef.current(first.item.date);
-            }
 
             let firstIndex = Infinity;
             let lastIndex = -1;
@@ -1245,7 +1317,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                     theme={theme}
                     palette={palette}
                     onToggleCollapse={toggleDayCollapsed}
-                    onPressTask={onPressTask}
+                    onPressTask={handlePressTask}
                     onDayLayout={handleDayLayout}
                 />
             );
@@ -1259,16 +1331,15 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             theme,
             palette,
             toggleDayCollapsed,
-            onPressTask,
+            handlePressTask,
             handleDayLayout,
         ]
     );
 
-    const onCollapseHeaderRef = useRef(onCollapseHeader);
-    onCollapseHeaderRef.current = onCollapseHeader;
-
     const handleScrollBeginDrag = useCallback(() => {
         hasUserScrolled.current = true;
+        isProgrammaticScroll.current = false;
+        if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
         pendingAnchorKeyRef.current = null;
         isAnimatedScrollRef.current = false;
         if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
@@ -1286,35 +1357,76 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         }, 80);
     }, []);
 
+    const stickySection = stickyState ? sections[stickyState.index] : undefined;
+    const isStickyToday = stickySection ? stickySection.dateKey === todayKey : false;
+
     return (
-        <FlatList
-            ref={listRef}
-            data={sections}
-            keyExtractor={keyExtractor}
-            renderItem={renderDayBlock}
-            getItemLayout={getItemLayout}
-            initialScrollIndex={initialSectionIndex}
-            maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
-            onEndReached={extendFuture}
-            onEndReachedThreshold={0.5}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            viewabilityConfig={viewabilityConfig}
-            onViewableItemsChanged={handleViewableItemsChanged}
-            onScrollBeginDrag={handleScrollBeginDrag}
-            onScrollToIndexFailed={handleScrollToIndexFailed}
-            initialNumToRender={5}
-            maxToRenderPerBatch={3}
-            updateCellsBatchingPeriod={30}
-            windowSize={5}
-            removeClippedSubviews={Platform.OS === 'android'}
-            testID="agenda-section-list"
-        />
+        <View style={styles.container}>
+            <FlatList
+                ref={listRef}
+                data={sections}
+                keyExtractor={keyExtractor}
+                renderItem={renderDayBlock}
+                getItemLayout={getItemLayout}
+                initialScrollIndex={initialSectionIndex}
+                maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
+                onEndReached={extendFuture}
+                onEndReachedThreshold={0.5}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.listContent}
+                viewabilityConfig={viewabilityConfig}
+                onViewableItemsChanged={handleViewableItemsChanged}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
+                onScrollBeginDrag={handleScrollBeginDrag}
+                onScrollToIndexFailed={handleScrollToIndexFailed}
+                initialNumToRender={5}
+                maxToRenderPerBatch={3}
+                updateCellsBatchingPeriod={30}
+                windowSize={5}
+                removeClippedSubviews={Platform.OS === 'android'}
+                testID="agenda-section-list"
+            />
+            {stickySection && (
+                <View
+                    style={[
+                        styles.stickyHeaderContainer,
+                        stickyState && stickyState.pushUp !== 0
+                            ? { transform: [{ translateY: stickyState.pushUp }] }
+                            : undefined,
+                    ]}
+                    pointerEvents="box-none"
+                >
+                    <AgendaSectionHeader
+                        section={stickySection}
+                        isToday={isStickyToday}
+                        isCollapsed={Boolean(collapsedDates[stickySection.dateKey])}
+                        isAnimating={Boolean(closingDates[stickySection.dateKey] || expandingDates[stickySection.dateKey])}
+                        isClosing={Boolean(closingDates[stickySection.dateKey])}
+                        isSticky
+                        theme={theme}
+                        palette={palette}
+                        onToggleCollapse={toggleDayCollapsed}
+                    />
+                </View>
+            )}
+        </View>
     );
 }, areAgendaPropsEqual);
 AgendaView.displayName = 'AgendaView';
 
 const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        overflow: 'hidden',
+    },
+    stickyHeaderContainer: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 10,
+    },
     listContent: {
         paddingBottom: 120,
     },

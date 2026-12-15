@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
     Animated,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
@@ -175,7 +176,12 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             />
 
             {/* ── Teams-Style Synced Agenda View ── */}
-            <View style={styles.viewModeContainer}>
+            <View
+                style={styles.viewModeContainer}
+                testID="agenda-timeline-container"
+                onTouchEnd={isHeaderExpanded ? handleCollapseHeader : undefined}
+                {...(Platform.OS === 'web' && isHeaderExpanded ? { onClick: handleCollapseHeader } : {})}
+            >
                 <AgendaView
                     selectedDate={selectedDate}
                     today={today}

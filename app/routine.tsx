@@ -116,27 +116,26 @@ export default function RoutineScreen() {
     return [p, c, n];
   });
 
-  const activeDate = useMemo(() => selectedDate || new Date(), [selectedDate]);
-
-  const routineItems = useMemo(() => {
-    return getRoutineItemsForDate(allRoutines, activeDate);
-  }, [allRoutines, activeDate]);
-
-  const sortedDayTasks = useMemo(() => {
-    return [...routineItems].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
-  }, [routineItems]);
+  const todayTasks = useMemo(() => {
+    const todayItems = getRoutineItemsForDate(allRoutines, new Date());
+    return [...todayItems].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+  }, [allRoutines]);
 
   const nextTask = useMemo(() => {
-    if (sortedDayTasks.length === 0) return null;
+    if (todayTasks.length === 0) return null;
     const now = new Date();
     const currentMins = now.getHours() * 60 + now.getMinutes();
-    const isToday = selectedDate ? getDateString(selectedDate) === getDateString(now) : true;
-    if (isToday) {
-      const upcoming = sortedDayTasks.find(t => timeToMinutes(t.time) >= currentMins && !t.completed);
-      if (upcoming) return upcoming;
-    }
-    return sortedDayTasks.find(t => !t.completed) || sortedDayTasks[0];
-  }, [sortedDayTasks, selectedDate]);
+    const current = todayTasks.find(t => {
+      if (t.completed) return false;
+      const start = timeToMinutes(t.time);
+      const dur = t.duration || 30;
+      return currentMins >= start && currentMins < start + dur;
+    });
+    if (current) return current;
+    const upcoming = todayTasks.find(t => timeToMinutes(t.time) >= currentMins && !t.completed);
+    if (upcoming) return upcoming;
+    return todayTasks.find(t => !t.completed) || todayTasks[0];
+  }, [todayTasks]);
 
   const nextTaskBadgeColor = nextTask?.imageKey
     ? (TASK_COLORS[nextTask.imageKey] ?? theme.colors.primary)
@@ -144,7 +143,7 @@ export default function RoutineScreen() {
 
   const nextTaskIcon = nextTask?.imageKey
     ? (ICON_MAP[nextTask.imageKey] ?? "alarm-outline")
-    : (sortedDayTasks.length > 0 ? "checkmark-circle-outline" : "calendar-outline");
+    : (todayTasks.length > 0 ? "checkmark-circle-outline" : "calendar-outline");
 
   const [pagerHeight, setPagerHeight] = useState(0);
 
