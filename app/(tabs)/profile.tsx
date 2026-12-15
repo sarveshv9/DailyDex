@@ -59,7 +59,7 @@ import { RoutineItem } from "../../utils/utils";
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { theme, themeName, setThemeName, isAutoTheme, setIsAutoTheme, isDarkMode, setIsDarkMode } = useTheme();
+  const { theme, themeName, setThemeName, isDarkMode, setIsDarkMode } = useTheme();
   const { selectedSong, setSelectedSong } = useAudio();
   const { signOut, updateUser } = useAuth();
   const { settings } = useSettings();
@@ -423,8 +423,6 @@ export default function ProfileScreen() {
         activeThemeName={themeName}
         isDarkMode={isDarkMode}
         onToggleDarkMode={setIsDarkMode}
-        isAutoTheme={isAutoTheme}
-        onToggleAutoTheme={setIsAutoTheme}
         onSelectTheme={setThemeName}
       />
 

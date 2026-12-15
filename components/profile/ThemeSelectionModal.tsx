@@ -34,8 +34,6 @@ type ThemeSelectionModalProps = {
     activeThemeName: string;
     isDarkMode: boolean;
     onToggleDarkMode: (value: boolean) => void;
-    isAutoTheme: boolean;
-    onToggleAutoTheme: (value: boolean) => void;
     onSelectTheme: (themeName: string) => void;
 };
 
@@ -49,7 +47,7 @@ type ThemeSelectionModalProps = {
 export function ThemeSelectionModal({
     visible, onClose, currentTheme,
     activeThemeName, isDarkMode, onToggleDarkMode,
-    isAutoTheme, onToggleAutoTheme, onSelectTheme,
+    onSelectTheme,
 }: ThemeSelectionModalProps) {
     const { customThemes, addCustomTheme, removeCustomTheme } = useTheme();
     const baseActiveTheme = activeThemeName.replace("light-", "").replace("dark-", "");
@@ -129,7 +127,6 @@ export function ThemeSelectionModal({
             name: previewName,
         });
         onSelectTheme(`custom_${previewId}`);
-        if (isAutoTheme) onToggleAutoTheme(false);
         closeCustomForm();
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setTimeout(() => onClose(), 300);
@@ -171,26 +168,6 @@ export function ThemeSelectionModal({
                             thumbColor={themeTokens.colors.white}
                         />
                     </View>
-
-                    <View style={styles.separator} />
-
-                    <View style={styles.toggleRow}>
-                        <View style={styles.toggleLabelGroup}>
-                            <Ionicons name="sync" size={20} color={currentTheme.colors.primaryText} />
-                            <Text style={styles.toggleLabel}>Auto Theme</Text>
-                        </View>
-                        <AppSwitch
-                            value={isAutoTheme}
-                            onValueChange={(v) => {
-                                onToggleAutoTheme(v);
-                            }}
-                            trackColor={{
-                                false: currentTheme.colors.switchTrackOff,
-                                true: currentTheme.colors.primary,
-                            }}
-                            thumbColor={themeTokens.colors.white}
-                        />
-                    </View>
                 </G2View>
 
                 {/* Theme List from Central Registry */}
@@ -199,9 +176,11 @@ export function ThemeSelectionModal({
                     {themeNames.map((tName, index) => {
                         const preset = THEME_ACCENTS[tName];
                         const isApplied = baseActiveTheme === tName;
-                        const thumb = preset?.pokemonId
-                            ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${preset.pokemonId}.png`
-                            : null;
+                        const thumb = preset?.spriteUrl
+                            ? preset.spriteUrl
+                            : preset?.pokemonId
+                                ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${preset.pokemonId}.png`
+                                : null;
 
                         return (
                             <View key={tName}>
@@ -210,7 +189,6 @@ export function ThemeSelectionModal({
                                         if (isApplied) return;
                                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                         onSelectTheme(tName);
-                                        if (isAutoTheme) onToggleAutoTheme(false);
                                         setTimeout(() => onClose(), 300);
                                     }}
                                     style={({ pressed }) => [
@@ -220,7 +198,11 @@ export function ThemeSelectionModal({
                                 >
                                     <G2View style={[styles.dot, { backgroundColor: preset.accent }]}>
                                         {thumb && (
-                                            <Image source={{ uri: thumb }} style={styles.dotSprite} resizeMode="contain" />
+                                            <Image
+                                                source={{ uri: thumb }}
+                                                style={preset?.spriteUrl ? styles.dotItemSprite : styles.dotSprite}
+                                                resizeMode="contain"
+                                            />
                                         )}
                                     </G2View>
                                     
@@ -255,7 +237,6 @@ export function ThemeSelectionModal({
                                             if (isApplied) return;
                                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                             onSelectTheme(`custom_${id}`);
-                                            if (isAutoTheme) onToggleAutoTheme(false);
                                             setTimeout(() => onClose(), 300);
                                         }}
                                         style={({ pressed }) => [
@@ -266,7 +247,7 @@ export function ThemeSelectionModal({
                                     >
                                         <G2View style={[styles.dot, { backgroundColor: accent }]}>
                                             <Image 
-                                                source={{ uri: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${config.pokemonId}.png` }} 
+                                                source={{ uri: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${config.pokemonId}.png` }} 
                                                 style={styles.dotSprite} resizeMode="contain" 
                                             />
                                         </G2View>
@@ -448,7 +429,10 @@ const getStyles = (theme: Theme) => {
         flexShrink: 0,
     },
     dotSprite: {
-        width: 36, height: 36,
+        width: 32, height: 32,
+    },
+    dotItemSprite: {
+        width: 28, height: 28,
     },
     themeInfo: {
         flex: 1,

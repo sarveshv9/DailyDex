@@ -29,6 +29,7 @@ export interface ThemePresetConfig {
   lightAccent?: string;
   label: string;
   pokemonId?: number;
+  spriteUrl?: string;
   description?: string;
 }
 
@@ -37,7 +38,7 @@ export const THEME_ACCENTS: Record<string, ThemePresetConfig> = {
     accent: POKEMON_THEMES.pokeball.dark,
     lightAccent: POKEMON_THEMES.pokeball.light,
     label: "Classic Pokéball",
-    pokemonId: 100,
+    spriteUrl: "https://archives.bulbagarden.net/media/upload/7/79/Dream_Pok%C3%A9_Ball_Sprite.png",
     description: "Vibrant Crimson Red",
   },
   pikachu: {
