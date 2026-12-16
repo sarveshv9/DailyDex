@@ -49,9 +49,6 @@ const ESTIMATED_EMPTY_HEIGHT = 48;
 const SECTION_HEADER_HEIGHT = 58;
 const SECTION_FOOTER_HEIGHT = 12;
 
-const GRADIENT_START = { x: 0.05, y: 0 };
-const HEADER_GRADIENT_END = { x: 0.78, y: 1 };
-
 const blendCache = new Map<string, string>();
 function cachedBlendOpaque(fg: string, bg: string, alpha: number): string {
     const key = `${fg}|${bg}|${alpha}`;
@@ -106,7 +103,7 @@ interface AgendaSection {
 }
 
 interface AgendaThemePalette {
-    todayHeaderColors: [string, string];
+    todayHeaderColors: readonly [string, string, string];
     defaultHeaderBg: string;
     todayPillBg: string;
     defaultPillBg: string;
@@ -607,8 +604,9 @@ const AgendaSectionHeader = memo<{
             {isToday ? (
                 <LinearGradient
                     colors={palette.todayHeaderColors}
-                    start={GRADIENT_START}
-                    end={HEADER_GRADIENT_END}
+                    locations={theme.gradients.heroLocations}
+                    start={theme.gradients.direction.start}
+                    end={theme.gradients.direction.end}
                     style={styles.sectionHeaderInner}
                 >
                     {headerInner}
@@ -1062,10 +1060,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const initialSectionIndex = initialSectionIndexRef.current;
 
     const palette: AgendaThemePalette = useMemo(() => ({
-        todayHeaderColors: [
-            theme.colors.surface,
-            theme.colors.surface,
-        ],
+        todayHeaderColors: theme.gradients.hero,
         defaultHeaderBg: theme.colors.surface,
         todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : theme.colors.surfaceMuted,
         defaultPillBg: theme.colors.surfaceMuted,

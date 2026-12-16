@@ -167,9 +167,10 @@ export function StepActivityRecap({
                     ]}
                 >
                     <LinearGradient
-                        colors={[theme.colors.primarySoft, theme.colors.surface]}
-                        start={{ x: 0.1, y: 0 }}
-                        end={{ x: 0.2, y: 0.95 }}
+                        colors={theme.gradients.hero}
+                        locations={theme.gradients.heroLocations}
+                        start={theme.gradients.direction.start}
+                        end={theme.gradients.direction.end}
                         style={styles.recapGradient}
                     >
                         <View style={styles.recapHeader}>

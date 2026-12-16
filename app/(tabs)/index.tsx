@@ -679,9 +679,10 @@ function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <LinearGradient
-        colors={[theme.colors.primarySoft, theme.colors.background]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
+        colors={theme.gradients.header}
+        locations={theme.gradients.headerLocations}
+        start={theme.gradients.headerDirection.start}
+        end={theme.gradients.headerDirection.end}
         style={styles.ambientTopWash}
         pointerEvents="none"
       />
@@ -776,7 +777,7 @@ const getStyles = (theme: { colors: { background: string; divider: string } }) =
       top: 0,
       left: 0,
       right: 0,
-      height: 260,
+      height: "75%",
     },
     scrollContent: {
       paddingBottom: 110,

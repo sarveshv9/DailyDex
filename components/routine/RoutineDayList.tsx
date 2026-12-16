@@ -37,7 +37,7 @@ export interface RoutineDayListProps {
   onPressTask?: (item: RoutineItem) => void;
   onToggleComplete?: (item: RoutineItem) => void;
   onAddRitual?: () => void;
-  width: number;
+  width?: number | "100%";
   height?: number;
 }
 
@@ -119,7 +119,7 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
   }, [pageItems]);
 
   const containerStyle = useMemo(
-    () => ({ width, height: height || undefined }),
+    () => ({ width: width ?? ("100%" as const), flex: 1, height: height || undefined }),
     [width, height]
   );
 

@@ -59,10 +59,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
     }
   };
 
-  const gradientColors: [string, string] = useMemo(
-    () => [theme.colors.primarySoft, theme.colors.surface],
-    [theme.colors.primarySoft, theme.colors.surface]
-  );
+  const gradientColors = theme.gradients.hero;
 
   const isUnset = !userProfile.name?.trim() && !isEditingProfile;
 
@@ -79,8 +76,9 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
       >
         <LinearGradient
           colors={gradientColors}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.2, y: 0.95 }}
+          locations={theme.gradients.heroLocations}
+          start={theme.gradients.direction.start}
+          end={theme.gradients.direction.end}
           style={styles.compactCardInner}
         >
           <G2View style={styles.compactAvatar}>
@@ -126,8 +124,9 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
       >
         <LinearGradient
           colors={gradientColors}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.2, y: 0.95 }}
+          locations={theme.gradients.heroLocations}
+          start={theme.gradients.direction.start}
+          end={theme.gradients.direction.end}
           style={styles.compactCardInner}
         >
           <G2View style={styles.compactAvatarRing}>

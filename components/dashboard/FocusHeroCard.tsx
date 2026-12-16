@@ -11,7 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { MOTION } from "../../constants/motion";
 import { Theme } from "../../styles/shared";
-import { blendOpaque, hexToRgba } from "../../utils/color";
+import { hexToRgba } from "../../utils/color";
 import { RoutineItem } from "../../utils/utils";
 import { ActiveTimerBadge } from "../common/ActiveTimerBadge";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
@@ -72,17 +72,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
   }));
 
   const isRestMode = !hasActiveTask;
-  const gradientColors: [string, string] = useMemo(() => {
-    if (isRestMode) {
-      const restTop = blendOpaque(
-        theme.colors.primarySoft,
-        theme.colors.surfaceElevated,
-        isDarkMode ? 0.45 : 0.55
-      );
-      return [restTop, theme.colors.surface];
-    }
-    return [theme.colors.primarySoft, theme.colors.surface];
-  }, [isRestMode, theme.colors.primarySoft, theme.colors.surfaceElevated, theme.colors.surface, isDarkMode]);
+  const gradientColors = theme.gradients.hero;
 
   const subtitleText =
     currentTaskDesc || (isRestMode ? "Take a quiet breath between blocks" : "");
@@ -99,8 +89,9 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
       <G2View style={styles.focusCard}>
         <LinearGradient
           colors={gradientColors}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.2, y: 0.95 }}
+          locations={theme.gradients.heroLocations}
+          start={theme.gradients.direction.start}
+          end={theme.gradients.direction.end}
           style={styles.focusCardInner}
         >
           {/* Specular top rim highlight in dark mode */}

@@ -12,9 +12,12 @@
 import {
   blendOpaque,
   clampForContrast,
+  contrastRatio,
   deriveOnPrimary,
   derivePrimaryText,
+  hexToOklch,
   normalizeHex,
+  oklchToHex,
   scaleChroma,
 } from "../utils/color";
 import { themeTokens } from "./themeTokens";
@@ -62,11 +65,28 @@ export interface ThemeGlass {
   neutralFill: string;
 }
 
+export interface ThemeGradientDirection {
+  start: { x: number; y: number };
+  end: { x: number; y: number };
+}
+
+export interface ThemeGradients {
+  direction: ThemeGradientDirection;
+  headerDirection: ThemeGradientDirection;
+  primary: readonly [string, string, string];
+  primaryLocations: readonly [number, number, number];
+  hero: readonly [string, string, string];
+  heroLocations: readonly [number, number, number];
+  header: readonly [string, string, string];
+  headerLocations: readonly [number, number, number];
+}
+
 export interface GeneratedTheme {
   isDarkMode: boolean;
   accentInput: string;
   wasAdjusted: boolean;
   colors: ThemeColors;
+  gradients: ThemeGradients;
   glass: ThemeGlass;
   fonts: {
     regular: string;
@@ -202,6 +222,55 @@ export function createTheme(
   // primaryText: Accent used as text/icons (>= 4.5:1 on surface, primarySoft, background)
   const primaryText = derivePrimaryText(primary, surface, primarySoft, background, mode);
 
+  // 2b. REUSABLE 3-STOP GRADIENT TOKENS (consistent top-left -> bottom-right direction)
+  const [pL, pC, pH] = hexToOklch(primary);
+  const clampStopForOnPrimary = (hex: string): string => {
+    if (contrastRatio(onPrimary, hex) >= 4.5) return hex;
+    const clampDir = onPrimary === "#121212" ? "dark" : "light";
+    return clampForContrast(hex, onPrimary, 4.5, clampDir).hex;
+  };
+  const primaryGradStart = clampStopForOnPrimary(
+    oklchToHex(Math.min(0.92, pL + 0.03), pC, (pH - 14 + 360) % 360)
+  );
+  const primaryGradMid = clampStopForOnPrimary(primary);
+  const primaryGradEnd = clampStopForOnPrimary(
+    oklchToHex(Math.max(0.18, pL - 0.04), pC, (pH + 14) % 360)
+  );
+
+  const maxSafeBlend = (fg: string, bg: string, targetAlpha: number): string => {
+    for (let a = targetAlpha; a >= 0.1; a -= 0.02) {
+      const hex = blendOpaque(fg, bg, a);
+      if (contrastRatio(text, hex) >= 4.5) {
+        return hex;
+      }
+    }
+    return bg;
+  };
+
+  // Two-tone gradient: actual theme color (`primary`) -> lighter tint of same hue -> neutral
+  const headerStart = maxSafeBlend(primary, background, isDark ? 0.68 : 0.78);
+  const headerMid = blendOpaque(primary, background, isDark ? 0.24 : 0.28);
+
+  const heroStart = maxSafeBlend(primary, surface, isDark ? 0.48 : 0.55);
+  const heroMid = blendOpaque(primary, surface, isDark ? 0.16 : 0.18);
+
+  const gradients: ThemeGradients = {
+    direction: {
+      start: { x: 0, y: 0 },
+      end: { x: 1, y: 1 },
+    },
+    headerDirection: {
+      start: { x: 0.5, y: 0 },
+      end: { x: 0.5, y: 1 },
+    },
+    primary: [primaryGradStart, primaryGradMid, primaryGradEnd],
+    primaryLocations: [0, 0.5, 1],
+    hero: [heroStart, heroMid, surface],
+    heroLocations: [0, 0.48, 1],
+    header: [headerStart, headerMid, background],
+    headerLocations: [0, 0.42, 1],
+  };
+
   // 3. SURFACE / GLASS CONFIG
   const glassTokens = isDark ? themeTokens.glass.dark : themeTokens.glass.light;
   const glass: ThemeGlass = {
@@ -245,6 +314,7 @@ export function createTheme(
       info,
       infoText,
     },
+    gradients,
     glass,
     fonts: {
       regular: themeTokens.fonts.family.regular,

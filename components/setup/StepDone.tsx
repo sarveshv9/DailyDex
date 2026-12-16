@@ -33,12 +33,12 @@ export function StepDone({
         }
     }, [status]);
 
-    const gradientColors: [string, string] = useMemo(
-        () => [
-            status === "error" ? theme.colors.dangerSoft : theme.colors.primarySoft,
-            theme.colors.surface,
-        ],
-        [status, theme.colors.dangerSoft, theme.colors.primarySoft, theme.colors.surface]
+    const gradientColors = useMemo(
+        () =>
+            status === "error"
+                ? ([theme.colors.dangerSoft, theme.colors.surface, theme.colors.surface] as const)
+                : theme.gradients.hero,
+        [status, theme.colors.dangerSoft, theme.colors.surface, theme.gradients.hero]
     );
 
     const iconContainerBg = isDarkMode
@@ -64,8 +64,9 @@ export function StepDone({
                 >
                     <LinearGradient
                         colors={gradientColors}
-                        start={{ x: 0.1, y: 0 }}
-                        end={{ x: 0.2, y: 0.95 }}
+                        locations={theme.gradients.heroLocations}
+                        start={theme.gradients.direction.start}
+                        end={theme.gradients.direction.end}
                         style={styles.heroCardInner}
                     >
                         <G2View

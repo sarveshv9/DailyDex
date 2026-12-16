@@ -206,9 +206,10 @@ export function StepDayVariation({
                             ]}
                         >
                             <LinearGradient
-                                colors={[theme.colors.primarySoft, theme.colors.surface]}
-                                start={{ x: 0.1, y: 0 }}
-                                end={{ x: 0.2, y: 0.95 }}
+                                colors={theme.gradients.hero}
+                                locations={theme.gradients.heroLocations}
+                                start={theme.gradients.direction.start}
+                                end={theme.gradients.direction.end}
                                 style={styles.anchorHeroGradient}
                             >
                                 <View style={styles.anchorCol}>
@@ -470,9 +471,10 @@ export function StepDayVariation({
 
                         {/* Wake / Sleep toggle + picker card wrapped in focal LinearGradient */}
                         <LinearGradient
-                            colors={[theme.colors.primarySoft, theme.colors.surface]}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 0.9, y: 1 }}
+                            colors={theme.gradients.hero}
+                            locations={theme.gradients.heroLocations}
+                            start={theme.gradients.direction.start}
+                            end={theme.gradients.direction.end}
                             style={[styles.sectionCard, cardShadow, { overflow: "hidden" }]}
                         >
                             <Text

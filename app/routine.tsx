@@ -2,10 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Animated,
-  Dimensions,
   NativeScrollEvent,
   NativeSyntheticEvent,
   PanResponder,
@@ -73,15 +72,6 @@ export default function RoutineScreen() {
   const tabBarWidth = Math.min(SCREEN_WIDTH * 0.9, 440);
   const styles = useMemo(() => getCachedStyles(theme), [theme]);
 
-  const [isAdjacentPagesLoaded, setIsAdjacentPagesLoaded] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsAdjacentPagesLoaded(true);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, []);
-
   const [allRoutines, setAllRoutines] = useState<RoutineItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTask, setSelectedTask] = useState<RoutineItem | null>(null);
@@ -107,14 +97,6 @@ export default function RoutineScreen() {
       ],
     });
   }, []);
-
-  // Stable 3-slot page array: [prev, center, next]
-  const [pageDates, setPageDates] = useState<[Date, Date, Date]>(() => {
-    const c = new Date();
-    const p = new Date(c); p.setDate(p.getDate() - 1);
-    const n = new Date(c); n.setDate(n.getDate() + 1);
-    return [p, c, n];
-  });
 
   const todayTasks = useMemo(() => {
     const todayItems = getRoutineItemsForDate(allRoutines, new Date());
@@ -169,87 +151,6 @@ export default function RoutineScreen() {
       friction: 14,
     }).start(() => setListOpen(false));
   }, [listAnim]);
-
-  // Horizontal pager offset (starts at 0, center panel)
-  const [pagerX] = useState(() => new Animated.Value(0));
-  const pagerTranslateX = useMemo(
-    () =>
-      pagerX.interpolate({
-        inputRange: [-SCREEN_WIDTH, 0, SCREEN_WIDTH],
-        outputRange: [-2 * SCREEN_WIDTH, -SCREEN_WIDTH, 0],
-      }),
-    [pagerX, SCREEN_WIDTH]
-  );
-
-  const shiftDate = useCallback((delta: number) => {
-    Haptics.selectionAsync();
-    setPageDates(prev => {
-      if (delta === 1) {
-        const newRight = new Date(prev[2]); newRight.setDate(newRight.getDate() + 1);
-        return [prev[1], prev[2], newRight];
-      } else {
-        const newLeft = new Date(prev[0]); newLeft.setDate(newLeft.getDate() - 1);
-        return [newLeft, prev[0], prev[1]];
-      }
-    });
-    setSelectedDate(prev => {
-      const d = new Date(prev || new Date());
-      d.setDate(d.getDate() + delta);
-      return d;
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    pagerX.setValue(0);
-  }, [pageDates, pagerX]);
-
-  // PanResponder for native gesture handling - created once with referentially stable dependencies
-  const pagerPanResponder = useMemo(
-    () =>
-      Platform.OS === 'web'
-        ? { panHandlers: {} }
-        : PanResponder.create({
-            onStartShouldSetPanResponder: () => false,
-            onMoveShouldSetPanResponderCapture: (_, g) => {
-              return Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
-            },
-            onMoveShouldSetPanResponder: (_, g) => {
-              return Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
-            },
-            onPanResponderMove: (_, g) => {
-              if (!isAdjacentPagesLoaded) {
-                setIsAdjacentPagesLoaded(true);
-              }
-              if (Math.abs(g.dx) > Math.abs(g.dy) && Math.abs(g.dx) > 8) {
-                pagerX.setValue(g.dx);
-              }
-            },
-            onPanResponderRelease: (_, g) => {
-              const LEFT = g.dx < -60 || g.vx < -0.8;
-              const RIGHT = g.dx > 60 || g.vx > 0.8;
-              if (LEFT || RIGHT) {
-                const screenWidth = Dimensions.get('window').width;
-                const target = LEFT ? -screenWidth : screenWidth;
-                Animated.timing(pagerX, {
-                  toValue: target,
-                  duration: 220,
-                  useNativeDriver: true,
-                }).start(() => {
-                  shiftDate(LEFT ? 1 : -1);
-                });
-              } else {
-                Animated.spring(pagerX, {
-                  toValue: 0,
-                  useNativeDriver: true,
-                  tension: 80,
-                  friction: 12,
-                }).start();
-              }
-            },
-          }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdjacentPagesLoaded, shiftDate]
-  );
 
   const listHeaderPanResponder = useMemo(
     () =>
@@ -320,22 +221,11 @@ export default function RoutineScreen() {
     return all;
   }, [allRoutines]);
 
+  const activeDate = useMemo(() => selectedDate || new Date(), [selectedDate]);
+
   const centerPageItems = useMemo(() => {
-    return getItemsForDate(pageDates[1]);
-  }, [getItemsForDate, pageDates]);
-
-  const prevPageItems = useMemo(() => {
-    return isAdjacentPagesLoaded ? getItemsForDate(pageDates[0]) : [];
-  }, [getItemsForDate, pageDates, isAdjacentPagesLoaded]);
-
-  const nextPageItems = useMemo(() => {
-    return isAdjacentPagesLoaded ? getItemsForDate(pageDates[2]) : [];
-  }, [getItemsForDate, pageDates, isAdjacentPagesLoaded]);
-
-  const allPageItems = useMemo(
-    () => [prevPageItems, centerPageItems, nextPageItems] as const,
-    [prevPageItems, centerPageItems, nextPageItems]
-  );
+    return getItemsForDate(activeDate);
+  }, [getItemsForDate, activeDate]);
 
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -731,11 +621,6 @@ export default function RoutineScreen() {
 
   const handleDateSelect = useCallback((date: Date | null) => {
     setSelectedDate(date);
-    if (date) {
-      const p = new Date(date); p.setDate(p.getDate() - 1);
-      const n = new Date(date); n.setDate(n.getDate() + 1);
-      setPageDates([p, date, n]);
-    }
   }, []);
 
   return (
@@ -788,7 +673,10 @@ export default function RoutineScreen() {
         pointerEvents={listOpen ? "auto" : "none"}
       >
         <LinearGradient
-          colors={[theme.colors.primarySoft, "transparent"]}
+          colors={theme.gradients.hero}
+          locations={theme.gradients.headerLocations}
+          start={theme.gradients.headerDirection.start}
+          end={theme.gradients.headerDirection.end}
           style={styles.gradientTop}
           pointerEvents="none"
         />
@@ -805,9 +693,8 @@ export default function RoutineScreen() {
           <Text style={styles.listSubtitle}>
             {(() => {
               const nowStr = getDateString(new Date());
-              const target = pageDates[1];
-              const isToday = getDateString(target) === nowStr;
-              const formatted = target.toLocaleDateString("en-US", {
+              const isToday = getDateString(activeDate) === nowStr;
+              const formatted = activeDate.toLocaleDateString("en-US", {
                 weekday: "short",
                 month: "short",
                 day: "numeric",
@@ -817,52 +704,35 @@ export default function RoutineScreen() {
           </Text>
         </G2View>
 
-        {/* 3-panel infinite pager */}
         <View
           style={styles.pagerContainer}
           onLayout={e => setPagerHeight(e.nativeEvent.layout.height)}
         >
-          <Animated.View
-            {...pagerPanResponder.panHandlers}
-            style={[
-              {
-                flexDirection: 'row',
-                width: SCREEN_WIDTH * 3,
-                height: pagerHeight || undefined,
-              },
-              { transform: [{ translateX: pagerTranslateX }] },
-            ]}
-          >
-            {([0, 1, 2] as const).map(idx => {
-              const pageItems = allPageItems[idx];
-              const pageDate = pageDates[idx];
-              const nowStr = getDateString(new Date());
-              const isPageToday = getDateString(pageDate) === nowStr;
-              const pageDateLabel = pageDate.toLocaleDateString("en-US", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              });
-              const dayLabel = isPageToday ? `Today · ${pageDateLabel}` : pageDateLabel;
-              return (
-                <RoutineDayList
-                  key={idx}
-                  pageItems={pageItems}
-                  isLoading={isLoading}
-                  isCenterPage={idx === 1}
-                  dayLabel={dayLabel}
-                  isToday={isPageToday}
-                  onScroll={idx === 1 ? handleScroll : undefined}
-                  onPullDownToClose={idx === 1 ? handleCloseBarPress : undefined}
-                  onPressTask={handleDayListTaskPress}
-                  onToggleComplete={handleToggleComplete}
-                  onAddRitual={handleFabPress}
-                  width={SCREEN_WIDTH}
-                  height={pagerHeight}
-                />
-              );
-            })}
-          </Animated.View>
+          {(() => {
+            const nowStr = getDateString(new Date());
+            const isPageToday = getDateString(activeDate) === nowStr;
+            const pageDateLabel = activeDate.toLocaleDateString("en-US", {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+            });
+            const dayLabel = isPageToday ? `Today · ${pageDateLabel}` : pageDateLabel;
+            return (
+              <RoutineDayList
+                pageItems={centerPageItems}
+                isLoading={isLoading}
+                isCenterPage={true}
+                dayLabel={dayLabel}
+                isToday={isPageToday}
+                onScroll={handleScroll}
+                onPullDownToClose={handleCloseBarPress}
+                onPressTask={handleDayListTaskPress}
+                onToggleComplete={handleToggleComplete}
+                onAddRitual={handleFabPress}
+                height={pagerHeight}
+              />
+            );
+          })()}
         </View>
 
         {/* Floating Action Button (FAB) */}
@@ -954,7 +824,8 @@ const getStyles = (theme: Theme) =>
     listHeader: {
       alignItems: "center",
       paddingVertical: themeTokens.spacing.md,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: "transparent",
+      zIndex: 1,
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
       borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
@@ -964,11 +835,11 @@ const getStyles = (theme: Theme) =>
       top: 0,
       left: 0,
       right: 0,
-      height: 70,
+      height: "50%",
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
       borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
-      zIndex: 20,
+      zIndex: 0,
     },
     closeBar: {
       width: 44,

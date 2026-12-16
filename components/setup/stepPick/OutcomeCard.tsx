@@ -102,9 +102,10 @@ export function OutcomeCard({
         >
             {pack.isHero && (
                 <LinearGradient
-                    colors={[theme.colors.primarySoft, theme.colors.surface]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                    colors={theme.gradients.hero}
+                    locations={theme.gradients.heroLocations}
+                    start={theme.gradients.direction.start}
+                    end={theme.gradients.direction.end}
                     style={StyleSheet.absoluteFill}
                     pointerEvents="none"
                 />
