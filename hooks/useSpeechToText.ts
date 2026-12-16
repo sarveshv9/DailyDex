@@ -53,6 +53,40 @@ export function normalizeSpeechVolume(value: number): number {
 }
 
 /**
+ * Merge a finalized speech segment into committed segments, avoiding duplicates
+ * and handling cumulative transcripts emitted by iOS/Android recognizers.
+ */
+export function mergeFinalSegment(
+    committed: string[],
+    nextTranscript: string
+): string[] {
+    const trimmed = nextTranscript.trim();
+    if (!trimmed) return committed;
+    if (committed.length === 0) return [trimmed];
+
+    const last = committed[committed.length - 1];
+    const lastNorm = last.toLowerCase();
+    const nextNorm = trimmed.toLowerCase();
+
+    if (nextNorm === lastNorm) return committed;
+
+    // Cumulative recognizer emitted a shorter/older prefix of what we already committed
+    if (lastNorm.startsWith(nextNorm) && /^[\s.,!?;:]/.test(lastNorm.slice(nextNorm.length))) {
+        return committed;
+    }
+
+    // Cumulative recognizer extended the previous committed segment
+    if (
+        nextNorm.startsWith(lastNorm) &&
+        /^[\s.,!?;:]/.test(nextNorm.slice(lastNorm.length))
+    ) {
+        return [...committed.slice(0, -1), trimmed];
+    }
+
+    return [...committed, trimmed];
+}
+
+/**
  * Join existing text with finalized and interim speech segments using clean spacing.
  */
 export function joinTranscriptParts(
@@ -146,9 +180,19 @@ export function useSpeechToText({
 
     const baseTextRef = useRef("");
     const committedSegmentsRef = useRef<string[]>([]);
+    const lastInterimRef = useRef("");
+    const isActiveRef = useRef(false);
     const isIntentionalStopRef = useRef(false);
+    const prepareTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const onTranscriptChangeRef = useRef(onTranscriptChange);
     const onListeningChangeRef = useRef(onListeningChange);
+
+    const clearPrepareTimeout = useCallback(() => {
+        if (prepareTimeoutRef.current !== null) {
+            clearTimeout(prepareTimeoutRef.current);
+            prepareTimeoutRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
         onTranscriptChangeRef.current = onTranscriptChange;
@@ -169,6 +213,8 @@ export function useSpeechToText({
 
         subscriptions.push(
             mod.addListener("start", () => {
+                clearPrepareTimeout();
+                isActiveRef.current = true;
                 setIsPreparing(false);
                 setIsListening(true);
                 setError(null);
@@ -178,6 +224,22 @@ export function useSpeechToText({
 
         subscriptions.push(
             mod.addListener("end", () => {
+                clearPrepareTimeout();
+                isActiveRef.current = false;
+                if (lastInterimRef.current) {
+                    committedSegmentsRef.current = mergeFinalSegment(
+                        committedSegmentsRef.current,
+                        lastInterimRef.current
+                    );
+                    lastInterimRef.current = "";
+                    onTranscriptChangeRef.current(
+                        joinTranscriptParts(
+                            baseTextRef.current,
+                            committedSegmentsRef.current,
+                            ""
+                        )
+                    );
+                }
                 setIsPreparing(false);
                 setIsListening(false);
                 setVolume(0);
@@ -193,15 +255,17 @@ export function useSpeechToText({
                 if (!transcript) return;
 
                 if (event.isFinal) {
-                    const prev = committedSegmentsRef.current;
-                    if (prev[prev.length - 1] !== transcript) {
-                        committedSegmentsRef.current = [...prev, transcript];
-                    }
+                    lastInterimRef.current = "";
+                    committedSegmentsRef.current = mergeFinalSegment(
+                        committedSegmentsRef.current,
+                        transcript
+                    );
                     setInterimTranscript("");
                     onTranscriptChangeRef.current(
                         joinTranscriptParts(baseTextRef.current, committedSegmentsRef.current, "")
                     );
                 } else {
+                    lastInterimRef.current = transcript;
                     setInterimTranscript(transcript);
                     onTranscriptChangeRef.current(
                         joinTranscriptParts(baseTextRef.current, committedSegmentsRef.current, transcript)
@@ -218,6 +282,9 @@ export function useSpeechToText({
 
         subscriptions.push(
             mod.addListener("error", (event: ExpoSpeechRecognitionErrorEvent) => {
+                clearPrepareTimeout();
+                isActiveRef.current = false;
+                lastInterimRef.current = "";
                 setIsPreparing(false);
                 setIsListening(false);
                 setVolume(0);
@@ -237,14 +304,18 @@ export function useSpeechToText({
         );
 
         return () => {
+            clearPrepareTimeout();
             subscriptions.forEach((sub) => sub.remove());
-            try {
-                mod.abort();
-            } catch {
-                // Ignore cleanup errors if recognition is already inactive
+            if (isActiveRef.current) {
+                isActiveRef.current = false;
+                try {
+                    mod.abort();
+                } catch {
+                    // Ignore cleanup errors if recognition is already inactive
+                }
             }
         };
-    }, []);
+    }, [clearPrepareTimeout]);
 
     const start = useCallback(
         async (currentText = ""): Promise<boolean> => {
@@ -253,6 +324,10 @@ export function useSpeechToText({
                 setError(
                     "Voice dictation isn't available in this runtime. Use a development build or supported browser."
                 );
+                return false;
+            }
+
+            if (isActiveRef.current) {
                 return false;
             }
 
@@ -279,6 +354,7 @@ export function useSpeechToText({
 
                 baseTextRef.current = currentText;
                 committedSegmentsRef.current = [];
+                lastInterimRef.current = "";
                 setInterimTranscript("");
 
                 const options: ExpoSpeechRecognitionOptions = {
@@ -295,9 +371,26 @@ export function useSpeechToText({
                     },
                 };
 
+                isActiveRef.current = true;
+                clearPrepareTimeout();
+                prepareTimeoutRef.current = setTimeout(() => {
+                    if (!isActiveRef.current) return;
+                    isActiveRef.current = false;
+                    setIsPreparing(false);
+                    setIsListening(false);
+                    try {
+                        mod.abort();
+                    } catch {
+                        // Ignore
+                    }
+                    setError("Speech recognition took too long to start. Please try again.");
+                }, 7000);
+
                 mod.start(options);
                 return true;
             } catch (err) {
+                clearPrepareTimeout();
+                isActiveRef.current = false;
                 setIsPreparing(false);
                 setIsListening(false);
                 const message =
@@ -306,36 +399,43 @@ export function useSpeechToText({
                 return false;
             }
         },
-        [contextualStrings, lang]
+        [clearPrepareTimeout, contextualStrings, lang]
     );
 
     const stop = useCallback(() => {
         const mod = moduleRef.current;
-        if (!mod) return;
+        if (!mod || !isActiveRef.current) return;
+        clearPrepareTimeout();
         isIntentionalStopRef.current = true;
         try {
             mod.stop();
         } catch {
+            isActiveRef.current = false;
             setIsListening(false);
             setIsPreparing(false);
             setVolume(0);
         }
-    }, []);
+    }, [clearPrepareTimeout]);
 
     const cancel = useCallback(() => {
+        clearPrepareTimeout();
         const mod = moduleRef.current;
-        if (!mod) return;
-        isIntentionalStopRef.current = true;
-        try {
-            mod.abort();
-        } catch {
-            // Ignore
+        const wasActive = isActiveRef.current;
+        isActiveRef.current = false;
+        lastInterimRef.current = "";
+        if (mod && wasActive) {
+            isIntentionalStopRef.current = true;
+            try {
+                mod.abort();
+            } catch {
+                // Ignore
+            }
         }
         setIsListening(false);
         setIsPreparing(false);
         setVolume(0);
         setInterimTranscript("");
-    }, []);
+    }, [clearPrepareTimeout]);
 
     const clearError = useCallback(() => {
         setError(null);

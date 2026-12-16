@@ -230,6 +230,7 @@ export function DayComposer({
         lastSubmitRef.current = now;
 
         if (isListening) stopDictation();
+        else if (isPreparing) cancelDictation();
         const trimmed = text.trim();
         if (!trimmed) return;
         Keyboard.dismiss();

@@ -119,6 +119,8 @@ export function NaturalLanguageSheet({
     const handleExtract = (overrideText?: string) => {
         if (isListening) {
             stopDictation();
+        } else if (isPreparing) {
+            cancelDictation();
         }
         const sourceText = overrideText !== undefined ? overrideText : text;
         if (!sourceText.trim()) return;

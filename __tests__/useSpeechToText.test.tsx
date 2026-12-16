@@ -212,4 +212,53 @@ describe("useSpeechToText hook", () => {
 
         await hook.unmount();
     });
+
+    it("deduplicates cumulative final results and commits trailing interim on end", async () => {
+        const onTranscriptChange = jest.fn();
+        const hook = await mountHook(onTranscriptChange);
+
+        await act(async () => {
+            await hook.current.start("");
+            emitMockEvent("start");
+        });
+
+        await act(async () => {
+            emitMockEvent("result", {
+                isFinal: true,
+                results: [{ transcript: "wake up at 7", confidence: 0.9, segments: [] }],
+            });
+            emitMockEvent("result", {
+                isFinal: true,
+                results: [{ transcript: "wake up at 7 work 9 to 5", confidence: 0.9, segments: [] }],
+            });
+        });
+
+        expect(onTranscriptChange).toHaveBeenLastCalledWith("wake up at 7 work 9 to 5");
+
+        await act(async () => {
+            emitMockEvent("result", {
+                isFinal: false,
+                results: [{ transcript: "gym at 6", confidence: 0.5, segments: [] }],
+            });
+            emitMockEvent("end");
+        });
+
+        expect(onTranscriptChange).toHaveBeenLastCalledWith("wake up at 7 work 9 to 5 gym at 6");
+        expect(hook.current.isListening).toBe(false);
+
+        await hook.unmount();
+    });
+
+    it("does not call abort on cancel or unmount when idle", async () => {
+        const onTranscriptChange = jest.fn();
+        const hook = await mountHook(onTranscriptChange);
+
+        await act(async () => {
+            hook.current.cancel();
+        });
+        expect(mockAbort).not.toHaveBeenCalled();
+
+        await hook.unmount();
+        expect(mockAbort).not.toHaveBeenCalled();
+    });
 });
