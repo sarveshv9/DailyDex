@@ -15,7 +15,7 @@ export interface DualColorToken {
 }
 
 export const POKEMON_THEMES = {
-  pokeball: { dark: '#FF4036', light: '#FF1D1D' },
+  pokeball: { dark: '#ff4b44ff', light: '#fb3e38ff' },
   pikachu: { dark: '#F5B731', light: '#FFBF00' },
   squirtle: { dark: '#48B8E8', light: '#00A6FF' },
   bulbasaur: { dark: '#3CC88E', light: '#008559' },

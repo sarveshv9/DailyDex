@@ -814,6 +814,7 @@ const getStyles = (theme: Theme) =>
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
       borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,
+      overflow: "hidden",
       shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: -4 },
       shadowOpacity: 0.1,

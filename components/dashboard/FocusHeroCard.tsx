@@ -97,31 +97,55 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
           {/* Specular top rim highlight in dark mode */}
           {isDarkMode && <View style={styles.specularRim} pointerEvents="none" />}
 
-          {/* Top: Checkbox + Icon + Name + Description + Duration / Focus Timer */}
+          {/* Top: Icon (tap to complete when task present) + Name + Description + Duration / Focus Timer */}
           <View style={styles.focusTopRow}>
-            {currentTaskItem && onToggleComplete ? (
-              <AnimatedCheckbox
-                checked={!!currentTaskItem.completed}
-                onToggle={() => onToggleComplete(currentTaskItem)}
-                accessibilityLabel={
-                  currentTaskItem.completed ? "Mark habit incomplete" : "Mark habit complete"
-                }
-              />
-            ) : null}
+            {(() => {
+              const iconCircle = (
+                <View
+                  style={[
+                    styles.focusIconSquircle,
+                    isRestMode && styles.focusIconSquircleRest,
+                    currentTaskItem?.completed && { opacity: 0.45 },
+                  ]}
+                >
+                  <Ionicons
+                    name={taskIcon}
+                    size={28}
+                    color={isDarkMode ? theme.colors.text : theme.colors.primaryText}
+                  />
+                </View>
+              );
 
-            <View
-              style={[
-                styles.focusIconSquircle,
-                isRestMode && styles.focusIconSquircleRest,
-                currentTaskItem?.completed && { opacity: 0.45 },
-              ]}
-            >
-              <Ionicons
-                name={taskIcon}
-                size={28}
-                color={isDarkMode ? theme.colors.text : theme.colors.primaryText}
-              />
-            </View>
+              if (currentTaskItem && onToggleComplete) {
+                return (
+                  <PressableScale
+                    onPress={() => onToggleComplete(currentTaskItem)}
+                    haptic="light"
+                    hitSlop={6}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: !!currentTaskItem.completed }}
+                    accessibilityLabel={
+                      currentTaskItem.completed
+                        ? "Mark habit incomplete"
+                        : "Mark habit complete"
+                    }
+                    style={styles.focusIconWrap}
+                  >
+                    {iconCircle}
+                    <View style={styles.iconCheckBadge} pointerEvents="none">
+                      <AnimatedCheckbox
+                        checked={!!currentTaskItem.completed}
+                        onToggle={() => onToggleComplete(currentTaskItem)}
+                        size={16}
+                        hitSlop={0}
+                      />
+                    </View>
+                  </PressableScale>
+                );
+              }
+
+              return iconCircle;
+            })()}
 
             <View style={styles.focusTextCol}>
               {isRestMode && !currentTaskItem ? (
@@ -312,6 +336,17 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     focusIconSquircleRest: {
       backgroundColor: theme.colors.surfaceMuted,
+    },
+    focusIconWrap: {
+      position: "relative",
+    },
+    iconCheckBadge: {
+      position: "absolute",
+      bottom: -2,
+      right: -2,
+      borderRadius: 999,
+      padding: 2,
+      backgroundColor: isDarkMode ? theme.colors.surfaceElevated : theme.colors.surface,
     },
     focusTextCol: {
       flex: 1,
