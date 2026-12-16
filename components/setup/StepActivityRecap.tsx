@@ -20,6 +20,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
@@ -126,16 +127,13 @@ export function StepActivityRecap({
         onConfirm(confirmed);
     };
 
-    const cardElevation = Platform.select({
-        ios: {
-            shadowColor: themeTokens.colors.shadow,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
-    });
+    const { color: actColor } = getActivityColorPair(
+        activity.imageKey,
+        theme.isDarkMode,
+        theme.colors.primary
+    );
+    const actIcon = getRoutineIcon(activity.imageKey || "checkmark-circle-outline");
+    const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -147,7 +145,8 @@ export function StepActivityRecap({
                 <SetupStepHeader
                     eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
                     title="Does this look right?"
-                    icon="checkmark-circle-outline"
+                    icon={actIcon}
+                    accentColor={actColor}
                     gradientHero={false}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -401,13 +400,13 @@ export function StepActivityRecap({
                         <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="swap-horizontal-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
                         </G2View>
                         <View style={{ flex: 1, gap: 2 }}>
@@ -463,13 +462,13 @@ export function StepActivityRecap({
                         <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="calendar-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
                         </G2View>
                         <Text
@@ -518,13 +517,13 @@ export function StepActivityRecap({
                         <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="time-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
                         </G2View>
                         <Text
@@ -573,13 +572,13 @@ export function StepActivityRecap({
                         <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="options-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
                         </G2View>
                         <Text
@@ -1104,8 +1103,6 @@ const styles = StyleSheet.create({
     recapCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         overflow: "hidden",
     },
     recapGradient: {
@@ -1138,7 +1135,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 11,
         paddingVertical: 5,
         borderRadius: 999,
-        borderWidth: 1.5,
     },
     durationBadgeText: {
         fontSize: 12,
@@ -1155,7 +1151,6 @@ const styles = StyleSheet.create({
     recapInfoCard: {
         borderRadius: 18,
         borderCurve: "continuous",
-        borderWidth: 1.5,
         padding: 14,
         gap: 12,
     },
@@ -1227,8 +1222,6 @@ const styles = StyleSheet.create({
     groupedCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         overflow: "hidden",
     },
     settingsRow: {
@@ -1278,8 +1271,6 @@ const styles = StyleSheet.create({
         height: 52,
         borderRadius: 14,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
         alignItems: "center",
         justifyContent: "center",
     },

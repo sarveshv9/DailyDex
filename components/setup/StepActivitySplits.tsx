@@ -15,7 +15,9 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
+import { getRoutineIcon } from "../../utils/utils";
 
 interface StepActivitySplitsProps {
     activity: DraftActivity;
@@ -102,16 +104,13 @@ export function StepActivitySplits({
 
     const hasSplits = existingBreaks.length > 0 || hasSecondSession;
 
-    const cardElevation = Platform.select({
-        ios: {
-            shadowColor: themeTokens.colors.shadow,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
-    });
+    const { color: actColor } = getActivityColorPair(
+        activity.imageKey,
+        theme.isDarkMode,
+        theme.colors.primary
+    );
+    const actIcon = getRoutineIcon(activity.imageKey || "cut-outline");
+    const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -124,7 +123,8 @@ export function StepActivitySplits({
                     eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
                     title="Any breaks or a second session?"
                     subtitle={`Optional, like a lunch break inside ${activity.title} or an evening session.`}
-                    icon="cut-outline"
+                    icon={actIcon}
+                    accentColor={actColor}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -488,8 +488,6 @@ const styles = StyleSheet.create({
     blockCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         overflow: "hidden",
     },
     blockGradient: {
@@ -550,8 +548,6 @@ const styles = StyleSheet.create({
         minHeight: 144,
         borderRadius: 22,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         padding: 16,
         justifyContent: "space-between",
         gap: 14,
@@ -585,8 +581,6 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 40,
         borderRadius: themeTokens.borderRadius.full,
-        borderWidth: 1.5,
-        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
     },

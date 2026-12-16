@@ -275,22 +275,22 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     focusCard: {
       borderRadius: 28,
       borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       backgroundColor: theme.colors.surface,
-      overflow: "hidden",
       ...Platform.select({
         ios: {
           shadowColor: isDarkMode ? theme.colors.shadow : theme.colors.primary,
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: isDarkMode ? 0.34 : 0.1,
-          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: isDarkMode ? 0.45 : 0.16,
+          shadowRadius: 18,
         },
-        android: { elevation: 0 },
+        android: {
+          elevation: isDarkMode ? 8 : 6,
+          shadowColor: isDarkMode ? theme.colors.shadow : theme.colors.primary,
+        },
         web: {
           boxShadow: isDarkMode
-            ? `0 6px 20px ${hexToRgba(theme.colors.shadow, 0.34)}`
-            : `0 6px 20px ${hexToRgba(theme.colors.primary, 0.1)}`,
+            ? `0 8px 24px ${hexToRgba(theme.colors.shadow, 0.45)}`
+            : `0 8px 24px ${hexToRgba(theme.colors.primary, 0.14)}`,
         },
       }),
     },
@@ -298,6 +298,9 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       padding: 20,
       gap: 16,
       position: "relative",
+      borderRadius: 28,
+      borderCurve: "continuous",
+      overflow: "hidden",
     },
     specularRim: {
       position: "absolute",
@@ -389,8 +392,18 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderRadius: 14,
       borderCurve: "continuous",
       backgroundColor: isDarkMode ? theme.colors.surfaceMuted : theme.colors.surface,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
+      ...Platform.select({
+        ios: {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: isDarkMode ? 0.28 : 0.08,
+          shadowRadius: 4,
+        },
+        android: { elevation: 2 },
+        web: {
+          boxShadow: `0 2px 6px ${hexToRgba(theme.colors.shadow, isDarkMode ? 0.28 : 0.08)}`,
+        },
+      }),
     },
     durationBadgeText: {
       fontSize: 12,
@@ -422,8 +435,18 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: isDarkMode ? theme.colors.surfaceElevated : theme.colors.surface,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 1,
-      borderColor: theme.colors.border,
+      ...Platform.select({
+        ios: {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: isDarkMode ? 0.28 : 0.08,
+          shadowRadius: 4,
+        },
+        android: { elevation: 2 },
+        web: {
+          boxShadow: `0 2px 6px ${hexToRgba(theme.colors.shadow, isDarkMode ? 0.28 : 0.08)}`,
+        },
+      }),
     },
     progressSection: {
       gap: 6,

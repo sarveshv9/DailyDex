@@ -19,6 +19,7 @@ import { getRoutineIcon } from "../../utils/utils";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getActivityColorPair } from "./setupStyles";
 import {
     ALL_DAYS,
     DayIndex,
@@ -155,49 +156,51 @@ export function StepReview({
                     ]}
                 >
                     <LinearGradient
-                        colors={theme.gradients.hero}
-                        locations={theme.gradients.heroLocations}
-                        start={theme.gradients.direction.start}
-                        end={theme.gradients.direction.end}
+                        colors={[
+                            "#FCD34D",
+                            "#FDE68A",
+                            "#FDECC8",
+                            "#EFF6FF",
+                            "#DBEAFE",
+                            "#BFDBFE",
+                            "#93C5FD",
+                            "#60A5FA",
+                            "#3B82F6",
+                            "#2563EB",
+                            "#1E3A8A",
+                            "#0F172A",
+                        ]}
+                        locations={[0, 0.09, 0.17, 0.25, 0.34, 0.43, 0.52, 0.62, 0.72, 0.82, 0.91, 1]}
+                        start={{ x: 0, y: 0.5 }}
+                        end={{ x: 1, y: 0.5 }}
                         style={styles.anchorGradient}
                     >
                         <View style={styles.anchorSplitRow}>
                             {/* Wake Column */}
                             <View style={styles.anchorCol}>
                                 <View style={styles.anchorColHeader}>
-                                    <G2View
-                                        style={[
-                                            styles.anchorSquircle,
-                                            {
-                                                backgroundColor: theme.isDarkMode
-                                                    ? "rgba(255, 255, 255, 0.12)"
-                                                    : "rgba(255, 255, 255, 0.85)",
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name="sunny-outline"
-                                            size={17}
-                                            color={theme.colors.warning}
-                                        />
-                                    </G2View>
+                                    <Ionicons
+                                        name="sunny-outline"
+                                        size={14}
+                                        color="#111827"
+                                    />
                                     <Text
                                         style={[
                                             styles.anchorColLabel,
                                             {
-                                                color: theme.colors.textSecondary,
+                                                color: "#111827",
                                                 fontFamily: theme.fonts.bold,
                                             },
                                         ]}
                                     >
-                                        Wake up
+                                        Wake
                                     </Text>
                                 </View>
                                 <Text
                                     style={[
                                         styles.anchorTimeText,
                                         {
-                                            color: theme.colors.text,
+                                            color: "#111827",
                                             fontFamily: theme.fonts.bold,
                                         },
                                     ]}
@@ -211,17 +214,15 @@ export function StepReview({
                                 style={[
                                     styles.awakePill,
                                     {
-                                        backgroundColor: theme.isDarkMode
-                                            ? "rgba(255, 255, 255, 0.12)"
-                                            : "rgba(255, 255, 255, 0.88)",
+                                        backgroundColor: "rgba(255, 255, 255, 0.9)",
                                     },
                                 ]}
                             >
                                 <Text
                                     style={{
-                                        color: theme.colors.primaryText,
-                                        fontFamily: theme.fonts.bold,
-                                        fontSize: 11,
+                                        color: "#1F2937",
+                                        fontFamily: theme.fonts.medium,
+                                        fontSize: 12,
                                         fontVariant: ["tabular-nums"],
                                     }}
                                 >
@@ -232,39 +233,28 @@ export function StepReview({
                             {/* Sleep Column */}
                             <View style={[styles.anchorCol, { alignItems: "flex-end" }]}>
                                 <View style={styles.anchorColHeader}>
+                                    <Ionicons
+                                        name="moon-outline"
+                                        size={14}
+                                        color="#FFFFFF"
+                                    />
                                     <Text
                                         style={[
                                             styles.anchorColLabel,
                                             {
-                                                color: theme.colors.textSecondary,
+                                                color: "#FFFFFF",
                                                 fontFamily: theme.fonts.bold,
                                             },
                                         ]}
                                     >
-                                        Wind down
+                                        Sleep
                                     </Text>
-                                    <G2View
-                                        style={[
-                                            styles.anchorSquircle,
-                                            {
-                                                backgroundColor: theme.isDarkMode
-                                                    ? "rgba(255, 255, 255, 0.12)"
-                                                    : "rgba(255, 255, 255, 0.85)",
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name="moon-outline"
-                                            size={16}
-                                            color={theme.colors.primaryText}
-                                        />
-                                    </G2View>
                                 </View>
                                 <Text
                                     style={[
                                         styles.anchorTimeText,
                                         {
-                                            color: theme.colors.text,
+                                            color: "#FFFFFF",
                                             fontFamily: theme.fonts.bold,
                                         },
                                     ]}
@@ -277,7 +267,7 @@ export function StepReview({
                         {draft.dayProfile.overrides.length > 0 && (
                             <Text
                                 style={{
-                                    color: theme.colors.textSecondary,
+                                    color: "#E5E7EB",
                                     fontFamily: theme.fonts.regular,
                                     fontSize: 12,
                                     marginTop: 10,
@@ -302,9 +292,11 @@ export function StepReview({
                         const allActivityDays = Array.from(
                             new Set(act.slots.flatMap((s) => s.days))
                         );
-                        const accentColor =
-                            getCategoryColor(act.imageKey, theme.isDarkMode) ||
-                            theme.colors.primary;
+                        const { color: accentColor, softBg: accentSoftBg } = getActivityColorPair(
+                            act.imageKey,
+                            theme.isDarkMode,
+                            theme.colors.primary
+                        );
 
                         return (
                             <G2View
@@ -420,7 +412,7 @@ export function StepReview({
                                                                 styles.miniDayPill,
                                                                 {
                                                                     backgroundColor: active
-                                                                        ? theme.colors.primarySoft
+                                                                        ? accentSoftBg
                                                                         : theme.colors.surfaceMuted,
                                                                 },
                                                             ]}
@@ -428,7 +420,7 @@ export function StepReview({
                                                             <Text
                                                                 style={{
                                                                     color: active
-                                                                        ? theme.colors.primaryText
+                                                                        ? accentColor
                                                                         : theme.colors.textSecondary,
                                                                     fontFamily: active
                                                                         ? theme.fonts.bold
@@ -710,12 +702,11 @@ const styles = StyleSheet.create({
     anchorSummary: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
         overflow: "hidden",
     },
     anchorGradient: {
-        padding: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 18,
     },
     anchorSplitRow: {
         flexDirection: "row",
@@ -725,39 +716,30 @@ const styles = StyleSheet.create({
     },
     anchorCol: {
         flex: 1,
-        gap: 6,
+        gap: 4,
     },
     anchorColHeader: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: 5,
     },
     anchorColLabel: {
         fontSize: 12,
     },
     anchorTimeText: {
-        fontSize: 18,
-        lineHeight: 22,
+        fontSize: 20,
         fontVariant: ["tabular-nums"],
+        letterSpacing: -0.3,
     },
     awakePill: {
         paddingHorizontal: 10,
         paddingVertical: 5,
         borderRadius: 999,
     },
-    anchorSquircle: {
-        width: 30,
-        height: 30,
-        borderRadius: 10,
-        borderCurve: "continuous",
-        alignItems: "center",
-        justifyContent: "center",
-    },
     list: { gap: 10 },
     card: {
         borderRadius: 22,
         borderCurve: "continuous",
-        borderWidth: 1.5,
         borderBottomWidth: 3.5,
     },
     cardTop: {

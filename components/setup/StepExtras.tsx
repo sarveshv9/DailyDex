@@ -39,7 +39,9 @@ import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -222,16 +224,7 @@ export function StepExtras({
         setDescribeOpen(false);
     };
 
-    const cardShadow = Platform.select({
-        ios: {
-            shadowColor: themeTokens.colors.shadow,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
-    });
+    const cardShadow = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -256,13 +249,7 @@ export function StepExtras({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                <G2View
-                    style={[
-                        styles.sectionCard,
-                        cardShadow,
-                        { backgroundColor: theme.colors.surface },
-                    ]}
-                >
+                <View style={{ gap: 10 }}>
                     <Text
                         style={[
                             styles.sectionLabel,
@@ -286,19 +273,26 @@ export function StepExtras({
                             const durationMins = existing?.slots[0]?.duration ?? shortcut.defaultDuration;
 
                             return (
-                                <Pressable
+                                <PressableScale
                                     key={shortcut.id}
+                                    scaleTo={0.96}
                                     onPress={() => openQuickPicker(shortcut)}
-                                    style={({ pressed }) => [
+                                    style={[
+                                        styles.ritualTileWrap,
+                                        getSetupCardShadow(
+                                            theme.isDarkMode,
+                                            isSelected ? accentColor : theme.colors.shadow,
+                                            "sm"
+                                        ),
+                                    ]}
+                                    contentStyle={[
                                         styles.ritualTile,
                                         {
                                             backgroundColor: isSelected
-                                                ? theme.colors.primarySoft
+                                                ? softTint
+                                                : theme.isDarkMode
+                                                ? theme.colors.surfaceElevated
                                                 : theme.colors.surface,
-                                            borderColor: isSelected
-                                                ? theme.colors.primary
-                                                : theme.colors.border,
-                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                 >
@@ -308,7 +302,7 @@ export function StepExtras({
                                                 styles.ritualIcon,
                                                 {
                                                     backgroundColor: isSelected
-                                                        ? theme.colors.primary
+                                                        ? accentColor
                                                         : shortcut.isCustom
                                                         ? theme.colors.primarySoft
                                                         : softTint,
@@ -326,7 +320,7 @@ export function StepExtras({
                                                 size={16}
                                                 color={
                                                     isSelected
-                                                        ? theme.colors.onPrimary
+                                                        ? "#FFFFFF"
                                                         : shortcut.isCustom
                                                         ? theme.colors.primary
                                                         : accentColor
@@ -395,7 +389,7 @@ export function StepExtras({
                                                 : "Tap to set"}
                                         </Text>
                                     </View>
-                                </Pressable>
+                                </PressableScale>
                             );
                         })}
                     </View>
@@ -423,7 +417,7 @@ export function StepExtras({
                             {describeOpen ? "Hide description" : "Describe it instead"}
                         </Text>
                     </Pressable>
-                </G2View>
+                </View>
 
                 {describeOpen && (
                     <DayComposer
@@ -584,15 +578,18 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         rowGap: 10,
     },
-    ritualTile: {
+    ritualTileWrap: {
         width: "48%",
+        borderRadius: 20,
+        borderCurve: "continuous",
+    },
+    ritualTile: {
+        width: "100%",
         borderRadius: 20,
         borderCurve: "continuous",
         padding: 14,
         gap: 12,
         justifyContent: "space-between",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
     },
     ritualTopRow: {
         flexDirection: "row",
@@ -645,8 +642,6 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 40,
         borderRadius: 999,
-        borderWidth: 1.5,
-        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
     },

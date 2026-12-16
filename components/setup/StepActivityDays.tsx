@@ -15,7 +15,10 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
+import { getRoutineIcon } from "../../utils/utils";
 
 const DAY_CHIPS: Array<{ day: DayIndex; short: string; label: string }> = [
     { day: 1, short: "M", label: "Mon" },
@@ -82,17 +85,14 @@ export function StepActivityDays({
     };
 
     const canContinue = selectedDays.length > 0;
+    const { color: actColor, softBg: actSoftBg } = getActivityColorPair(
+        activity.imageKey,
+        theme.isDarkMode,
+        theme.colors.primary
+    );
+    const actIcon = getRoutineIcon(activity.imageKey || "sparkles");
 
-    const cardElevation = Platform.select({
-        ios: {
-            shadowColor: themeTokens.colors.shadow,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
-    });
+    const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -104,7 +104,8 @@ export function StepActivityDays({
                 <SetupStepHeader
                     eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
                     title={`Which days do you do ${activity.title}?`}
-                    icon="calendar-outline"
+                    icon={actIcon}
+                    accentColor={actColor}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -118,20 +119,39 @@ export function StepActivityDays({
                         styles.sectionCard,
                         {
                             backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.divider,
                         },
                         cardElevation,
                     ]}
                 >
                     <View style={styles.cardBody}>
-                        <Text
-                            style={[
-                                styles.sectionLabel,
-                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                            ]}
-                        >
-                            Weekly rhythm
-                        </Text>
+                        <View style={styles.cardHeaderRow}>
+                            <Text
+                                style={[
+                                    styles.sectionLabel,
+                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                Weekly rhythm
+                            </Text>
+                            <View style={[styles.countPill, { backgroundColor: actSoftBg }]}>
+                                <Text style={[styles.countPillText, { color: actColor, fontFamily: theme.fonts.bold }]}>
+                                    {(() => {
+                                        const isAll = selectedDays.length === 7;
+                                        const isWeekdays =
+                                            selectedDays.length === WEEKDAYS.length &&
+                                            WEEKDAYS.every((d) => selectedDays.includes(d));
+                                        const isWeekends =
+                                            selectedDays.length === WEEKENDS.length &&
+                                            WEEKENDS.every((d) => selectedDays.includes(d));
+                                        if (isAll) return "7/7 · Every day";
+                                        if (isWeekdays) return "5/7 · Weekday rhythm";
+                                        if (isWeekends) return "2/7 · Weekend ritual";
+                                        if (selectedDays.length === 0) return "Pick at least 1 day";
+                                        return `${selectedDays.length}/7 days`;
+                                    })()}
+                                </Text>
+                            </View>
+                        </View>
 
                         {/* Segmented Preset Pill Bar */}
                         <View
@@ -159,10 +179,10 @@ export function StepActivityDays({
                                             styles.segmentBtn,
                                             {
                                                 backgroundColor: isMatch
-                                                    ? theme.colors.primary
+                                                    ? actColor
                                                     : "transparent",
                                             },
-                                            pressed && { transform: [{ scale: 0.96 }, { translateY: 1 }] },
+                                            pressed && { transform: [{ scale: 0.96 }] },
                                         ]}
                                         accessibilityRole="button"
                                         accessibilityState={{ selected: isMatch }}
@@ -193,20 +213,18 @@ export function StepActivityDays({
                             {DAY_CHIPS.map((c) => {
                                 const active = selectedDays.includes(c.day);
                                 return (
-                                    <Pressable
+                                    <PressableScale
                                         key={c.day}
+                                        scaleTo={0.93}
                                         onPress={() => toggleDay(c.day)}
-                                        style={({ pressed }) => [
+                                        style={styles.dayTileWrap}
+                                        contentStyle={[
                                             styles.dayTile,
                                             {
                                                 backgroundColor: active
-                                                    ? theme.colors.primarySoft
-                                                    : theme.colors.surface,
-                                                borderColor: active
-                                                    ? theme.colors.primary
-                                                    : theme.colors.divider,
+                                                    ? actSoftBg
+                                                    : theme.colors.surfaceMuted,
                                             },
-                                            pressed && { transform: [{ translateY: 2 }] },
                                         ]}
                                         accessibilityRole="checkbox"
                                         accessibilityState={{ checked: active }}
@@ -217,7 +235,7 @@ export function StepActivityDays({
                                                 styles.dayTileLetter,
                                                 {
                                                     color: active
-                                                        ? theme.colors.primaryText
+                                                        ? actColor
                                                         : theme.colors.textSecondary,
                                                     fontFamily: theme.fonts.bold,
                                                 },
@@ -227,23 +245,16 @@ export function StepActivityDays({
                                         </Text>
                                         <View
                                             style={[
-                                                styles.dayTileIndicator,
+                                                styles.dayTileBar,
                                                 {
+                                                    height: active ? 18 : 6,
                                                     backgroundColor: active
-                                                        ? theme.colors.primary
-                                                        : theme.colors.surfaceMuted,
+                                                        ? actColor
+                                                        : theme.colors.divider,
                                                 },
                                             ]}
-                                        >
-                                            {active ? (
-                                                <Ionicons
-                                                    name="checkmark"
-                                                    size={10}
-                                                    color={theme.colors.onPrimary}
-                                                />
-                                            ) : null}
-                                        </View>
-                                    </Pressable>
+                                        />
+                                    </PressableScale>
                                 );
                             })}
                         </View>
@@ -272,13 +283,13 @@ export function StepActivityDays({
                         <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="repeat-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
                         </G2View>
                         <Text
@@ -485,13 +496,23 @@ const styles = StyleSheet.create({
     sectionCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
-        overflow: "hidden",
     },
     cardBody: {
         padding: 18,
         gap: 12,
+    },
+    cardHeaderRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+    countPill: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    countPillText: {
+        fontSize: 12,
     },
     sectionLabel: {
         fontSize: 13,
@@ -514,24 +535,22 @@ const styles = StyleSheet.create({
         fontSize: 12,
     },
     daysRow: { flexDirection: "row", gap: 6 },
-    dayTile: {
+    dayTileWrap: {
         flex: 1,
+    },
+    dayTile: {
+        width: "100%",
         height: 66,
         borderRadius: 18,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
     },
     dayTileLetter: { fontSize: 13 },
-    dayTileIndicator: {
-        width: 16,
-        height: 16,
+    dayTileBar: {
+        width: 14,
         borderRadius: 999,
-        alignItems: "center",
-        justifyContent: "center",
     },
     divider: {
         height: StyleSheet.hairlineWidth,

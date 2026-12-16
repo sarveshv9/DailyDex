@@ -39,7 +39,9 @@ import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -274,16 +276,7 @@ export function StepDayCapture({
         setMealsModalOpen(false);
     };
 
-    const cardShadow = Platform.select({
-        ios: {
-            shadowColor: themeTokens.colors.shadow,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
-    });
+    const cardShadow = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <KeyboardAvoidingView
@@ -314,7 +307,6 @@ export function StepDayCapture({
                 <DayComposer
                     wakeTime={wakeStr}
                     sleepTime={sleepStr}
-                    gradientSurface={true}
                     onParsed={handleParsed}
                 />
 
@@ -354,22 +346,34 @@ export function StepDayCapture({
                     </G2View>
                 )}
 
-                {/* b. Major Activity Quick-Pick Grid */}
-                <G2View
-                    style={[
-                        styles.sectionCard,
-                        cardShadow,
-                        { backgroundColor: theme.colors.surface },
-                    ]}
-                >
-                    <Text
-                        style={[
-                            styles.sectionLabel,
-                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        Tap to add
-                    </Text>
+                {/* b. Major Activity Quick-Pick Bento Grid (directly on canvas) */}
+                <View style={styles.section}>
+                    <View style={styles.sectionHeaderRow}>
+                        <Text
+                            style={[
+                                styles.sectionLabel,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            Tap to add
+                        </Text>
+                        {draft.activities.length > 0 ? (
+                            <View style={[styles.liveCountPill, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <Text style={[styles.liveCountText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                    {(() => {
+                                        const totalMins = draft.activities.reduce(
+                                            (acc, a) => acc + (a.slots[0]?.duration ?? 0),
+                                            0
+                                        );
+                                        const h = Math.floor(totalMins / 60);
+                                        const m = totalMins % 60;
+                                        const timeStr = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+                                        return `${draft.activities.length} added · ${timeStr}`;
+                                    })()}
+                                </Text>
+                            </View>
+                        ) : null}
+                    </View>
                     <View style={styles.quickPickGrid}>
                         {MAJOR_ACTIVITY_SHORTCUTS.map((shortcut) => {
                             const accentColor =
@@ -385,10 +389,26 @@ export function StepDayCapture({
                                   )
                                 : undefined;
                             const alreadyAdded = Boolean(existingAct);
+                            const hrs = shortcut.defaultDuration >= 60
+                                ? `${Math.round((shortcut.defaultDuration / 60) * 10) / 10}h`
+                                : `${shortcut.defaultDuration}m`;
+                            const startHour = shortcut.preferredStartHour24 ?? 9;
+                            const timeOfDay =
+                                startHour < 12
+                                    ? "Morning"
+                                    : startHour < 17
+                                    ? "Afternoon"
+                                    : "Evening";
+                            const metaLine = shortcut.isCustom
+                                ? "Create your own"
+                                : shortcut.id === "meals"
+                                ? "Breakfast · Lunch · Dinner"
+                                : `${hrs} · ${timeOfDay}`;
 
                             return (
-                                <Pressable
+                                <PressableScale
                                     key={shortcut.id}
+                                    scaleTo={0.96}
                                     onPress={() => {
                                         if (shortcut.isCustom) {
                                             Haptics.selectionAsync();
@@ -402,16 +422,22 @@ export function StepDayCapture({
                                             addChipActivity(shortcut);
                                         }
                                     }}
-                                    style={({ pressed }) => [
+                                    style={[
+                                        styles.quickPickTileWrap,
+                                        getSetupCardShadow(
+                                            theme.isDarkMode,
+                                            alreadyAdded ? accentColor : theme.colors.shadow,
+                                            "sm"
+                                        ),
+                                    ]}
+                                    contentStyle={[
                                         styles.quickPickTile,
                                         {
                                             backgroundColor: alreadyAdded
-                                                ? theme.colors.primarySoft
+                                                ? softTint
+                                                : theme.isDarkMode
+                                                ? theme.colors.surfaceElevated
                                                 : theme.colors.surface,
-                                            borderColor: alreadyAdded
-                                                ? theme.colors.primary
-                                                : theme.colors.border,
-                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                     accessibilityRole="button"
@@ -419,67 +445,84 @@ export function StepDayCapture({
                                         alreadyAdded ? `Remove ${shortcut.label}` : `Add ${shortcut.label}`
                                     }
                                 >
-                                    <G2View
-                                        style={[
-                                            styles.quickPickIcon,
-                                            {
-                                                backgroundColor: shortcut.isCustom
-                                                    ? theme.colors.primarySoft
-                                                    : softTint,
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name={shortcut.isCustom ? "add" : iconName}
-                                            size={16}
-                                            color={
-                                                shortcut.isCustom
-                                                    ? theme.colors.primary
-                                                    : accentColor
-                                            }
-                                        />
-                                    </G2View>
-                                    <Text
-                                        numberOfLines={1}
-                                        style={[
-                                            styles.quickPickLabel,
-                                            {
-                                                color: alreadyAdded
-                                                    ? theme.colors.primaryText
-                                                    : theme.colors.text,
-                                                fontFamily: alreadyAdded
-                                                    ? theme.fonts.bold
-                                                    : theme.fonts.medium,
-                                            },
-                                        ]}
-                                    >
-                                        {shortcut.label}
-                                    </Text>
-                                    <View
-                                        style={[
-                                            styles.plusBadge,
-                                            alreadyAdded
-                                                ? {
-                                                      backgroundColor: theme.colors.surface,
-                                                      borderWidth: 2,
-                                                      borderColor: theme.colors.primary,
-                                                  }
-                                                : {
-                                                      backgroundColor: theme.colors.surfaceMuted,
-                                                  },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name={alreadyAdded ? "checkmark" : "add"}
-                                            size={13}
-                                            color={
-                                                alreadyAdded
-                                                    ? theme.colors.primaryText
-                                                    : theme.colors.textSecondary
-                                            }
-                                        />
+                                    <View style={styles.quickPickTopRow}>
+                                        <G2View
+                                            style={[
+                                                styles.quickPickIcon,
+                                                {
+                                                    backgroundColor: alreadyAdded
+                                                        ? accentColor
+                                                        : shortcut.isCustom
+                                                        ? theme.colors.primarySoft
+                                                        : softTint,
+                                                },
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name={shortcut.isCustom ? "add" : iconName}
+                                                size={18}
+                                                color={
+                                                    alreadyAdded
+                                                        ? "#FFFFFF"
+                                                        : shortcut.isCustom
+                                                        ? theme.colors.primary
+                                                        : accentColor
+                                                }
+                                            />
+                                        </G2View>
+                                        <View
+                                            style={[
+                                                styles.plusBadge,
+                                                {
+                                                    backgroundColor: alreadyAdded
+                                                        ? accentColor
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name={alreadyAdded ? "checkmark" : "add"}
+                                                size={13}
+                                                color={
+                                                    alreadyAdded
+                                                        ? "#FFFFFF"
+                                                        : theme.colors.textSecondary
+                                                }
+                                            />
+                                        </View>
                                     </View>
-                                </Pressable>
+                                    <View style={styles.quickPickTextCol}>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.quickPickLabel,
+                                                {
+                                                    color: alreadyAdded
+                                                        ? accentColor
+                                                        : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                },
+                                            ]}
+                                        >
+                                            {shortcut.label}
+                                        </Text>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.quickPickMeta,
+                                                {
+                                                    color: alreadyAdded
+                                                        ? accentColor
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.medium,
+                                                    opacity: alreadyAdded ? 0.85 : 1,
+                                                },
+                                            ]}
+                                        >
+                                            {metaLine}
+                                        </Text>
+                                    </View>
+                                </PressableScale>
                             );
                         })}
                     </View>
@@ -534,7 +577,7 @@ export function StepDayCapture({
                             </Pressable>
                         </G2View>
                     )}
-                </G2View>
+                </View>
 
                 {/* c. Added so far grouped routine list */}
                 {draft.activities.length > 0 && (
@@ -720,8 +763,9 @@ export function StepDayCapture({
                 nextLabel={
                     draft.activities.length === 0
                         ? "Skip for now"
-                        : `Continue (${draft.activities.length})`
+                        : "Continue"
                 }
+                nextBadgeCount={draft.activities.length > 0 ? draft.activities.length : undefined}
             />
 
             <ModalSheet
@@ -855,7 +899,21 @@ const styles = StyleSheet.create({
     },
     unparsedText: { flex: 1, fontSize: 12 },
     unparsedAction: { fontSize: 12 },
-    section: { gap: 8 },
+    section: { gap: 10 },
+    sectionHeaderRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+    liveCountPill: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    liveCountText: {
+        fontSize: 11.5,
+        fontVariant: ["tabular-nums"],
+    },
     sectionLabel: {
         fontSize: 13.5,
     },
@@ -865,30 +923,40 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         rowGap: 10,
     },
-    quickPickTile: {
+    quickPickTileWrap: {
         width: "48%",
+        borderRadius: 20,
+        borderCurve: "continuous",
+    },
+    quickPickTile: {
+        width: "100%",
+        padding: 14,
+        gap: 12,
+        justifyContent: "space-between",
+        borderRadius: 20,
+        borderCurve: "continuous",
+    },
+    quickPickTopRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 10,
-        paddingVertical: 10,
-        minHeight: 54,
-        borderRadius: 18,
-        borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
+        justifyContent: "space-between",
     },
     quickPickIcon: {
-        width: 32,
-        height: 32,
-        borderRadius: 10,
+        width: 38,
+        height: 38,
+        borderRadius: 12,
         borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
+    quickPickTextCol: {
+        gap: 2,
+    },
     quickPickLabel: {
-        flex: 1,
-        fontSize: 13.5,
+        fontSize: 15,
+    },
+    quickPickMeta: {
+        fontSize: 11.5,
     },
     plusBadge: {
         width: 24,

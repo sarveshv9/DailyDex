@@ -18,7 +18,7 @@ export const POKEMON_THEMES = {
   pokeball: { dark: '#ff4b44ff', light: '#fb3e38ff' },
   pikachu: { dark: '#F5B731', light: '#FFBF00' },
   squirtle: { dark: '#48B8E8', light: '#00A6FF' },
-  bulbasaur: { dark: '#3CC88E', light: '#008559' },
+  bulbasaur: { dark: '#3CC88E', light: '#00ffaaff' },
   gengar: { dark: '#9D7FEA', light: '#8040CC' },
   charizard: { dark: '#FF6928', light: '#FF5500' },
   snorlax: { dark: '#5CA4A9', light: '#007A87' },

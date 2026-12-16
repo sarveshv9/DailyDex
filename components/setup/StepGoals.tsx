@@ -35,6 +35,7 @@ import { Button } from "../ui/Button";
 import { ModalSheet } from "../ui/ModalSheet";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -292,23 +293,17 @@ export function StepGoals({
                             }}
                             style={({ pressed }) => [
                                 styles.heroEntryOuter,
+                                getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md"),
                                 {
-                                    backgroundColor: theme.colors.primarySoft,
-                                    borderColor: theme.colors.primary,
-                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                    backgroundColor: theme.colors.surface,
+                                    transform: pressed ? [{ scale: 0.98 }] : [],
                                 },
                             ]}
                         >
-                            <LinearGradient
-                                colors={theme.gradients.hero}
-                                locations={theme.gradients.heroLocations}
-                                start={theme.gradients.direction.start}
-                                end={theme.gradients.direction.end}
-                                style={styles.heroEntryGradient}
-                            >
+                            <View style={styles.heroEntryGradient}>
                                 <View style={styles.entryRow}>
-                                    <G2View style={[styles.iconSquircle, { backgroundColor: theme.colors.primary }]}>
-                                        <Ionicons name="sparkles-outline" size={20} color={theme.colors.onPrimary} />
+                                    <G2View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                        <Ionicons name="sparkles-outline" size={20} color={theme.colors.text} />
                                     </G2View>
                                     <View style={styles.entryTextCol}>
                                         <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
@@ -320,9 +315,7 @@ export function StepGoals({
                                             Find open slots for what matters
                                         </Text>
                                     </View>
-                                    <View style={[styles.chevronPill, { backgroundColor: theme.colors.primary }]}>
-                                        <Ionicons name="chevron-forward" size={16} color={theme.colors.onPrimary} />
-                                    </View>
+                                    <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                                 </View>
 
                                 <View style={[styles.entryDivider, { backgroundColor: theme.colors.divider }]} />
@@ -334,16 +327,14 @@ export function StepGoals({
                                             style={[
                                                 styles.previewChip,
                                                 {
-                                                    backgroundColor: theme.isDarkMode
-                                                        ? "rgba(255,255,255,0.08)"
-                                                        : "rgba(255,255,255,0.85)",
+                                                    backgroundColor: theme.colors.surfaceMuted,
                                                 },
                                             ]}
                                         >
                                             <Text
                                                 style={[
                                                     styles.previewChipText,
-                                                    { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
                                                 ]}
                                             >
                                                 {label}
@@ -351,7 +342,7 @@ export function StepGoals({
                                         </View>
                                     ))}
                                 </View>
-                            </LinearGradient>
+                            </View>
                         </Pressable>
 
                         <Pressable
@@ -361,10 +352,10 @@ export function StepGoals({
                             }}
                             style={({ pressed }) => [
                                 styles.secondaryEntryCard,
+                                getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md"),
                                 {
                                     backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
-                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                    transform: pressed ? [{ scale: 0.98 }] : [],
                                 },
                             ]}
                         >
@@ -1249,11 +1240,8 @@ const styles = StyleSheet.create({
         gap: 14,
     },
     heroEntryOuter: {
-        borderRadius: 20,
+        borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
-        overflow: "hidden",
     },
     heroEntryGradient: {
         padding: 20,
@@ -1293,10 +1281,8 @@ const styles = StyleSheet.create({
         fontSize: 12,
     },
     secondaryEntryCard: {
-        borderRadius: 20,
+        borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         padding: 18,
     },
     howItWorksCard: {

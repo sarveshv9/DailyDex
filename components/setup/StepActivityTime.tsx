@@ -19,7 +19,10 @@ import { formatDuration } from "../../utils/timeMath";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
 import { G2View } from "../ui/G2View";
+import { getRoutineIcon } from "../../utils/utils";
+import { hexToRgba } from "../../utils/color";
 
 interface StepActivityTimeProps {
     activity: DraftActivity;
@@ -93,16 +96,13 @@ export function StepActivityTime({
         updateTime(startMin, diff);
     };
 
-    const cardElevation = Platform.select({
-        ios: {
-            shadowColor: themeTokens.colors.shadow,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
-    });
+    const { color: actColor, softBg: actSoftBg } = getActivityColorPair(
+        activity.imageKey,
+        theme.isDarkMode,
+        theme.colors.primary
+    );
+    const actIcon = getRoutineIcon(activity.imageKey || "time-outline");
+    const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -114,8 +114,19 @@ export function StepActivityTime({
                 <SetupStepHeader
                     eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
                     title={`When do you usually do ${activity.title} on those days?`}
-                    subtitle={`${formatDuration(durationMin)}${crossesMidnight ? " · ends next day" : ""}`}
-                    icon="time-outline"
+                    subtitle={(() => {
+                        const tod =
+                            startMin < 12 * 60
+                                ? "Morning block"
+                                : startMin < 17 * 60
+                                ? "Afternoon block"
+                                : startMin < 21 * 60
+                                ? "Evening block"
+                                : "Late night";
+                        return `${tod} · ${formatDuration(durationMin)}${crossesMidnight ? " · ends next day" : ""}`;
+                    })()}
+                    icon={actIcon}
+                    accentColor={actColor}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -128,83 +139,117 @@ export function StepActivityTime({
                 <G2View
                     style={[
                         styles.heroCard,
-                        { borderColor: theme.colors.divider },
+                        { backgroundColor: theme.colors.surface },
                         cardElevation,
                     ]}
                 >
                     <LinearGradient
-                        colors={theme.gradients.hero}
-                        locations={theme.gradients.heroLocations}
-                        start={theme.gradients.direction.start}
-                        end={theme.gradients.direction.end}
+                        colors={[actSoftBg, theme.colors.surface]}
+                        locations={[0, 1]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
                         style={styles.heroGradient}
                     >
-                        <View style={styles.heroEndpoint}>
-                            <Text
-                                style={[
-                                    styles.heroLabel,
-                                    { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
-                                ]}
-                            >
-                                Starts
-                            </Text>
-                            <Text
-                                numberOfLines={1}
-                                adjustsFontSizeToFit
-                                minimumFontScale={0.75}
-                                style={[
-                                    styles.heroTime,
-                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                                ]}
-                            >
-                                {minutesToTime12h(startMin)}
-                            </Text>
-                        </View>
-
-                        <View style={styles.heroConnector}>
-                            <View style={[styles.heroLine, { backgroundColor: theme.colors.border }]} />
-                            <View
-                                style={[
-                                    styles.durationPill,
-                                    {
-                                        backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.primary,
-                                    },
-                                ]}
-                            >
+                        <View style={styles.heroTopRow}>
+                            <View style={styles.heroEndpoint}>
                                 <Text
                                     style={[
-                                        styles.durationPillText,
-                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                        styles.heroLabel,
+                                        { color: actColor, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
-                                    {formatDuration(durationMin)}
+                                    Starts
+                                </Text>
+                                <Text
+                                    numberOfLines={1}
+                                    adjustsFontSizeToFit
+                                    minimumFontScale={0.75}
+                                    style={[
+                                        styles.heroTime,
+                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                    ]}
+                                >
+                                    {minutesToTime12h(startMin)}
                                 </Text>
                             </View>
-                            <View style={[styles.heroLine, { backgroundColor: theme.colors.border }]} />
-                            <Ionicons name="caret-forward" size={11} color={theme.colors.primaryText} />
+
+                            <View style={styles.heroConnector}>
+                                <View style={[styles.heroLine, { backgroundColor: hexToRgba(actColor, 0.3) }]} />
+                                <View
+                                    style={[
+                                        styles.durationPill,
+                                        {
+                                            backgroundColor: theme.colors.surface,
+                                        },
+                                        getSetupCardShadow(theme.isDarkMode, actColor, "sm"),
+                                    ]}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.durationPillText,
+                                            { color: actColor, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        {formatDuration(durationMin)}
+                                    </Text>
+                                </View>
+                                <View style={[styles.heroLine, { backgroundColor: hexToRgba(actColor, 0.3) }]} />
+                                <Ionicons name="caret-forward" size={11} color={actColor} />
+                            </View>
+
+                            <View style={[styles.heroEndpoint, { alignItems: "flex-end" }]}>
+                                <Text
+                                    style={[
+                                        styles.heroLabel,
+                                        { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                                    ]}
+                                >
+                                    Ends{crossesMidnight ? " (+1d)" : ""}
+                                </Text>
+                                <Text
+                                    numberOfLines={1}
+                                    adjustsFontSizeToFit
+                                    minimumFontScale={0.75}
+                                    style={[
+                                        styles.heroTime,
+                                        { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                    ]}
+                                >
+                                    {minutesToTime12h(endMin)}
+                                </Text>
+                            </View>
                         </View>
 
-                        <View style={[styles.heroEndpoint, { alignItems: "flex-end" }]}>
-                            <Text
-                                style={[
-                                    styles.heroLabel,
-                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                                ]}
-                            >
-                                Ends{crossesMidnight ? " (+1d)" : ""}
-                            </Text>
-                            <Text
-                                numberOfLines={1}
-                                adjustsFontSizeToFit
-                                minimumFontScale={0.75}
-                                style={[
-                                    styles.heroTime,
-                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                                ]}
-                            >
-                                {minutesToTime12h(endMin)}
-                            </Text>
+                        {/* 24-hour visual day-span bar */}
+                        <View style={styles.dayBarWrap}>
+                            <View style={[styles.dayBarTrack, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <View
+                                    style={[
+                                        styles.dayBarFill,
+                                        {
+                                            backgroundColor: actColor,
+                                            left: `${(startMin / 1440) * 100}%`,
+                                            width: `${Math.min(
+                                                100 - (startMin / 1440) * 100,
+                                                Math.max(4, (durationMin / 1440) * 100)
+                                            )}%`,
+                                        },
+                                    ]}
+                                />
+                            </View>
+                            <View style={styles.dayBarTicks}>
+                                {["12a", "6a", "12p", "6p", "12a"].map((t, i) => (
+                                    <Text
+                                        key={i}
+                                        style={[
+                                            styles.dayBarTickText,
+                                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
+                                        ]}
+                                    >
+                                        {t}
+                                    </Text>
+                                ))}
+                            </View>
                         </View>
                     </LinearGradient>
                 </G2View>
@@ -214,7 +259,6 @@ export function StepActivityTime({
                         styles.sectionCard,
                         {
                             backgroundColor: theme.colors.surface,
-                            borderColor: theme.colors.divider,
                         },
                         cardElevation,
                     ]}
@@ -230,7 +274,7 @@ export function StepActivityTime({
                                     styles.slidingPill,
                                     {
                                         width: pillWidth,
-                                        backgroundColor: theme.colors.primary,
+                                        backgroundColor: actColor,
                                     },
                                     slidingPillStyle,
                                 ]}
@@ -302,6 +346,54 @@ export function StepActivityTime({
                             showPreviewBadge={false}
                         />
                     </G2View>
+
+                    {/* 1-tap quick duration chips */}
+                    <View style={styles.durChipsRow}>
+                        {[
+                            { mins: 15, label: "15m" },
+                            { mins: 30, label: "30m" },
+                            { mins: 45, label: "45m" },
+                            { mins: 60, label: "1h" },
+                            { mins: 90, label: "1.5h" },
+                            { mins: 120, label: "2h" },
+                        ].map((chip) => {
+                            const active = durationMin === chip.mins;
+                            return (
+                                <Pressable
+                                    key={chip.mins}
+                                    onPress={() => {
+                                        Haptics.selectionAsync();
+                                        updateTime(startMin, chip.mins);
+                                    }}
+                                    style={({ pressed }) => [
+                                        styles.durChip,
+                                        {
+                                            backgroundColor: active
+                                                ? actSoftBg
+                                                : theme.colors.surfaceMuted,
+                                            transform: pressed ? [{ scale: 0.94 }] : [],
+                                        },
+                                    ]}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.durChipText,
+                                            {
+                                                color: active
+                                                    ? actColor
+                                                    : theme.colors.textSecondary,
+                                                fontFamily: active
+                                                    ? theme.fonts.bold
+                                                    : theme.fonts.medium,
+                                            },
+                                        ]}
+                                    >
+                                        {chip.label}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
                 </G2View>
             </ScrollView>
 
@@ -323,17 +415,43 @@ const styles = StyleSheet.create({
     heroCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
-        overflow: "hidden",
     },
     heroGradient: {
+        paddingHorizontal: 18,
+        paddingVertical: 18,
+        gap: 14,
+        borderRadius: 24,
+        borderCurve: "continuous",
+        overflow: "hidden",
+    },
+    heroTopRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingHorizontal: 16,
-        paddingVertical: 18,
         gap: 6,
+    },
+    dayBarWrap: {
+        gap: 5,
+    },
+    dayBarTrack: {
+        height: 8,
+        borderRadius: 999,
+        overflow: "hidden",
+        position: "relative",
+    },
+    dayBarFill: {
+        position: "absolute",
+        top: 0,
+        bottom: 0,
+        borderRadius: 999,
+    },
+    dayBarTicks: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+    },
+    dayBarTickText: {
+        fontSize: 10,
+        opacity: 0.75,
     },
     heroEndpoint: {
         flex: 1,
@@ -360,7 +478,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 5,
         borderRadius: 999,
-        borderWidth: 1.5,
     },
     durationPillText: {
         fontSize: 12,
@@ -368,8 +485,6 @@ const styles = StyleSheet.create({
     sectionCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
         padding: 18,
         gap: 14,
     },
@@ -397,4 +512,19 @@ const styles = StyleSheet.create({
     },
     timeTabLabel: { fontSize: 13 },
     pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, borderCurve: "continuous", paddingVertical: 10 },
+    durChipsRow: {
+        flexDirection: "row",
+        gap: 6,
+    },
+    durChip: {
+        flex: 1,
+        height: 36,
+        borderRadius: 999,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    durChipText: {
+        fontSize: 12,
+        fontVariant: ["tabular-nums"],
+    },
 });

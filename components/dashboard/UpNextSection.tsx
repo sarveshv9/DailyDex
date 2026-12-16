@@ -237,8 +237,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.colors.surface,
-      borderWidth: 1,
-      borderColor: isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
       borderCurve: "continuous",
       paddingVertical: 14,
@@ -247,15 +245,18 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.shadow,
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: isDarkMode ? 0.25 : 0.04,
-          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isDarkMode ? 0.35 : 0.08,
+          shadowRadius: 12,
         },
-        android: { elevation: 0 },
+        android: {
+          elevation: isDarkMode ? 5 : 3,
+          shadowColor: theme.colors.shadow,
+        },
         web: {
           boxShadow: isDarkMode
-            ? "none"
-            : `0 2px 8px ${hexToRgba(theme.colors.shadow, 0.04)}`,
+            ? `0 4px 16px ${hexToRgba(theme.colors.shadow, 0.35)}`
+            : `0 4px 14px ${hexToRgba(theme.colors.shadow, 0.08)}`,
         },
       }),
     },
