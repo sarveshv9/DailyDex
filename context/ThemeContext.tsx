@@ -42,17 +42,21 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const removeCustomTheme = useThemeStore((s) => s.removeCustomTheme);
 
   useEffect(() => {
-    // Inject gentle color transition for Web platform globally
+    // Inject gentle color transition for Web platform globally (idempotent, avoids innerHTML)
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const style = document.createElement('style');
-      style.innerHTML = `
-        div, span {
-          transition-property: background-color, border-color, color;
-          transition-duration: 0.3s;
-          transition-timing-function: ease-in-out;
-        }
-      `;
-      document.head.appendChild(style);
+      const styleId = 'zen-theme-transitions';
+      if (!document.getElementById(styleId)) {
+        const style = document.createElement('style');
+        style.id = styleId;
+        style.textContent = `
+          div, span {
+            transition-property: background-color, border-color, color;
+            transition-duration: 0.3s;
+            transition-timing-function: ease-in-out;
+          }
+        `;
+        document.head.appendChild(style);
+      }
     }
   }, []);
 
