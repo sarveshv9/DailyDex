@@ -21,7 +21,7 @@ import { TimePicker } from "../ui/TimePicker";
 import { AppSwitch } from "../ui/AppSwitch";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
-import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
 import { G2View, AnimatedG2View } from "../ui/G2View";
 import { getRoutineIcon } from "../../utils/utils";
 
@@ -177,11 +177,9 @@ export function StepActivityVariation({
         });
     };
 
-    const { color: actColor, softBg: actSoftBg } = getActivityColorPair(
-        activity.imageKey,
-        theme.isDarkMode,
-        theme.colors.primary
-    );
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const actColor = taskAccent.text;
+    const actSoftBg = taskAccent.soft;
     const actIcon = getRoutineIcon(activity.imageKey || "options-outline");
     const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
@@ -203,6 +201,7 @@ export function StepActivityVariation({
                     }
                     icon={actIcon}
                     accentColor={actColor}
+                    accentSoftColor={actSoftBg}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -515,7 +514,7 @@ export function StepActivityVariation({
                                                     styles.slidingPill,
                                                     {
                                                         width: pillWidth,
-                                                        backgroundColor: actColor,
+                                                        backgroundColor: taskAccent.fill,
                                                     },
                                                     slidingPillStyle,
                                                 ]}
@@ -536,7 +535,7 @@ export function StepActivityVariation({
                                                     fontSize: 11,
                                                     color:
                                                         timeTab === "start"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                     fontFamily: theme.fonts.medium,
                                                 }}
@@ -548,7 +547,7 @@ export function StepActivityVariation({
                                                     fontSize: 16,
                                                     color:
                                                         timeTab === "start"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontVariant: ["tabular-nums"],
@@ -573,7 +572,7 @@ export function StepActivityVariation({
                                                     fontSize: 11,
                                                     color:
                                                         timeTab === "end"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                     fontFamily: theme.fonts.medium,
                                                 }}
@@ -585,7 +584,7 @@ export function StepActivityVariation({
                                                     fontSize: 16,
                                                     color:
                                                         timeTab === "end"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontVariant: ["tabular-nums"],
@@ -686,12 +685,12 @@ export function StepActivityVariation({
                                     <G2View
                                         style={[
                                             styles.perDayBadge,
-                                            { backgroundColor: theme.colors.primarySoft },
+                                            { backgroundColor: taskAccent.soft },
                                         ]}
                                     >
                                         <Text
                                             style={{
-                                                color: theme.colors.primaryText,
+                                                color: taskAccent.text,
                                                 fontFamily: theme.fonts.bold,
                                                 fontSize: 12,
                                             }}
@@ -728,7 +727,7 @@ export function StepActivityVariation({
                                         >
                                             <Text
                                                 style={{
-                                                    color: theme.colors.primaryText,
+                                                    color: taskAccent.text,
                                                     fontFamily: theme.fonts.medium,
                                                     fontSize: 12,
                                                 }}
@@ -766,6 +765,8 @@ export function StepActivityVariation({
                     }
                 }}
                 nextLabel={mode === "ask" ? "Same every day" : "Looks good"}
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
         </View>
     );

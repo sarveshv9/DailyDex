@@ -22,12 +22,58 @@ import {
 } from "../utils/color";
 import { themeTokens } from "./themeTokens";
 
+export type HueKey =
+  | "sun"
+  | "flame"
+  | "pokered"
+  | "blossom"
+  | "violet"
+  | "sky"
+  | "mint";
+
+export interface AccentSwatch {
+  fill: string;
+  onFill: string;
+  soft: string;
+  text: string;
+}
+
+export type SpectrumPalette = Record<HueKey, AccentSwatch>;
+
+export const SPECTRUM: { light: SpectrumPalette; dark: SpectrumPalette } = {
+  light: {
+    sun: { fill: "#FFD335", onFill: "#14141C", soft: "#F8F0D6", text: "#6B5600" },
+    flame: { fill: "#F88A3D", onFill: "#14141C", soft: "#FFECE1", text: "#924500" },
+    pokered: { fill: "#FF7F73", onFill: "#14141C", soft: "#FFEBE8", text: "#A52A26" },
+    blossom: { fill: "#F47DB9", onFill: "#14141C", soft: "#FFE9F3", text: "#9B2B6A" },
+    violet: { fill: "#B296FF", onFill: "#14141C", soft: "#F1EDFF", text: "#6744AC" },
+    sky: { fill: "#2BB7FF", onFill: "#14141C", soft: "#E2F3FF", text: "#006592" },
+    mint: { fill: "#2FCF8D", onFill: "#14141C", soft: "#DDF8E8", text: "#007048" },
+  },
+  dark: {
+    sun: { fill: "#FFD84A", onFill: "#14141C", soft: "#302A19", text: "#FFE06B" },
+    flame: { fill: "#FF9B5A", onFill: "#14141C", soft: "#35241D", text: "#FFB382" },
+    pokered: { fill: "#FF8F85", onFill: "#14141C", soft: "#352026", text: "#FFABA3" },
+    blossom: { fill: "#FF8AC6", onFill: "#14141C", soft: "#332033", text: "#FFA8D5" },
+    violet: { fill: "#BCA6FF", onFill: "#14141C", soft: "#27233D", text: "#CEBEFF" },
+    sky: { fill: "#5CC4FF", onFill: "#14141C", soft: "#192C3E", text: "#85D4FF" },
+    mint: { fill: "#48D99B", onFill: "#14141C", soft: "#17302C", text: "#7CE6B7" },
+  },
+} as const;
+
 export interface ThemeColors {
-  // Primary / accent tokens
+  // Primary / accent / secondary tokens
   primary: string;
   onPrimary: string;
   primarySoft: string;
   primaryText: string;
+  secondary: string;
+  onSecondary: string;
+  secondarySoft: string;
+  secondaryText: string;
+  accent: string;
+  redText: string;
+  accents: SpectrumPalette;
 
   // Direction A surface scale (background -> surface -> surfaceMuted -> surfaceElevated)
   background: string;
@@ -39,6 +85,7 @@ export interface ThemeColors {
   rimHighlight: string;
   text: string;
   textSecondary: string;
+  textTertiary: string;
   track: string;
   switchTrackOff: string;
   shadow: string;
@@ -70,6 +117,11 @@ export interface ThemeGradientDirection {
   end: { x: number; y: number };
 }
 
+export interface GradientSpec {
+  colors: readonly [string, string, string];
+  locations: readonly [number, number, number];
+}
+
 export interface ThemeGradients {
   direction: ThemeGradientDirection;
   headerDirection: ThemeGradientDirection;
@@ -79,10 +131,16 @@ export interface ThemeGradients {
   heroLocations: readonly [number, number, number];
   header: readonly [string, string, string];
   headerLocations: readonly [number, number, number];
+  dawn: GradientSpec;
+  dusk: GradientSpec;
+  meadow: GradientSpec;
+  sunrise: GradientSpec;
+  aurora: GradientSpec;
 }
 
 export interface GeneratedTheme {
   isDarkMode: boolean;
+  isSpectrumTheme: boolean;
   accentInput: string;
   wasAdjusted: boolean;
   colors: ThemeColors;
@@ -119,29 +177,31 @@ export interface GeneratedTheme {
 export const SURFACE_NEUTRALS = {
   dark: {
     baseBackground: "#000000",
-    cardSurface: "#121214",
-    cardSurfaceMuted: "#1A1A1E",
-    cardSurfaceElevated: "#222227",
-    cardBorder: "transparent",
-    divider: "rgba(255, 255, 255, 0.08)",
-    rimHighlight: "transparent",
-    track: "rgba(255, 255, 255, 0.12)",
-    switchTrackOff: "#38383E",
+    cardSurface: "#0E0E10",
+    cardSurfaceMuted: "#18181B",
+    cardSurfaceElevated: "#222226",
+    cardBorder: "rgba(255, 255, 255, 0.08)",
+    divider: "rgba(255, 255, 255, 0.09)",
+    rimHighlight: "rgba(255, 255, 255, 0.10)",
+    track: "rgba(255, 255, 255, 0.14)",
+    switchTrackOff: "#34343A",
     primaryText: "#FAFAFA",
     secondaryText: "#A1A1AA",
+    tertiaryText: "#71717A",
   },
   light: {
-    baseBackground: "#F8F8F4",
+    baseBackground: "#F1F2F8",
     cardSurface: "#FFFFFF",
-    cardSurfaceMuted: "#EFEFE9",
-    cardSurfaceElevated: "#FFFFFC",
-    cardBorder: "rgba(20, 20, 22, 0.08)",
-    divider: "rgba(20, 20, 22, 0.08)",
+    cardSurfaceMuted: "#E7E9F3",
+    cardSurfaceElevated: "#FFFFFF",
+    cardBorder: "rgba(20, 20, 28, 0.08)",
+    divider: "rgba(20, 20, 28, 0.08)",
     rimHighlight: "rgba(255, 255, 255, 0.90)",
-    track: "rgba(20, 20, 22, 0.08)",
-    switchTrackOff: "#D4D4D8",
-    primaryText: "#141416",
-    secondaryText: "#52525B",
+    track: "rgba(20, 20, 28, 0.08)",
+    switchTrackOff: "#D4D4DF",
+    primaryText: "#14141C",
+    secondaryText: "#5B5A70",
+    tertiaryText: "#85849A",
   },
 } as const;
 
@@ -151,25 +211,71 @@ const themeCache = new Map<string, GeneratedTheme>();
 // Track warned accents to warn only once in development
 const warnedAccents = new Set<string>();
 
+export function maxSafeBlend(
+  fg: string,
+  bg: string,
+  textHex: string,
+  targetAlpha: number
+): string {
+  for (let a = targetAlpha; a >= 0.1; a -= 0.02) {
+    const hex = blendOpaque(fg, bg, a);
+    if (contrastRatio(textHex, hex) >= 4.5) {
+      return hex;
+    }
+  }
+  return bg;
+}
+
+export function buildHeaderGradient(
+  accentHex: string,
+  background: string,
+  textHex: string,
+  isDark: boolean
+): readonly [string, string, string] {
+  const start = maxSafeBlend(accentHex, background, textHex, isDark ? 0.58 : 0.65);
+  const mid = blendOpaque(accentHex, background, isDark ? 0.24 : 0.28);
+  return [start, mid, background];
+}
+
 export function createTheme(
   rawAccentHex: string,
-  mode: "light" | "dark"
+  mode: "light" | "dark",
+  colorOverrides?: Partial<ThemeColors>,
+  options?: { exact?: boolean }
 ): GeneratedTheme {
   const normAccent = normalizeHex(rawAccentHex);
-  const cacheKey = `${normAccent}|${mode}`;
+  const isExact = Boolean(options?.exact);
+  const overrideKey = colorOverrides ? JSON.stringify(colorOverrides) : "";
+  const cacheKey = `${normAccent}|${mode}|${isExact ? "exact" : "tuned"}${overrideKey ? `|${overrideKey}` : ""}`;
 
   const cached = themeCache.get(cacheKey);
   if (cached) return cached;
 
   const isDark = mode === "dark";
   const neutrals = isDark ? SURFACE_NEUTRALS.dark : SURFACE_NEUTRALS.light;
+  const accents = isDark ? SPECTRUM.dark : SPECTRUM.light;
 
   // 1. ACCENT DERIVATION (computed against base neutral first so we can safely tint surfaces)
-  const tunedAccent = isDark ? scaleChroma(normAccent, 0.9) : scaleChroma(normAccent, 0.92);
+  const background = colorOverrides?.background ?? neutrals.baseBackground;
   const fillMinContrast = isDark ? 3.0 : 2.0;
-  const clamped = clampForContrast(tunedAccent, neutrals.baseBackground, fillMinContrast, mode);
-  const primary = clamped.hex;
-  const wasAdjusted = clamped.wasAdjusted;
+  let primary: string;
+  let wasAdjusted = false;
+
+  if (colorOverrides?.primary) {
+    const candidate = normalizeHex(colorOverrides.primary);
+    const clamped = clampForContrast(candidate, background, fillMinContrast, mode);
+    primary = clamped.hex;
+    wasAdjusted = clamped.wasAdjusted;
+  } else {
+    const tunedAccent = isExact
+      ? normAccent
+      : isDark
+        ? scaleChroma(normAccent, 0.9)
+        : scaleChroma(normAccent, 0.92);
+    const clamped = clampForContrast(tunedAccent, background, fillMinContrast, mode);
+    primary = clamped.hex;
+    wasAdjusted = clamped.wasAdjusted;
+  }
 
   if (
     wasAdjusted &&
@@ -184,49 +290,93 @@ export function createTheme(
   }
 
   // 2. CRISP SURFACE SCALE (pure #000000 dark & crisp ivory light without muddy tinting)
-  const background = neutrals.baseBackground;
-  const surface = neutrals.cardSurface;
-  const surfaceMuted = neutrals.cardSurfaceMuted;
-  const surfaceElevated = neutrals.cardSurfaceElevated;
+  const surface = colorOverrides?.surface ?? neutrals.cardSurface;
+  const surfaceMuted = colorOverrides?.surfaceMuted ?? neutrals.cardSurfaceMuted;
+  const surfaceElevated = colorOverrides?.surfaceElevated ?? neutrals.cardSurfaceElevated;
 
-  const border = neutrals.cardBorder;
-  const divider = neutrals.divider;
-  const rimHighlight = neutrals.rimHighlight;
-  const text = neutrals.primaryText;
-  const textSecondary = neutrals.secondaryText;
-  const track = neutrals.track;
-  const switchTrackOff = neutrals.switchTrackOff;
-  const shadow = themeTokens.colors.shadow;
-  const scrim = isDark ? "rgba(0, 0, 0, 0.80)" : "rgba(20, 20, 22, 0.45)";
+  const border = colorOverrides?.border ?? neutrals.cardBorder;
+  const divider = colorOverrides?.divider ?? neutrals.divider;
+  const rimHighlight = colorOverrides?.rimHighlight ?? neutrals.rimHighlight;
+  const text = colorOverrides?.text ?? neutrals.primaryText;
+  const textSecondary = colorOverrides?.textSecondary ?? neutrals.secondaryText;
+  const textTertiary = colorOverrides?.textTertiary ?? neutrals.tertiaryText;
+  const track = colorOverrides?.track ?? neutrals.track;
+  const switchTrackOff = colorOverrides?.switchTrackOff ?? neutrals.switchTrackOff;
+  const shadow = colorOverrides?.shadow ?? themeTokens.colors.shadow;
+  const scrim = colorOverrides?.scrim ?? (isDark ? "rgba(0, 0, 0, 0.80)" : "rgba(20, 20, 22, 0.45)");
 
-  const danger = isDark ? themeTokens.colors.danger : themeTokens.colors.dangerDark;
-  const dangerSoft = isDark ? themeTokens.colors.dangerSoftDark : themeTokens.colors.dangerSoftLight;
-  const dangerText = isDark ? themeTokens.colors.danger : themeTokens.colors.dangerDark;
+  const danger = colorOverrides?.danger ?? (isDark ? themeTokens.colors.danger : themeTokens.colors.dangerDark);
+  const dangerSoft =
+    colorOverrides?.dangerSoft ??
+    (colorOverrides?.danger
+      ? blendOpaque(danger, surface, isDark ? 0.2 : 0.12)
+      : isDark
+        ? themeTokens.colors.dangerSoftDark
+        : themeTokens.colors.dangerSoftLight);
+  const dangerText = colorOverrides?.dangerText ?? danger;
 
-  const warning = themeTokens.colors.warning;
-  const warningSoft = isDark ? themeTokens.colors.warningSoftDark : themeTokens.colors.warningSoftLight;
-  const warningText = isDark ? themeTokens.colors.warningTextDark : themeTokens.colors.warningTextLight;
+  const warning =
+    colorOverrides?.warning ??
+    (isDark ? themeTokens.colors.warningLight : themeTokens.colors.warning);
+  const warningSoft =
+    colorOverrides?.warningSoft ??
+    (colorOverrides?.warning
+      ? blendOpaque(warning, surface, isDark ? 0.2 : 0.14)
+      : isDark
+        ? themeTokens.colors.warningSoftDark
+        : themeTokens.colors.warningSoftLight);
+  const warningText =
+    colorOverrides?.warningText ??
+    (colorOverrides?.warning
+      ? warning
+      : isDark
+        ? themeTokens.colors.warningTextDark
+        : themeTokens.colors.warningTextLight);
 
-  const success = themeTokens.colors.success;
-  const successText = isDark ? themeTokens.colors.success : themeTokens.colors.successDark;
+  const success =
+    colorOverrides?.success ??
+    (isDark ? themeTokens.colors.success : themeTokens.colors.successDark);
+  const successText =
+    colorOverrides?.successText ??
+    (colorOverrides?.success
+      ? success
+      : isDark
+        ? themeTokens.colors.success
+        : themeTokens.colors.successDark);
 
-  const info = themeTokens.colors.info;
-  const infoText = isDark ? themeTokens.colors.info : themeTokens.colors.infoDark;
+  const info =
+    colorOverrides?.info ??
+    (isDark ? themeTokens.colors.info : themeTokens.colors.infoDark);
+  const infoText =
+    colorOverrides?.infoText ??
+    (colorOverrides?.info
+      ? info
+      : isDark
+        ? themeTokens.colors.info
+        : themeTokens.colors.infoDark);
 
   // onPrimary: high contrast text on primary fill (>= 4.5:1)
-  const onPrimary = deriveOnPrimary(primary);
+  const onPrimary = colorOverrides?.onPrimary ?? deriveOnPrimary(primary);
 
   // primarySoft: Opaque blend over surface (12% light, 15% dark to preserve >= 4.5:1 secondary text)
-  const primarySoft = blendOpaque(primary, surface, isDark ? 0.15 : 0.12);
+  const primarySoft = colorOverrides?.primarySoft ?? blendOpaque(primary, surface, isDark ? 0.15 : 0.12);
 
   // primaryText: Accent used as text/icons (>= 4.5:1 on surface, primarySoft, background)
-  const primaryText = derivePrimaryText(primary, surface, primarySoft, background, mode);
+  const primaryText =
+    colorOverrides?.primaryText ?? derivePrimaryText(primary, surface, primarySoft, background, mode);
+
+  const secondary = colorOverrides?.secondary ?? (isDark ? "#FFD42E" : "#FFCB05");
+  const onSecondary = colorOverrides?.onSecondary ?? "#1A1400";
+  const secondarySoft = colorOverrides?.secondarySoft ?? (isDark ? "#353221" : "#FFF4C8");
+  const secondaryText = colorOverrides?.secondaryText ?? (isDark ? "#FFD42E" : "#865900");
+  const accent = colorOverrides?.accent ?? primary;
+  const redText = colorOverrides?.redText ?? (isDark ? "#FF8577" : "#BB0A10");
 
   // 2b. REUSABLE 3-STOP GRADIENT TOKENS (consistent top-left -> bottom-right direction)
   const [pL, pC, pH] = hexToOklch(primary);
   const clampStopForOnPrimary = (hex: string): string => {
     if (contrastRatio(onPrimary, hex) >= 4.5) return hex;
-    const clampDir = onPrimary === "#121212" ? "dark" : "light";
+    const clampDir = onPrimary === "#121212" || onPrimary === "#14141C" ? "dark" : "light";
     return clampForContrast(hex, onPrimary, 4.5, clampDir).hex;
   };
   const primaryGradStart = clampStopForOnPrimary(
@@ -237,21 +387,61 @@ export function createTheme(
     oklchToHex(Math.max(0.18, pL - 0.04), pC, (pH + 14) % 360)
   );
 
-  const maxSafeBlend = (fg: string, bg: string, targetAlpha: number): string => {
-    for (let a = targetAlpha; a >= 0.1; a -= 0.02) {
-      const hex = blendOpaque(fg, bg, a);
-      if (contrastRatio(text, hex) >= 4.5) {
-        return hex;
-      }
-    }
-    return bg;
+  // Header wash: Primary-tinted for themes; task-colour override is applied on Home/Routine for default theme
+  const headerColors = buildHeaderGradient(primary, background, text, isDark);
+  const headerLocations: readonly [number, number, number] = [0, 0.48, 1];
+
+  const dawnColors: readonly [string, string, string] = isDark
+    ? [
+        maxSafeBlend(accents.violet.fill, background, text, 0.62),
+        maxSafeBlend(accents.sky.fill, background, text, 0.40),
+        background,
+      ]
+    : [
+        maxSafeBlend(accents.blossom.fill, background, text, 0.72),
+        maxSafeBlend(accents.sun.fill, background, text, 0.55),
+        background,
+      ];
+  const dawnLocations: readonly [number, number, number] = [0, 0.52, 1];
+
+  const duskSpec: GradientSpec = {
+    colors: isDark
+      ? [
+          maxSafeBlend(accents.violet.fill, background, text, 0.60),
+          maxSafeBlend(accents.blossom.fill, background, text, 0.36),
+          background,
+        ]
+      : [
+          maxSafeBlend(accents.violet.fill, background, text, 0.68),
+          maxSafeBlend(accents.sky.fill, background, text, 0.52),
+          background,
+        ],
+    locations: [0, 0.52, 1],
+  };
+  const meadowSpec: GradientSpec = {
+    colors: isDark
+      ? [
+          maxSafeBlend(accents.mint.fill, background, text, 0.56),
+          maxSafeBlend(accents.sky.fill, background, text, 0.36),
+          background,
+        ]
+      : [
+          maxSafeBlend(accents.mint.fill, background, text, 0.65),
+          maxSafeBlend(accents.sky.fill, background, text, 0.48),
+          background,
+        ],
+    locations: [0, 0.52, 1],
+  };
+  const sunriseSpec: GradientSpec = {
+    colors: [accents.sun.fill, accents.flame.fill, accents.blossom.fill],
+    locations: [0, 0.5, 1],
+  };
+  const auroraSpec: GradientSpec = {
+    colors: [accents.sky.fill, accents.violet.fill, accents.blossom.fill],
+    locations: [0, 0.5, 1],
   };
 
-  // Two-tone gradient: actual theme color (`primary`) -> lighter tint of same hue -> neutral
-  const headerStart = maxSafeBlend(primary, background, isDark ? 0.68 : 0.78);
-  const headerMid = blendOpaque(primary, background, isDark ? 0.24 : 0.28);
-
-  const heroStart = maxSafeBlend(primary, surface, isDark ? 0.48 : 0.55);
+  const heroStart = maxSafeBlend(primary, surface, text, isDark ? 0.48 : 0.55);
   const heroMid = blendOpaque(primary, surface, isDark ? 0.16 : 0.18);
 
   const gradients: ThemeGradients = {
@@ -267,8 +457,13 @@ export function createTheme(
     primaryLocations: [0, 0.5, 1],
     hero: [heroStart, heroMid, surface],
     heroLocations: [0, 0.48, 1],
-    header: [headerStart, headerMid, background],
-    headerLocations: [0, 0.42, 1],
+    header: headerColors,
+    headerLocations,
+    dawn: { colors: dawnColors, locations: dawnLocations },
+    dusk: duskSpec,
+    meadow: meadowSpec,
+    sunrise: sunriseSpec,
+    aurora: auroraSpec,
   };
 
   // 3. SURFACE / GLASS CONFIG
@@ -283,6 +478,7 @@ export function createTheme(
 
   const theme: GeneratedTheme = {
     isDarkMode: isDark,
+    isSpectrumTheme: isExact,
     accentInput: normAccent,
     wasAdjusted,
     colors: {
@@ -290,6 +486,13 @@ export function createTheme(
       onPrimary,
       primarySoft,
       primaryText,
+      secondary,
+      onSecondary,
+      secondarySoft,
+      secondaryText,
+      accent,
+      redText,
+      accents,
       background,
       surface,
       surfaceMuted,
@@ -299,6 +502,7 @@ export function createTheme(
       rimHighlight,
       text,
       textSecondary,
+      textTertiary,
       track,
       switchTrackOff,
       shadow,

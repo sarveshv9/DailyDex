@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../../constants/categoryColors";
+import { getTaskAccent } from "../../../constants/categoryColors";
 import { themeTokens } from "../../../constants/themeTokens";
 import { formatDurationLabel, ParsedDayBlock } from "../../../utils/routineParser";
 import { getRoutineIcon } from "../../../utils/utils";
@@ -55,8 +55,10 @@ export function DayCanvasTimeline({
         [blocks, wakeTime, sleepTime]
     );
 
-    const wakeColor = getCategoryColor("wakeup", theme.isDarkMode) ?? theme.colors.warning;
-    const sleepColor = getCategoryColor("sleep", theme.isDarkMode) ?? theme.colors.primary;
+    const wakeAccent = getTaskAccent(theme, "wakeup");
+    const sleepAccent = getTaskAccent(theme, "sleep");
+    const wakeColor = wakeAccent.text;
+    const sleepColor = sleepAccent.text;
 
     return (
         <View style={styles.wrapper}>
@@ -106,7 +108,7 @@ export function DayCanvasTimeline({
                         <View
                             style={[
                                 styles.anchorDot,
-                                { backgroundColor: getSoftTint(wakeColor, mode), borderColor: wakeColor },
+                                { backgroundColor: wakeAccent.soft, borderColor: wakeColor },
                             ]}
                         >
                             <Ionicons name="sunny-outline" size={14} color={wakeColor} />
@@ -246,9 +248,9 @@ export function DayCanvasTimeline({
 
                         const { block, endTime, overflowsSleep, overlapsPrevious } = slot;
                         const isMajor = block.isMajor ?? block.duration >= 45;
-                        const accentColor =
-                            getCategoryColor(block.imageKey, theme.isDarkMode) ?? theme.colors.primary;
-                        const softTint = getSoftTint(accentColor, mode);
+                        const taskAccent = getTaskAccent(theme, block.imageKey || block.task);
+                        const accentColor = taskAccent.text;
+                        const softTint = taskAccent.soft;
                         const iconName = getRoutineIcon(block.imageKey);
                         const minHeight = getBlockVisualHeight(block.duration, isMajor);
                         const showNotes = !isRedundantTimeDescription(
@@ -466,7 +468,7 @@ export function DayCanvasTimeline({
                         <View
                             style={[
                                 styles.anchorDot,
-                                { backgroundColor: getSoftTint(sleepColor, mode), borderColor: sleepColor },
+                                { backgroundColor: sleepAccent.soft, borderColor: sleepColor },
                             ]}
                         >
                             <Ionicons name="moon-outline" size={14} color={sleepColor} />

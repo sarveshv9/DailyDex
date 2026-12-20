@@ -24,7 +24,7 @@ import { TodayTasksSection } from "../../components/dashboard/TodayTasksSection"
 import { SetupPromptCard } from "../../components/dashboard/SetupPromptCard";
 import { DashboardSkeleton } from "../../components/ui/SkeletonBox";
 import { Task } from "./todo";
-import { useAppTheme } from "../../stores/themeStore";
+import { useAppTheme, useThemeStore } from "../../stores/themeStore";
 import { useTheme } from "../../context/ThemeContext";
 import { showDialog } from "../../stores/dialogStore";
 import {
@@ -49,6 +49,9 @@ import {
   sortRoutineItems,
   timeToMinutes,
 } from "../../utils/utils";
+import { getTaskAccent } from "../../constants/categoryColors";
+import { buildHeaderGradient } from "../../constants/themeGenerator";
+import { DEFAULT_THEME_NAME } from "../../constants/themeRegistry";
 import { themes } from "../../styles/shared";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
@@ -59,14 +62,14 @@ const TASK_THEME_MAP: Record<string, keyof typeof themes> = {
   water: "squirtle",
   yoga: "bulbasaur",
   tea_journal: "pikachu",
-  breakfast: "pikachu",
-  study: "pikachu",
-  lunch: "squirtle",
+  breakfast: "charizard",
+  study: "squirtle",
+  lunch: "bulbasaur",
   walk: "bulbasaur",
-  reflect: "bulbasaur",
-  dinner: "squirtle",
-  prepare_sleep: "bulbasaur",
-  sleep: "squirtle",
+  reflect: "gengar",
+  dinner: "charizard",
+  prepare_sleep: "snorlax",
+  sleep: "snorlax",
 };
 
 /** Force the outline variant so stroke weight matches across every icon. */
@@ -303,6 +306,7 @@ function HomeScreen() {
   const currentMinuteTime = useCurrentMinute();
   const { theme, isDarkMode } = useAppTheme();
   const { themeName, setThemeName, isAutoTheme } = useTheme();
+  const setActiveTaskAccentKey = useThemeStore((s) => s.setActiveTaskAccentKey);
 
   // Filter today's routines for the day of week
   const todayRoutines = useMemo(() => {
@@ -354,11 +358,36 @@ function HomeScreen() {
 
   const styles = useMemo(() => getStyles(theme), [theme]);
 
+  const headerGradientColors = useMemo(() => {
+    if (theme.isSpectrumTheme && currentTaskItem) {
+      const taskAccent = getTaskAccent(
+        theme,
+        currentTaskItem.imageKey || currentTaskItem.task
+      );
+      return buildHeaderGradient(
+        taskAccent.fill,
+        theme.colors.background,
+        theme.colors.text,
+        isDarkMode
+      );
+    }
+    return theme.gradients.header;
+  }, [theme, currentTaskItem, isDarkMode]);
+
+  /* Sync default theme primary colour with the current or coming task */
+  useEffect(() => {
+    if (isLoading) return;
+    const taskKey = isReady
+      ? currentTaskItem?.imageKey || currentTaskItem?.task || null
+      : null;
+    setActiveTaskAccentKey(taskKey);
+  }, [isLoading, isReady, currentTaskItem?.imageKey, currentTaskItem?.task, setActiveTaskAccentKey]);
+
   /* sync theme base with task */
   useEffect(() => {
     if (!isAutoTheme || isLoading || !isReady) return;
     const newThemeName =
-      TASK_THEME_MAP[currentTaskItem?.imageKey || ""] || "default";
+      TASK_THEME_MAP[currentTaskItem?.imageKey || ""] || DEFAULT_THEME_NAME;
     if (newThemeName !== themeName) {
       setThemeName(String(newThemeName));
     }
@@ -679,7 +708,7 @@ function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <LinearGradient
-        colors={theme.gradients.header}
+        colors={headerGradientColors}
         locations={theme.gradients.headerLocations}
         start={theme.gradients.headerDirection.start}
         end={theme.gradients.headerDirection.end}

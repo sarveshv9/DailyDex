@@ -10,6 +10,7 @@ export interface SetupStepHeaderProps {
     subtitle?: string;
     icon?: keyof typeof Ionicons.glyphMap;
     accentColor?: string;
+    accentSoftColor?: string;
     onSkip?: () => void;
     skipLabel?: string;
     gradientHero?: boolean;
@@ -26,14 +27,16 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
     subtitle,
     icon = "sparkles",
     accentColor,
+    accentSoftColor,
     onSkip,
     skipLabel = "Skip",
 }) => {
     const { theme } = useTheme();
     const badgeColor = accentColor ?? theme.colors.textSecondary;
-    const badgeSoftBg = accentColor
-        ? hexToRgba(accentColor, theme.isDarkMode ? 0.13 : 0.08)
-        : theme.colors.surfaceMuted;
+    const badgeSoftBg = accentSoftColor
+        ?? (accentColor
+            ? hexToRgba(accentColor, theme.isDarkMode ? 0.13 : 0.08)
+            : theme.colors.surfaceMuted);
 
     return (
         <View style={styles.wrapper}>

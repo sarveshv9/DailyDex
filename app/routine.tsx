@@ -22,7 +22,9 @@ import { TaskForm } from "../components/dashboard/TaskForm";
 import TaskModal from "../components/dashboard/TaskModal";
 import { RoutineDayList } from "../components/routine/RoutineDayList";
 import { RoutinePeekBar } from "../components/routine/RoutinePeekBar";
+import { getTaskAccent } from "../constants/categoryColors";
 import { ROUTINE_STORAGE_KEY } from "../constants/storageKeys";
+import { buildHeaderGradient } from "../constants/themeGenerator";
 import { themeTokens } from "../constants/themeTokens";
 import { useTheme } from "../context/ThemeContext";
 import { showDialog } from "../stores/dialogStore";
@@ -119,9 +121,22 @@ export default function RoutineScreen() {
     return todayTasks.find(t => !t.completed) || todayTasks[0];
   }, [todayTasks]);
 
-  const nextTaskBadgeColor = nextTask?.imageKey
-    ? (TASK_COLORS[nextTask.imageKey] ?? theme.colors.primary)
+  const nextTaskBadgeColor = nextTask
+    ? getTaskAccent(theme, nextTask.imageKey || nextTask.task).fill
     : theme.colors.primary;
+
+  const routineHeaderGradientColors = useMemo(() => {
+    if (theme.isSpectrumTheme && nextTask) {
+      const taskAccent = getTaskAccent(theme, nextTask.imageKey || nextTask.task);
+      return buildHeaderGradient(
+        taskAccent.fill,
+        theme.colors.background,
+        theme.colors.text,
+        theme.isDarkMode
+      );
+    }
+    return theme.gradients.header;
+  }, [theme, nextTask]);
 
   const nextTaskIcon = nextTask?.imageKey
     ? (ICON_MAP[nextTask.imageKey] ?? "alarm-outline")
@@ -673,7 +688,7 @@ export default function RoutineScreen() {
         pointerEvents={listOpen ? "auto" : "none"}
       >
         <LinearGradient
-          colors={theme.gradients.hero}
+          colors={routineHeaderGradientColors}
           locations={theme.gradients.headerLocations}
           start={theme.gradients.headerDirection.start}
           end={theme.gradients.headerDirection.end}
@@ -836,7 +851,7 @@ const getStyles = (theme: Theme) =>
       top: 0,
       left: 0,
       right: 0,
-      height: "50%",
+      height: "75%",
       borderTopLeftRadius: themeTokens.borderRadius.xl * 2,
       borderCurve: "continuous",
       borderTopRightRadius: themeTokens.borderRadius.xl * 2,

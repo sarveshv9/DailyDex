@@ -8,7 +8,8 @@ import {
   STORAGE_KEYS,
   THEME_STORAGE_KEY,
 } from "../constants/storageKeys";
-import { createTheme } from "../constants/themeGenerator";
+import { getCategorySwatch, getHueForCategory } from "../constants/categoryColors";
+import { createTheme, SPECTRUM } from "../constants/themeGenerator";
 import { DEFAULT_THEME_NAME, THEME_ACCENTS } from "../constants/themeRegistry";
 import { Theme } from "../styles/shared";
 
@@ -23,7 +24,8 @@ export interface CustomThemeConfig {
 export function computeTheme(
   themeName: string,
   isDarkMode: boolean,
-  customThemes: Record<string, CustomThemeConfig> = {}
+  customThemes: Record<string, CustomThemeConfig> = {},
+  activeTaskAccentKey: string | null = null
 ): Theme {
   const mode = isDarkMode ? "dark" : "light";
 
@@ -40,14 +42,30 @@ export function computeTheme(
   // 2. Preset theme from registry
   const preset = THEME_ACCENTS[themeName as keyof typeof THEME_ACCENTS];
   if (preset) {
+    if (themeName === DEFAULT_THEME_NAME && activeTaskAccentKey) {
+      const taskSwatch =
+        getCategorySwatch(activeTaskAccentKey, mode) ??
+        SPECTRUM[mode][getHueForCategory(activeTaskAccentKey)];
+      return createTheme(
+        taskSwatch.fill,
+        mode,
+        {
+          primary: taskSwatch.fill,
+          onPrimary: taskSwatch.onFill,
+          primarySoft: taskSwatch.soft,
+          primaryText: taskSwatch.text,
+        },
+        { exact: true }
+      );
+    }
     const accent = mode === "light" && preset.lightAccent ? preset.lightAccent : preset.accent;
-    return createTheme(accent, mode);
+    return createTheme(accent, mode, preset.palette?.[mode], { exact: preset.exact });
   }
 
-  // 3. Fallback gracefully (e.g. pokeball accent), never undefined
+  // 3. Fallback gracefully (e.g. trainer theme), never undefined
   const fallback = THEME_ACCENTS[DEFAULT_THEME_NAME];
   const fallbackAccent = mode === "light" && fallback?.lightAccent ? fallback.lightAccent : fallback?.accent;
-  return createTheme(fallbackAccent, mode);
+  return createTheme(fallbackAccent, mode, fallback?.palette?.[mode], { exact: fallback?.exact });
 }
 
 export interface ThemeState {
@@ -55,6 +73,7 @@ export interface ThemeState {
   isAutoTheme: boolean;
   isDarkMode: boolean;
   customThemes: Record<string, CustomThemeConfig>;
+  activeTaskAccentKey: string | null;
   theme: Theme;
   isLoaded: boolean;
 
@@ -62,6 +81,7 @@ export interface ThemeState {
   setThemeName: (name: string) => Promise<void>;
   setIsAutoTheme: (val: boolean) => Promise<void>;
   setIsDarkMode: (val: boolean) => Promise<void>;
+  setActiveTaskAccentKey: (key: string | null) => void;
   addCustomTheme: (id: string, config: CustomThemeConfig) => Promise<void>;
   removeCustomTheme: (id: string) => Promise<void>;
 }
@@ -75,6 +95,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   isAutoTheme: false,
   isDarkMode: false,
   customThemes: {},
+  activeTaskAccentKey: null,
   theme: initialTheme,
   isLoaded: false,
 
@@ -152,7 +173,12 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         }
       }
 
-      const computed = computeTheme(localThemeName, localIsDarkMode, localCustomThemes);
+      const computed = computeTheme(
+        localThemeName,
+        localIsDarkMode,
+        localCustomThemes,
+        get().activeTaskAccentKey
+      );
 
       set(() => {
         if (themeRevision > startRevision) {
@@ -178,7 +204,8 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     const isDark = get().isDarkMode;
     const customs = get().customThemes;
-    set({ themeName: name, theme: computeTheme(name, isDark, customs) });
+    const activeKey = get().activeTaskAccentKey;
+    set({ themeName: name, theme: computeTheme(name, isDark, customs, activeKey) });
     try {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, name);
     } catch (e) {
@@ -201,12 +228,23 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     if (Platform.OS !== "web") LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     const name = get().themeName;
     const customs = get().customThemes;
-    set({ isDarkMode: val, theme: computeTheme(name, val, customs) });
+    const activeKey = get().activeTaskAccentKey;
+    set({ isDarkMode: val, theme: computeTheme(name, val, customs, activeKey) });
     try {
       await AsyncStorage.setItem(DARK_MODE_STORAGE_KEY, String(val));
     } catch (e) {
       console.error("Failed to save dark mode toggle", e);
     }
+  },
+
+  setActiveTaskAccentKey: (key: string | null) => {
+    const normalized = key ? key.trim() : null;
+    if (get().activeTaskAccentKey === normalized) return;
+    const { themeName, isDarkMode, customThemes } = get();
+    set({
+      activeTaskAccentKey: normalized,
+      theme: computeTheme(themeName, isDarkMode, customThemes, normalized),
+    });
   },
 
   addCustomTheme: async (id: string, config: CustomThemeConfig) => {

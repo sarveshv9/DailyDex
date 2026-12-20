@@ -13,7 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
@@ -402,10 +402,9 @@ export function StepGoals({
                                         normalizeActivityTitle(g.title) ===
                                         normalizeActivityTitle(preset.title)
                                 );
-                                const accentColor =
-                                    getCategoryColor(preset.imageKey, theme.isDarkMode) ??
-                                    theme.colors.primary;
-                                const softTint = getSoftTint(accentColor, mode);
+                                const taskAccent = getTaskAccent(theme, preset.imageKey || preset.title);
+                                const accentColor = taskAccent.text;
+                                const softTint = taskAccent.soft;
                                 const iconName = getRoutineIcon(preset.imageKey);
 
                                 return (
@@ -965,10 +964,9 @@ export function StepGoals({
 
                         {/* Per-goal suggestion list */}
                         {draft.goals.map((goal) => {
-                            const accentColor =
-                                getCategoryColor(goal.imageKey, theme.isDarkMode) ??
-                                theme.colors.primary;
-                            const softTint = getSoftTint(accentColor, mode);
+                            const taskAccent = getTaskAccent(theme, goal.imageKey || goal.title);
+                            const accentColor = taskAccent.text;
+                            const softTint = taskAccent.soft;
                             const iconName = getRoutineIcon(goal.imageKey);
 
                             return (

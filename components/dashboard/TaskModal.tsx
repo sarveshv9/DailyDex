@@ -40,7 +40,7 @@ import { DecisionModalHost } from "../ui/DecisionModal";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { formatDuration } from "../../hooks/useRoutineTaskForm";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { G2View, AnimatedG2View } from "../ui/G2View";
 
 interface TaskModalProps {
@@ -92,18 +92,14 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
 
   const isDark = theme.isDarkMode;
 
-  /* ── Harmonious Theme & Category Color ── */
-  const taskColor = useMemo(() => {
-    const categoryCol = getCategoryColor(editedTask.imageKey, isDark);
-    if (categoryCol) return categoryCol;
-    return theme.colors.primary;
-  }, [editedTask.imageKey, isDark, theme.colors.primary]);
-
-  const taskTint = useMemo(
-    () => getSoftTint(taskColor, isDark ? "dark" : "light"),
-    [taskColor, isDark]
+  /* ── Harmonious Theme & Pokémon Category Color ── */
+  const taskSwatch = useMemo(
+    () => getTaskAccent(theme, editedTask.imageKey || editedTask.task),
+    [theme, editedTask.imageKey, editedTask.task]
   );
-  const taskDot = taskColor;
+  const taskColor = taskSwatch.text;
+  const taskTint = taskSwatch.soft;
+  const taskDot = taskSwatch.fill;
 
   /* ── Time Calculations ── */
   const getDisplayTime = () => {

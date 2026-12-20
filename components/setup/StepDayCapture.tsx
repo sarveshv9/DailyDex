@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { inferImageKeyAndDuration, ParsedDayBlock } from "../../utils/routineParser";
@@ -76,9 +76,15 @@ export function StepDayCapture({
     const [lastRemoved, setLastRemoved] = useState<DraftActivity | null>(null);
     const [unparsedItems, setUnparsedItems] = useState<string[]>([]);
 
+    const latestWake = Math.max(
+        draft.dayProfile.default.wake,
+        ...draft.dayProfile.overrides.map((o) => o.wake)
+    );
+    const defaultBreakfastStart = Math.max(8 * 60 + 30, (latestWake + 30) % 1440);
+
     const [mealsModalOpen, setMealsModalOpen] = useState(false);
     const [mealChoices, setMealChoices] = useState([
-        { id: "breakfast", title: "Breakfast", imageKey: "breakfast", start: 8 * 60 + 30, duration: 30, enabled: true },
+        { id: "breakfast", title: "Breakfast", imageKey: "breakfast", start: defaultBreakfastStart, duration: 30, enabled: true },
         { id: "lunch", title: "Lunch", imageKey: "lunch", start: 13 * 60, duration: 45, enabled: true },
         { id: "dinner", title: "Dinner", imageKey: "dinner", start: 19 * 60 + 30, duration: 45, enabled: true },
         { id: "snack", title: "Snack", imageKey: "snack", start: 16 * 60 + 30, duration: 15, enabled: false },
@@ -376,10 +382,9 @@ export function StepDayCapture({
                     </View>
                     <View style={styles.quickPickGrid}>
                         {MAJOR_ACTIVITY_SHORTCUTS.map((shortcut) => {
-                            const accentColor =
-                                getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
-                                theme.colors.primary;
-                            const softTint = getSoftTint(accentColor, mode);
+                            const taskAccent = getTaskAccent(theme, shortcut.imageKey || shortcut.task);
+                            const accentColor = taskAccent.text;
+                            const softTint = taskAccent.soft;
                             const iconName = getRoutineIcon(shortcut.imageKey);
                             const existingAct = !shortcut.isCustom
                                 ? draft.activities.find(
@@ -604,10 +609,9 @@ export function StepDayCapture({
                                     act.fieldStatus.variation === "parsed-uncertain";
                                 const isHighlighted = highlightedId === act.id;
                                 const firstSlot = act.slots[0];
-                                const accentColor =
-                                    getCategoryColor(act.imageKey, theme.isDarkMode) ??
-                                    theme.colors.primary;
-                                const softTint = getSoftTint(accentColor, mode);
+                                const taskAccent = getTaskAccent(theme, act.imageKey || act.title);
+                                const accentColor = taskAccent.text;
+                                const softTint = taskAccent.soft;
                                 const iconName = getRoutineIcon(act.imageKey);
 
                                 return (

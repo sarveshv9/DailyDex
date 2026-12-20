@@ -265,7 +265,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           styles.settingsCard,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -328,7 +327,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           styles.settingsCard,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -378,7 +376,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           styles.settingsCard,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -435,7 +432,7 @@ const getStyles = (theme: Theme) => {
       borderRadius: 24,
       borderCurve: "continuous",
       overflow: "hidden",
-      borderWidth: 1,
+      borderWidth: 0,
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.shadow,

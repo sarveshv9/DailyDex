@@ -17,6 +17,9 @@ export interface SetupBottomBarProps {
     nextIcon?: React.ReactNode | null;
     /** Optional numeric count rendered inside a circle at the left of the primary CTA pill. */
     nextBadgeCount?: number;
+    /** Optional task-specific accent fill & text color for the primary CTA. */
+    accentColor?: string;
+    accentTextColor?: string;
 }
 
 /**
@@ -34,9 +37,12 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
     hideBack = false,
     nextIcon,
     nextBadgeCount,
+    accentColor,
+    accentTextColor,
 }) => {
     const { theme } = useTheme();
     const insets = useSafeAreaInsets();
+    const ctaTextColor = accentTextColor ?? theme.colors.onPrimary;
 
     const resolvedNextIcon =
         nextIcon === null ? undefined : (
@@ -44,7 +50,7 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
                 <Ionicons
                     name="arrow-forward"
                     size={17}
-                    color={theme.colors.onPrimary}
+                    color={ctaTextColor}
                 />
             )
         );
@@ -86,8 +92,14 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
                     loading={nextLoading}
                     icon={resolvedNextIcon}
                     iconPosition="right"
-                    style={styles.pillBtn}
-                    textStyle={styles.nextText}
+                    style={[
+                        styles.pillBtn,
+                        accentColor ? { backgroundColor: accentColor } : undefined,
+                    ]}
+                    textStyle={[
+                        styles.nextText,
+                        accentTextColor ? { color: accentTextColor } : undefined,
+                    ]}
                 />
                 {typeof nextBadgeCount === "number" && nextBadgeCount > 0 ? (
                     <View

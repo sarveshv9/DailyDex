@@ -190,7 +190,6 @@ export function buildSetupSteps(draft: SetupDraft): StepDescriptor[] {
 
     steps.push(
         { id: "extras", kind: "extras", phase: "Your routine", shouldShow: () => true },
-        { id: "goals", kind: "goals", phase: "Review", shouldShow: () => true },
         { id: "timeline-review", kind: "timeline-review", phase: "Review", shouldShow: () => true },
         {
             id: "harmonize",

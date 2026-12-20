@@ -1,13 +1,7 @@
 import { Platform } from "react-native";
-import { FALLBACK_CATEGORY_COLORS, getCategoryColor } from "../../constants/categoryColors";
+import { AccentSwatch, getTaskAccent } from "../../constants/categoryColors";
+import { GeneratedTheme } from "../../constants/themeGenerator";
 import { hexToRgba } from "../../utils/color";
-
-const CATEGORY_ALIASES: Record<string, string> = {
-    deep_work: "study",
-    work: "study",
-    read: "reflect",
-    family_time: "tea_journal",
-};
 
 /**
  * Shared borderless card elevation for setup screens.
@@ -39,25 +33,13 @@ export function getSetupCardShadow(
 }
 
 /**
- * Resolves a habit/category's accent color and soft background tint.
+ * Resolves a habit/category's accent swatch using the exact same theme logic
+ * as the home page (`getTaskAccent`).
  */
-export function getActivityColorPair(
-    categoryKey: string | undefined,
-    isDarkMode: boolean,
-    fallbackColor: string
-): { color: string; softBg: string } {
-    const normalized = categoryKey ? (CATEGORY_ALIASES[categoryKey] ?? categoryKey) : undefined;
-    let resolved = normalized ? getCategoryColor(normalized, isDarkMode) : undefined;
-    if (!resolved && categoryKey) {
-        let hash = 0;
-        for (let i = 0; i < categoryKey.length; i++) {
-            hash = (hash * 31 + categoryKey.charCodeAt(i)) >>> 0;
-        }
-        resolved = FALLBACK_CATEGORY_COLORS[hash % FALLBACK_CATEGORY_COLORS.length];
-    }
-    const finalColor = resolved ?? fallbackColor;
-    return {
-        color: finalColor,
-        softBg: hexToRgba(finalColor, isDarkMode ? 0.13 : 0.08),
-    };
+export function getSetupTaskAccent(
+    theme: Pick<GeneratedTheme, "isSpectrumTheme" | "colors">,
+    categoryKey?: string | null,
+    fallbackTitle?: string | null
+): AccentSwatch {
+    return getTaskAccent(theme, categoryKey || fallbackTitle);
 }

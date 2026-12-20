@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { MOTION } from "../../constants/motion";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { themeTokens } from "../../constants/themeTokens";
@@ -53,6 +54,10 @@ const UpNextRowComponent = ({
   isDarkMode,
 }: UpNextRowProps) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const hue = useMemo(
+    () => getTaskAccent(theme, task.imageKey || task.task),
+    [theme, task.imageKey, task.task]
+  );
   const handlePress = useCallback(() => onPress(task), [onPress, task]);
 
   return (
@@ -72,6 +77,9 @@ const UpNextRowComponent = ({
         <AnimatedCheckbox
           checked={!!task.completed}
           onToggle={() => onToggleComplete(task)}
+          color={hue.fill}
+          ringColor={hue.fill}
+          checkColor={hue.onFill}
           stopPropagation
           accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
         />
@@ -80,13 +88,14 @@ const UpNextRowComponent = ({
       <G2View
         style={[
           styles.upNextIconSquircle,
+          { backgroundColor: hue.soft },
           task.completed && { opacity: 0.45 },
         ]}
       >
         <Ionicons
           name={toOutline(getRoutineIcon(task.imageKey))}
           size={22}
-          color={theme.colors.primaryText}
+          color={hue.text}
         />
       </G2View>
       <View style={styles.upNextInfo}>
@@ -113,9 +122,9 @@ const UpNextRowComponent = ({
         ) : null}
       </View>
 
-      <G2View style={styles.timeBadge}>
-        <Ionicons name="time-outline" size={12} color={theme.colors.primaryText} />
-        <Text style={styles.timeBadgeText}>{formatTaskTime(task.time)}</Text>
+      <G2View style={[styles.timeBadge, { backgroundColor: hue.soft }]}>
+        <Ionicons name="time-outline" size={12} color={hue.text} />
+        <Text style={[styles.timeBadgeText, { color: hue.text }]}>{formatTaskTime(task.time)}</Text>
       </G2View>
     </Pressable>
   );

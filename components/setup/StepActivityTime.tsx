@@ -19,7 +19,7 @@ import { formatDuration } from "../../utils/timeMath";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
-import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
 import { G2View } from "../ui/G2View";
 import { getRoutineIcon } from "../../utils/utils";
 import { hexToRgba } from "../../utils/color";
@@ -69,7 +69,7 @@ export function StepActivityTime({
     const crossesMidnight = startMin + durationMin > 1440;
 
     const updateTime = (nextStart: number, nextDuration: number): DraftActivity => {
-        const clampedDur = Math.max(15, Math.min(23 * 60 + 45, nextDuration));
+        const clampedDur = Math.max(5, Math.min(23 * 60 + 45, nextDuration));
         const updated: DraftActivity = {
             ...activity,
             slots: activity.slots.map((s, idx) =>
@@ -96,11 +96,9 @@ export function StepActivityTime({
         updateTime(startMin, diff);
     };
 
-    const { color: actColor, softBg: actSoftBg } = getActivityColorPair(
-        activity.imageKey,
-        theme.isDarkMode,
-        theme.colors.primary
-    );
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const actColor = taskAccent.text;
+    const actSoftBg = taskAccent.soft;
     const actIcon = getRoutineIcon(activity.imageKey || "time-outline");
     const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
@@ -127,6 +125,7 @@ export function StepActivityTime({
                     })()}
                     icon={actIcon}
                     accentColor={actColor}
+                    accentSoftColor={actSoftBg}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -274,7 +273,7 @@ export function StepActivityTime({
                                     styles.slidingPill,
                                     {
                                         width: pillWidth,
-                                        backgroundColor: actColor,
+                                        backgroundColor: taskAccent.fill,
                                     },
                                     slidingPillStyle,
                                 ]}
@@ -296,7 +295,7 @@ export function StepActivityTime({
                                     {
                                         color:
                                             activeTab === "start"
-                                                ? theme.colors.onPrimary
+                                                ? taskAccent.onFill
                                                 : theme.colors.textSecondary,
                                         fontFamily: theme.fonts.bold,
                                     },
@@ -322,7 +321,7 @@ export function StepActivityTime({
                                     {
                                         color:
                                             activeTab === "end"
-                                                ? theme.colors.onPrimary
+                                                ? taskAccent.onFill
                                                 : theme.colors.textSecondary,
                                         fontFamily: theme.fonts.bold,
                                     },
@@ -404,6 +403,8 @@ export function StepActivityTime({
                     onContinue(confirmed);
                 }}
                 nextLabel="Looks good"
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
         </View>
     );

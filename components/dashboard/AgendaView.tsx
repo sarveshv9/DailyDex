@@ -1060,7 +1060,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const initialSectionIndex = initialSectionIndexRef.current;
 
     const palette: AgendaThemePalette = useMemo(() => ({
-        todayHeaderColors: theme.gradients.hero,
+        todayHeaderColors: theme.gradients.header,
         defaultHeaderBg: theme.colors.surface,
         todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : theme.colors.surfaceMuted,
         defaultPillBg: theme.colors.surfaceMuted,

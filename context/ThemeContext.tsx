@@ -33,6 +33,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const isAutoTheme = useThemeStore((s) => s.isAutoTheme);
   const isDarkMode = useThemeStore((s) => s.isDarkMode);
   const customThemes = useThemeStore((s) => s.customThemes);
+  const activeTaskAccentKey = useThemeStore((s) => s.activeTaskAccentKey);
 
   const setThemeName = useThemeStore((s) => s.setThemeName);
   const setIsAutoTheme = useThemeStore((s) => s.setIsAutoTheme);
@@ -56,8 +57,8 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const theme = useMemo<Theme>(() => {
-    return computeTheme(themeName, isDarkMode, customThemes);
-  }, [themeName, isDarkMode, customThemes]);
+    return computeTheme(themeName, isDarkMode, customThemes, activeTaskAccentKey);
+  }, [themeName, isDarkMode, customThemes, activeTaskAccentKey]);
 
   const value = useMemo<ThemeContextType>(
     () => ({

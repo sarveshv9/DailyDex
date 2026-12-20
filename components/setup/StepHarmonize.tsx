@@ -529,8 +529,6 @@ const styles = StyleSheet.create({
     bannerCard: {
         borderRadius: 24,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
         overflow: "hidden",
     },
     bannerGradient: {
@@ -560,8 +558,6 @@ const styles = StyleSheet.create({
     issueCard: {
         borderRadius: 20,
         borderCurve: "continuous",
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
         padding: 16,
         gap: 10,
     },

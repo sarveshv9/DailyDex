@@ -118,6 +118,21 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
                       testID={`task-checkbox-${task.id}`}
                       checked={task.completed}
                       onToggle={() => onToggleTask(task.id)}
+                      color={
+                        theme.isSpectrumTheme
+                          ? theme.colors.accents.violet.fill
+                          : theme.colors.primary
+                      }
+                      ringColor={
+                        theme.isSpectrumTheme
+                          ? theme.colors.accents.violet.fill
+                          : undefined
+                      }
+                      checkColor={
+                        theme.isSpectrumTheme
+                          ? theme.colors.accents.violet.onFill
+                          : theme.colors.onPrimary
+                      }
                       accessibilityLabel={
                         task.completed ? "Mark incomplete" : "Mark complete"
                       }
@@ -198,7 +213,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             placeholder={
               isFocused ? "Type an intention..." : "+ Add an intention for today..."
             }
-            placeholderTextColor={theme.colors.textSecondary}
+            placeholderTextColor={theme.colors.primaryText}
             value={newText}
             onChangeText={setNewText}
             onFocus={() => setIsFocused(true)}
@@ -259,12 +274,16 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingVertical: 3,
       borderRadius: 12,
       borderCurve: "continuous",
-      backgroundColor: theme.colors.primarySoft,
+      backgroundColor: theme.isSpectrumTheme
+        ? theme.colors.accents.sky.soft
+        : theme.colors.primarySoft,
     },
     counterBadgeText: {
       fontSize: 12,
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primaryText,
+      color: theme.isSpectrumTheme
+        ? theme.colors.accents.sky.text
+        : theme.colors.primaryText,
       fontVariant: ["tabular-nums"],
     },
     viewAllButton: {

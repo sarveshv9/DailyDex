@@ -24,6 +24,8 @@ export interface AnimatedCheckboxProps {
   checked: boolean;
   onToggle: () => void;
   color?: string;
+  ringColor?: string;
+  checkColor?: string;
   size?: number;
   hitSlop?: Insets | number;
   style?: StyleProp<ViewStyle>;
@@ -42,6 +44,8 @@ export const AnimatedCheckbox: React.FC<AnimatedCheckboxProps> = ({
   checked,
   onToggle,
   color,
+  ringColor,
+  checkColor,
   size = 22,
   hitSlop = { top: 8, bottom: 8, left: 8, right: 8 },
   style,
@@ -115,9 +119,10 @@ export const AnimatedCheckbox: React.FC<AnimatedCheckboxProps> = ({
             borderRadius: size / 2,
             borderColor: checked
               ? activeColor
-              : theme.isDarkMode
-                ? theme.colors.switchTrackOff
-                : theme.colors.border,
+              : ringColor ??
+                (theme.isDarkMode
+                  ? theme.colors.switchTrackOff
+                  : theme.colors.border),
           },
         ]}
       >
@@ -132,7 +137,7 @@ export const AnimatedCheckbox: React.FC<AnimatedCheckboxProps> = ({
           <Ionicons
             name="checkmark"
             size={Math.round(size * 0.6)}
-            color={theme.colors.onPrimary}
+            color={checkColor ?? theme.colors.onPrimary}
           />
         </Animated.View>
       </View>

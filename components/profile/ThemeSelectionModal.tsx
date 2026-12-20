@@ -196,14 +196,19 @@ export function ThemeSelectionModal({
                                         pressed && { opacity: 0.7 },
                                     ]}
                                 >
-                                    <G2View style={[styles.dot, { backgroundColor: preset.accent }]}>
-                                        {thumb && (
+                                    <G2View style={[styles.dot, { backgroundColor: isDarkMode ? preset.accent : (preset.lightAccent || preset.accent) }]}>
+                                        {thumb ? (
                                             <Image
                                                 source={{ uri: thumb }}
                                                 style={preset?.spriteUrl ? styles.dotItemSprite : styles.dotSprite}
                                                 resizeMode="contain"
                                             />
-                                        )}
+                                        ) : preset.palette ? (
+                                            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                                                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: currentTheme.colors.accents.sun.fill }} />
+                                                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: currentTheme.colors.accents.sky.fill }} />
+                                            </View>
+                                        ) : null}
                                     </G2View>
                                     
                                     <View style={styles.themeInfo}>

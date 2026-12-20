@@ -15,7 +15,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
-import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
 import { G2View } from "../ui/G2View";
 import { PressableScale } from "../ui/PressableScale";
 import { getRoutineIcon } from "../../utils/utils";
@@ -85,11 +85,9 @@ export function StepActivityDays({
     };
 
     const canContinue = selectedDays.length > 0;
-    const { color: actColor, softBg: actSoftBg } = getActivityColorPair(
-        activity.imageKey,
-        theme.isDarkMode,
-        theme.colors.primary
-    );
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const actColor = taskAccent.text;
+    const actSoftBg = taskAccent.soft;
     const actIcon = getRoutineIcon(activity.imageKey || "sparkles");
 
     const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
@@ -106,6 +104,7 @@ export function StepActivityDays({
                     title={`Which days do you do ${activity.title}?`}
                     icon={actIcon}
                     accentColor={actColor}
+                    accentSoftColor={actSoftBg}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -306,7 +305,7 @@ export function StepActivityDays({
                                 {
                                     backgroundColor:
                                         repeat.everyNWeeks > 1
-                                            ? theme.colors.primarySoft
+                                            ? taskAccent.soft
                                             : theme.colors.surfaceMuted,
                                 },
                             ]}
@@ -317,7 +316,7 @@ export function StepActivityDays({
                                     {
                                         color:
                                             repeat.everyNWeeks > 1
-                                                ? theme.colors.primaryText
+                                                ? taskAccent.text
                                                 : theme.colors.textSecondary,
                                         fontFamily: theme.fonts.bold,
                                     },
@@ -364,6 +363,8 @@ export function StepActivityDays({
                     onContinue(confirmed);
                 }}
                 nextDisabled={!canContinue}
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
 
             <ModalSheet
@@ -395,10 +396,10 @@ export function StepActivityDays({
                                     styles.repeatOption,
                                     {
                                         backgroundColor: active
-                                            ? theme.colors.primarySoft
+                                            ? taskAccent.soft
                                             : theme.colors.surface,
                                         borderColor: active
-                                            ? theme.colors.primary
+                                            ? taskAccent.text
                                             : theme.colors.divider,
                                     },
                                     pressed && { transform: [{ translateY: 2 }] },
@@ -409,7 +410,7 @@ export function StepActivityDays({
                                         styles.repeatOptionText,
                                         {
                                             color: active
-                                                ? theme.colors.primaryText
+                                                ? taskAccent.text
                                                 : theme.colors.text,
                                             fontFamily: active
                                                 ? theme.fonts.bold
@@ -420,7 +421,7 @@ export function StepActivityDays({
                                     {label}
                                 </Text>
                                 {active && (
-                                    <Ionicons name="checkmark" size={18} color={theme.colors.primary} />
+                                    <Ionicons name="checkmark" size={18} color={taskAccent.text} />
                                 )}
                             </Pressable>
                         );
@@ -453,7 +454,7 @@ export function StepActivityDays({
                                                 styles.anchorPill,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.fill
                                                         : theme.colors.surfaceMuted,
                                                 },
                                             ]}
@@ -461,7 +462,7 @@ export function StepActivityDays({
                                             <Text
                                                 style={{
                                                     color: active
-                                                        ? theme.colors.onPrimary
+                                                        ? taskAccent.onFill
                                                         : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontSize: 12,
@@ -482,7 +483,8 @@ export function StepActivityDays({
                         size="lg"
                         fullWidth
                         onPress={() => setRepeatSheetOpen(false)}
-                        style={styles.sheetDoneBtn}
+                        style={[styles.sheetDoneBtn, { backgroundColor: taskAccent.fill }]}
+                        textStyle={{ color: taskAccent.onFill }}
                     />
                 </View>
             </ModalSheet>

@@ -18,7 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../../constants/categoryColors";
+import { getTaskAccent } from "../../../constants/categoryColors";
 import { themeTokens } from "../../../constants/themeTokens";
 import { useSpeechToText } from "../../../hooks/useSpeechToText";
 import * as Haptics from "../../../utils/haptics";
@@ -518,10 +518,9 @@ export function NaturalLanguageSheet({
                         <View style={styles.previewList}>
                             {previewBlocks.map((block) => {
                                 const endTime = computeEndTime(block.time, block.duration);
-                                const accentColor =
-                                    getCategoryColor(block.imageKey, theme.isDarkMode) ??
-                                    theme.colors.primary;
-                                const softTint = getSoftTint(accentColor, mode);
+                                const taskAccent = getTaskAccent(theme, block.imageKey || block.task);
+                                const accentColor = taskAccent.text;
+                                const softTint = taskAccent.soft;
                                 const iconName = getRoutineIcon(block.imageKey);
                                 const isSuggested = block.timeSuggested || block.durationSuggested;
 

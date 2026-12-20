@@ -106,6 +106,7 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const isUserScrolling = useRef(false);
   const isProgrammaticScroll = useRef(false);
+  const hasInitialScrolled = useRef(false);
   const lastEmittedValue = useRef<string | undefined>(value);
   const webSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nativeDragTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -290,6 +291,17 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
         onScrollBeginDrag={handleScrollBeginDrag}
         onScrollEndDrag={handleScrollEndDrag}
         onMomentumScrollEnd={handleMomentumScrollEnd}
+        contentOffset={
+          Platform.OS === "ios"
+            ? { x: 0, y: baseIndex * ITEM_HEIGHT }
+            : undefined
+        }
+        onContentSizeChange={() => {
+          if (!hasInitialScrolled.current && !isUserScrolling.current && count > 0) {
+            hasInitialScrolled.current = true;
+            scrollToIndex(baseIndex, false);
+          }
+        }}
         contentContainerStyle={{
           paddingVertical: CENTER_OFFSET,
         }}

@@ -19,7 +19,7 @@ import {
 } from "lucide-react-native";
 import { router } from "expo-router";
 import { useTheme } from "../../context/ThemeContext";
-import { darkThemes, lightThemes, Theme, getSharedStyles } from "../../styles/shared";
+import { darkThemes, DEFAULT_THEME_NAME, lightThemes, Theme, getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
 import { G2View } from "../ui/G2View";
 
@@ -92,7 +92,7 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
     const themeContext = useTheme();
     theme = themeContext.theme;
   } catch {
-    theme = colorScheme === "dark" ? darkThemes.pokeball : lightThemes.pokeball;
+    theme = colorScheme === "dark" ? darkThemes[DEFAULT_THEME_NAME] : lightThemes[DEFAULT_THEME_NAME];
   }
 
   const { colors, fonts, spacing, borderRadius } = theme;

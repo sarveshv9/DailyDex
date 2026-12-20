@@ -15,7 +15,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
-import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
 import { G2View } from "../ui/G2View";
 import { getRoutineIcon } from "../../utils/utils";
 
@@ -104,11 +104,8 @@ export function StepActivitySplits({
 
     const hasSplits = existingBreaks.length > 0 || hasSecondSession;
 
-    const { color: actColor } = getActivityColorPair(
-        activity.imageKey,
-        theme.isDarkMode,
-        theme.colors.primary
-    );
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const actColor = taskAccent.text;
     const actIcon = getRoutineIcon(activity.imageKey || "cut-outline");
     const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
@@ -125,6 +122,7 @@ export function StepActivitySplits({
                     subtitle={`Optional, like a lunch break inside ${activity.title} or an evening session.`}
                     icon={actIcon}
                     accentColor={actColor}
+                    accentSoftColor={taskAccent.soft}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -142,16 +140,16 @@ export function StepActivitySplits({
                     ]}
                 >
                     <LinearGradient
-                        colors={theme.gradients.hero}
-                        locations={theme.gradients.heroLocations}
-                        start={theme.gradients.direction.start}
-                        end={theme.gradients.direction.end}
+                        colors={[taskAccent.soft, theme.colors.surface]}
+                        locations={[0, 1]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
                         style={styles.blockGradient}
                     >
                         <Text
                             style={[
                                 styles.blockEyebrow,
-                                { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                { color: taskAccent.text, fontFamily: theme.fonts.bold },
                             ]}
                         >
                             Session flow
@@ -197,14 +195,14 @@ export function StepActivitySplits({
                                                 key={brk.id}
                                                 style={[
                                                     styles.blockBadge,
-                                                    { backgroundColor: theme.colors.primarySoft },
+                                                    { backgroundColor: taskAccent.soft },
                                                 ]}
                                             >
-                                                <Ionicons name="cafe-outline" size={11} color={theme.colors.primaryText} />
+                                                <Ionicons name="cafe-outline" size={11} color={taskAccent.text} />
                                                 <Text
                                                     style={[
                                                         styles.blockBadgeText,
-                                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                                        { color: taskAccent.text, fontFamily: theme.fonts.bold },
                                                     ]}
                                                 >
                                                     {minutesToTime12h(brk.start)} · {brk.duration}m
@@ -216,14 +214,14 @@ export function StepActivitySplits({
                                                 key={s.id}
                                                 style={[
                                                     styles.blockBadge,
-                                                    { backgroundColor: theme.colors.primarySoft },
+                                                    { backgroundColor: taskAccent.soft },
                                                 ]}
                                             >
-                                                <Ionicons name="repeat-outline" size={11} color={theme.colors.primaryText} />
+                                                <Ionicons name="repeat-outline" size={11} color={taskAccent.text} />
                                                 <Text
                                                     style={[
                                                         styles.blockBadgeText,
-                                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                                        { color: taskAccent.text, fontFamily: theme.fonts.bold },
                                                     ]}
                                                 >
                                                     +2nd {minutesToTime12h(s.start)}
@@ -233,7 +231,7 @@ export function StepActivitySplits({
                                     </View>
                                 )}
                                 <View style={[styles.blockLine, { backgroundColor: theme.colors.border }]} />
-                                <Ionicons name="caret-forward" size={10} color={theme.colors.primaryText} />
+                                <Ionicons name="caret-forward" size={10} color={taskAccent.text} />
                             </View>
 
                             <Text
@@ -262,11 +260,11 @@ export function StepActivitySplits({
                             {
                                 backgroundColor:
                                     existingBreaks.length > 0
-                                        ? theme.colors.primarySoft
+                                        ? taskAccent.soft
                                         : theme.colors.surface,
                                 borderColor:
                                     existingBreaks.length > 0
-                                        ? theme.colors.primary
+                                        ? taskAccent.text
                                         : theme.colors.divider,
                             },
                             cardElevation,
@@ -281,8 +279,8 @@ export function StepActivitySplits({
                                     {
                                         backgroundColor:
                                             existingBreaks.length > 0
-                                                ? theme.colors.primary
-                                                : theme.colors.primarySoft,
+                                                ? taskAccent.fill
+                                                : taskAccent.soft,
                                     },
                                 ]}
                             >
@@ -291,8 +289,8 @@ export function StepActivitySplits({
                                     size={20}
                                     color={
                                         existingBreaks.length > 0
-                                            ? theme.colors.onPrimary
-                                            : theme.colors.primaryText
+                                            ? taskAccent.onFill
+                                            : taskAccent.text
                                     }
                                 />
                             </G2View>
@@ -302,8 +300,8 @@ export function StepActivitySplits({
                                     {
                                         backgroundColor:
                                             existingBreaks.length > 0
-                                                ? theme.colors.primary
-                                                : theme.colors.primarySoft,
+                                                ? taskAccent.fill
+                                                : taskAccent.soft,
                                     },
                                 ]}
                             >
@@ -312,8 +310,8 @@ export function StepActivitySplits({
                                     size={16}
                                     color={
                                         existingBreaks.length > 0
-                                            ? theme.colors.onPrimary
-                                            : theme.colors.primaryText
+                                            ? taskAccent.onFill
+                                            : taskAccent.text
                                     }
                                 />
                             </View>
@@ -339,10 +337,10 @@ export function StepActivitySplits({
                             styles.bentoCard,
                             {
                                 backgroundColor: hasSecondSession
-                                    ? theme.colors.primarySoft
+                                    ? taskAccent.soft
                                     : theme.colors.surface,
                                 borderColor: hasSecondSession
-                                    ? theme.colors.primary
+                                    ? taskAccent.text
                                     : theme.colors.divider,
                             },
                             cardElevation,
@@ -356,8 +354,8 @@ export function StepActivitySplits({
                                     styles.iconWrap,
                                     {
                                         backgroundColor: hasSecondSession
-                                            ? theme.colors.primary
-                                            : theme.colors.primarySoft,
+                                            ? taskAccent.fill
+                                            : taskAccent.soft,
                                     },
                                 ]}
                             >
@@ -366,8 +364,8 @@ export function StepActivitySplits({
                                     size={20}
                                     color={
                                         hasSecondSession
-                                            ? theme.colors.onPrimary
-                                            : theme.colors.primaryText
+                                            ? taskAccent.onFill
+                                            : taskAccent.text
                                     }
                                 />
                             </G2View>
@@ -376,8 +374,8 @@ export function StepActivitySplits({
                                     styles.addBadge,
                                     {
                                         backgroundColor: hasSecondSession
-                                            ? theme.colors.primary
-                                            : theme.colors.primarySoft,
+                                            ? taskAccent.fill
+                                            : taskAccent.soft,
                                     },
                                 ]}
                             >
@@ -386,8 +384,8 @@ export function StepActivitySplits({
                                     size={16}
                                     color={
                                         hasSecondSession
-                                            ? theme.colors.onPrimary
-                                            : theme.colors.primaryText
+                                            ? taskAccent.onFill
+                                            : taskAccent.text
                                     }
                                 />
                             </View>
@@ -408,6 +406,8 @@ export function StepActivitySplits({
                 onBack={onBack}
                 onNext={onContinue}
                 nextLabel={hasSplits ? "Continue" : "No, that's it"}
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
 
             <ModalSheet
@@ -437,16 +437,16 @@ export function StepActivitySplits({
                                     styles.durationPill,
                                     {
                                         backgroundColor:
-                                            pickDur === m ? theme.colors.primarySoft : theme.colors.surface,
+                                            pickDur === m ? taskAccent.soft : theme.colors.surface,
                                         borderColor:
-                                            pickDur === m ? theme.colors.primary : theme.colors.divider,
+                                            pickDur === m ? taskAccent.text : theme.colors.divider,
                                     },
                                     pressed && { transform: [{ translateY: 1 }] },
                                 ]}
                             >
                                 <Text
                                     style={{
-                                        color: pickDur === m ? theme.colors.primaryText : theme.colors.textSecondary,
+                                        color: pickDur === m ? taskAccent.text : theme.colors.textSecondary,
                                         fontFamily: theme.fonts.bold,
                                         fontSize: 12,
                                     }}
@@ -474,6 +474,8 @@ export function StepActivitySplits({
                         size="lg"
                         fullWidth
                         disabled={Boolean(breakValidationError)}
+                        style={{ backgroundColor: taskAccent.fill }}
+                        textStyle={{ color: taskAccent.onFill }}
                         onPress={handleSaveSheet}
                     />
                 </View>

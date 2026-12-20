@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { formatDurationLabel, ParsedDayBlock } from "../../utils/routineParser";
 import { parseToMinutes } from "../../utils/setupRoutines";
 import { getWakingWindowMinutes } from "./dayCanvasUtils";
@@ -39,7 +39,7 @@ export function MiniTimelineStrip({
                     task: b.task,
                     leftPct: (clippedStart / totalWaking) * 100,
                     widthPct: Math.max(2, ((clippedEnd - clippedStart) / totalWaking) * 100),
-                    color: getCategoryColor(b.imageKey, theme.isDarkMode) ?? theme.colors.primary,
+                    color: getTaskAccent(theme, b.imageKey || b.task).fill,
                     clippedStart,
                     clippedEnd,
                 };

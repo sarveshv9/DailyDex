@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { inferImageKeyAndDuration, ParsedDayBlock } from "../../utils/routineParser";
@@ -249,6 +249,49 @@ export function StepExtras({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
+                <Pressable
+                    onPress={() => {
+                        Haptics.selectionAsync();
+                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                        setDescribeOpen((p) => !p);
+                    }}
+                    style={[
+                        styles.describeToggleTop,
+                        { backgroundColor: theme.colors.surface },
+                        cardShadow,
+                    ]}
+                >
+                    <Ionicons
+                        name="chatbubble-ellipses-outline"
+                        size={16}
+                        color={theme.colors.textSecondary}
+                    />
+                    <Text
+                        style={{
+                            color: theme.colors.text,
+                            fontFamily: theme.fonts.bold,
+                            fontSize: 13.5,
+                            flex: 1,
+                        }}
+                    >
+                        {describeOpen ? "Hide description" : "Describe it instead"}
+                    </Text>
+                    <Ionicons
+                        name={describeOpen ? "chevron-up" : "chevron-down"}
+                        size={16}
+                        color={theme.colors.textSecondary}
+                    />
+                </Pressable>
+
+                {describeOpen && (
+                    <DayComposer
+                        wakeTime={wakeStr}
+                        sleepTime={sleepStr}
+                        placeholder='e.g. "Meditation 15 min at 7 AM, reading 30 min before sleep"'
+                        onParsed={handleParsed}
+                    />
+                )}
+
                 <View style={{ gap: 10 }}>
                     <Text
                         style={[
@@ -265,10 +308,9 @@ export function StepExtras({
                                 ? draft.activities.find((a) => normalizeActivityTitle(a.title) === norm)
                                 : undefined;
                             const isSelected = Boolean(existing);
-                            const accentColor =
-                                getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
-                                theme.colors.primary;
-                            const softTint = getSoftTint(accentColor, mode);
+                            const taskAccent = getTaskAccent(theme, shortcut.imageKey || shortcut.task);
+                            const accentColor = taskAccent.text;
+                            const softTint = taskAccent.soft;
                             const iconName = getRoutineIcon(shortcut.imageKey);
                             const durationMins = existing?.slots[0]?.duration ?? shortcut.defaultDuration;
 
@@ -393,40 +435,7 @@ export function StepExtras({
                             );
                         })}
                     </View>
-
-                    <Pressable
-                        onPress={() => {
-                            Haptics.selectionAsync();
-                            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                            setDescribeOpen((p) => !p);
-                        }}
-                        style={styles.describeToggle}
-                    >
-                        <Ionicons
-                            name="chatbubble-ellipses-outline"
-                            size={15}
-                            color={theme.colors.primaryText}
-                        />
-                        <Text
-                            style={{
-                                color: theme.colors.primaryText,
-                                fontFamily: theme.fonts.bold,
-                                fontSize: 13,
-                            }}
-                        >
-                            {describeOpen ? "Hide description" : "Describe it instead"}
-                        </Text>
-                    </Pressable>
                 </View>
-
-                {describeOpen && (
-                    <DayComposer
-                        wakeTime={wakeStr}
-                        sleepTime={sleepStr}
-                        placeholder='e.g. "Meditation 15 min at 7 AM, reading 30 min before sleep"'
-                        onParsed={handleParsed}
-                    />
-                )}
             </ScrollView>
 
             <View style={styles.stripWrap}>
@@ -439,8 +448,9 @@ export function StepExtras({
                 nextLabel={
                     extraActivities.length === 0
                         ? "Nothing else, continue"
-                        : `Continue (${extraActivities.length} added)`
+                        : "Continue"
                 }
+                nextBadgeCount={extraActivities.length > 0 ? extraActivities.length : undefined}
             />
 
             <ModalSheet
@@ -622,12 +632,14 @@ const styles = StyleSheet.create({
     ritualMeta: {
         fontSize: 11.5,
     },
-    describeToggle: {
+    describeToggleTop: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingVertical: 8,
+        gap: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        borderRadius: 18,
+        borderCurve: "continuous",
     },
     stripWrap: { paddingHorizontal: 20, paddingBottom: 10 },
     sheetInput: {

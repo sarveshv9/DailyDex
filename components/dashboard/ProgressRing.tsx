@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 import { StyleSheet } from "react-native";
 import Animated, {
   useAnimatedProps,
@@ -7,7 +7,7 @@ import Animated, {
   withSequence,
   withSpring,
 } from "react-native-reanimated";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from "react-native-svg";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -16,6 +16,7 @@ export interface ProgressRingProps {
   size?: number;
   strokeWidth?: number;
   color: string;
+  gradientColors?: readonly [string, string, string];
   trackColor: string;
   children?: React.ReactNode;
 }
@@ -25,9 +26,11 @@ const ProgressRingComponent: React.FC<ProgressRingProps> = ({
   size = 52,
   strokeWidth = 4.5,
   color,
+  gradientColors,
   trackColor,
   children,
 }) => {
+  const gradientId = useId();
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const clampedProgress = Math.min(1, Math.max(0, progress));
@@ -76,6 +79,15 @@ const ProgressRingComponent: React.FC<ProgressRingProps> = ({
         height={size}
         style={[StyleSheet.absoluteFill, styles.svgRotate]}
       >
+        {gradientColors ? (
+          <Defs>
+            <SvgLinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <Stop offset="0%" stopColor={gradientColors[0]} />
+              <Stop offset="50%" stopColor={gradientColors[1]} />
+              <Stop offset="100%" stopColor={gradientColors[2]} />
+            </SvgLinearGradient>
+          </Defs>
+        ) : null}
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -88,7 +100,7 @@ const ProgressRingComponent: React.FC<ProgressRingProps> = ({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={color}
+          stroke={gradientColors ? `url(#${gradientId})` : color}
           strokeWidth={strokeWidth}
           fill="none"
           strokeDasharray={`${circumference} ${circumference}`}

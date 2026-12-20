@@ -443,7 +443,7 @@ export function detectDraftConflicts(draft: SetupDraft): DraftConflict[] {
         if (a.activityId === b.activityId && a.slotId === b.slotId) continue;
 
         // Meals and user-allowed overlaps (e.g. eating lunch during Work) are not conflicts
-        if (a.allowOverlap || b.allowOverlap) continue;
+        if (a.allowOverlap || b.allowOverlap || isMealTitle(a.title) || isMealTitle(b.title)) continue;
 
         const overlapStart = minutesToTime12h(expanded.wake + b.startOffset);
         const overlapEnd = minutesToTime12h(
@@ -510,20 +510,35 @@ export function harmonizeDraft(draft: SetupDraft): {
       }))
       .sort((a, b) => a.start - b.start);
 
+    const mealOccupied = expanded.blocks
+      .filter(
+        (b) =>
+          !movingIds.has(b.id) &&
+          b.startOffset < expanded.wakingDuration &&
+          (b.allowOverlap || isMealTitle(b.title))
+      )
+      .map((b) => ({
+        start: Math.max(0, b.startOffset - BUFFER),
+        end: Math.min(expanded.wakingDuration, b.endOffset + BUFFER),
+      }))
+      .sort((a, b) => a.start - b.start);
+
     for (const flexBlk of flexibleBlocks) {
+      const canOverlapOthers = flexBlk.allowOverlap || isMealTitle(flexBlk.title);
+      const targetOccupied = canOverlapOthers ? mealOccupied : occupied;
       const gapStart = findFirstFittingGap(
-        occupied,
+        targetOccupied,
         expanded.wakingDuration,
         flexBlk.duration
       );
       if (gapStart === null) continue;
 
       const newStartMin = (expanded.wake + gapStart) % 1440;
-      occupied.push({
+      targetOccupied.push({
         start: Math.max(0, gapStart - BUFFER),
         end: Math.min(expanded.wakingDuration, gapStart + flexBlk.duration + BUFFER),
       });
-      occupied.sort((a, b) => a.start - b.start);
+      targetOccupied.sort((a, b) => a.start - b.start);
 
       // Update or split the slot for this day
       const act = nextDraft.activities.find((a) => a.id === flexBlk.activityId);

@@ -12,14 +12,13 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
-import { getActivityColorPair } from "./setupStyles";
+import { getSetupTaskAccent } from "./setupStyles";
 import {
     ALL_DAYS,
     DayIndex,
@@ -292,11 +291,9 @@ export function StepReview({
                         const allActivityDays = Array.from(
                             new Set(act.slots.flatMap((s) => s.days))
                         );
-                        const { color: accentColor, softBg: accentSoftBg } = getActivityColorPair(
-                            act.imageKey,
-                            theme.isDarkMode,
-                            theme.colors.primary
-                        );
+                        const taskAccent = getSetupTaskAccent(theme, act.imageKey, act.title);
+                        const accentColor = taskAccent.text;
+                        const accentSoftBg = taskAccent.soft;
 
                         return (
                             <G2View
@@ -325,10 +322,7 @@ export function StepReview({
                                             style={[
                                                 styles.cardIconWrap,
                                                 {
-                                                    backgroundColor: getSoftTint(
-                                                        accentColor,
-                                                        theme.isDarkMode ? "dark" : "light"
-                                                    ),
+                                                    backgroundColor: accentSoftBg,
                                                 },
                                             ]}
                                         >

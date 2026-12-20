@@ -33,7 +33,7 @@ import { RoutineItem, ICON_MAP, formatDuration, isWakeupOrSleep } from '../../ut
 import { themeTokens } from '../../constants/themeTokens';
 import { AnimatedCheckbox } from '../ui/AnimatedCheckbox';
 
-import { getCategoryColor, getSoftTint } from '../../constants/categoryColors';
+import { getTaskAccent } from '../../constants/categoryColors';
 import { G2View } from "../ui/G2View";
 
 export interface TimelineEventCardProps {
@@ -93,14 +93,10 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   const title = routineData.task;
   const description = routineData.description?.trim();
 
-  // Mode-aware category habit color & soft tint
-  const categoryColor = useMemo(
-    () => getCategoryColor(routineData.imageKey, isDarkMode) || theme.colors.primary,
-    [routineData.imageKey, isDarkMode, theme.colors.primary]
-  );
-  const categoryTint = useMemo(
-    () => getSoftTint(categoryColor, isDarkMode ? 'dark' : 'light'),
-    [categoryColor, isDarkMode]
+  // Mode-aware Pokémon category swatch (or theme primary for non-default themes)
+  const categorySwatch = useMemo(
+    () => getTaskAccent(theme, routineData.imageKey || routineData.task),
+    [theme, routineData.imageKey, routineData.task]
   );
 
   // Icon lookup
@@ -178,17 +174,17 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
                 styles.nodeCircle,
                 isWakeupSleep || effectiveChain !== 'none'
                   ? {
-                      backgroundColor: categoryColor,
+                      backgroundColor: categorySwatch.fill,
                       borderColor: theme.colors.background,
                       borderWidth: isDarkMode ? 0 : 2,
                     }
                   : {
-                      backgroundColor: categoryTint,
+                      backgroundColor: categorySwatch.soft,
                       borderColor: isDarkMode
                         ? 'transparent'
                         : isCurrentOrNext
                         ? theme.colors.primary
-                        : `${categoryColor}40`,
+                        : `${categorySwatch.fill}55`,
                       borderWidth: isDarkMode ? 0 : 1.5,
                     },
                 routineData.completed && { opacity: 0.4 },
@@ -208,8 +204,8 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
                 size={21}
                 color={
                   isWakeupSleep || effectiveChain !== 'none'
-                    ? theme.colors.onPrimary
-                    : categoryColor
+                    ? categorySwatch.onFill
+                    : categorySwatch.text
                 }
               />
             </View>
@@ -270,8 +266,8 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 
             {effectiveChain !== 'none' && (
               <G2View style={styles.overlapBadge}>
-                <Ionicons name="link-outline" size={11} color={categoryColor} />
-                <Text style={[styles.overlapBadgeText, { color: categoryColor }]}>
+                <Ionicons name="link-outline" size={11} color={categorySwatch.text} />
+                <Text style={[styles.overlapBadgeText, { color: categorySwatch.text }]}>
                   Chained
                 </Text>
               </G2View>
@@ -282,7 +278,9 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
                 testID={`toggle-complete-${routineData.id}`}
                 checked={!!routineData.completed}
                 onToggle={() => onToggleComplete(routineData)}
-                color={categoryColor}
+                color={categorySwatch.fill}
+                ringColor={categorySwatch.fill}
+                checkColor={categorySwatch.onFill}
                 stopPropagation
                 accessibilityLabel={
                   routineData.completed ? "Mark incomplete" : "Mark complete"

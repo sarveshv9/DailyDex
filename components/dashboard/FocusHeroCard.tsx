@@ -9,14 +9,15 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { MOTION } from "../../constants/motion";
 import { Theme } from "../../styles/shared";
-import { hexToRgba } from "../../utils/color";
+import { blendOpaque, hexToRgba } from "../../utils/color";
 import { RoutineItem } from "../../utils/utils";
 import { ActiveTimerBadge } from "../common/ActiveTimerBadge";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
-import { PressableScale } from "../ui/PressableScale";
 import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -72,7 +73,25 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
   }));
 
   const isRestMode = !hasActiveTask;
-  const gradientColors = theme.gradients.hero;
+  const hue = useMemo(
+    () =>
+      getTaskAccent(
+        theme,
+        currentTaskItem?.imageKey || currentTaskItem?.task
+      ),
+    [theme, currentTaskItem?.imageKey, currentTaskItem?.task]
+  );
+  const gradientColors: readonly [string, string, string] = useMemo(
+    () =>
+      theme.isSpectrumTheme
+        ? [
+            hue.soft,
+            blendOpaque(hue.soft, theme.colors.surface, 0.5),
+            theme.colors.surface,
+          ]
+        : theme.gradients.hero,
+    [theme.isSpectrumTheme, theme.gradients.hero, hue.soft, theme.colors.surface]
+  );
 
   const subtitleText =
     currentTaskDesc || (isRestMode ? "Take a quiet breath between blocks" : "");
@@ -111,7 +130,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                   <Ionicons
                     name={taskIcon}
                     size={28}
-                    color={isDarkMode ? theme.colors.text : theme.colors.primaryText}
+                    color={hue.text}
                   />
                 </View>
               );
@@ -136,6 +155,9 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                       <AnimatedCheckbox
                         checked={!!currentTaskItem.completed}
                         onToggle={() => onToggleComplete(currentTaskItem)}
+                        color={hue.fill}
+                        ringColor={hue.fill}
+                        checkColor={hue.onFill}
                         size={16}
                         hitSlop={0}
                       />
@@ -194,13 +216,13 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                 <ActiveTimerBadge
                   taskId={currentTaskItem.id}
                   onOpenFocus={onOpenFocus}
-                  primaryColor={theme.colors.primaryText}
-                  badgeStyle={styles.activeTimerBadge}
-                  textStyle={styles.activeTimerText}
+                  primaryColor={hue.text}
+                  badgeStyle={{ ...styles.activeTimerBadge, backgroundColor: hue.soft }}
+                  textStyle={{ ...styles.activeTimerText, color: hue.text }}
                   ambientPulse
                   fallback={
                     <PressableScale
-                      style={styles.focusTimerIconButton}
+                      style={[styles.focusTimerIconButton, { backgroundColor: hue.soft }]}
                       onPress={onOpenFocus}
                       hitSlop={8}
                       accessibilityLabel="Start Focus Timer"
@@ -209,7 +231,7 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
                       <Ionicons
                         name="timer-outline"
                         size={18}
-                        color={theme.colors.primaryText}
+                        color={hue.text}
                       />
                     </PressableScale>
                   }
@@ -229,10 +251,16 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
             >
               <View style={styles.progressLabelRow}>
                 <Text style={styles.progressLabelText}>Progress</Text>
-                <Text style={styles.progressPercent}>{progressPercent}%</Text>
+                <Text style={[styles.progressPercent, { color: hue.text }]}>{progressPercent}%</Text>
               </View>
               <View style={styles.progressBarTrack}>
-                <Animated.View style={[styles.progressBarFill, progressFillStyle]} />
+                <Animated.View
+                  style={[
+                    styles.progressBarFill,
+                    { backgroundColor: hue.fill },
+                    progressFillStyle,
+                  ]}
+                />
               </View>
             </View>
           )}
@@ -278,19 +306,19 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: theme.colors.surface,
       ...Platform.select({
         ios: {
-          shadowColor: isDarkMode ? theme.colors.shadow : theme.colors.primary,
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: isDarkMode ? 0.45 : 0.16,
+          shadowOpacity: isDarkMode ? 0.45 : 0.12,
           shadowRadius: 18,
         },
         android: {
           elevation: isDarkMode ? 8 : 6,
-          shadowColor: isDarkMode ? theme.colors.shadow : theme.colors.primary,
+          shadowColor: theme.colors.shadow,
         },
         web: {
           boxShadow: isDarkMode
             ? `0 8px 24px ${hexToRgba(theme.colors.shadow, 0.45)}`
-            : `0 8px 24px ${hexToRgba(theme.colors.primary, 0.14)}`,
+            : `0 8px 24px ${hexToRgba(theme.colors.shadow, 0.12)}`,
         },
       }),
     },
@@ -328,9 +356,9 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       justifyContent: "center",
       ...Platform.select({
         ios: {
-          shadowColor: theme.colors.primary,
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: isDarkMode ? 0.2 : 0.12,
+          shadowOpacity: isDarkMode ? 0.2 : 0.08,
           shadowRadius: 6,
         },
         android: { elevation: 0 },
@@ -391,7 +419,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingVertical: 5,
       borderRadius: 14,
       borderCurve: "continuous",
-      backgroundColor: isDarkMode ? theme.colors.surfaceMuted : theme.colors.surface,
+      backgroundColor: theme.colors.surfaceMuted,
       ...Platform.select({
         ios: {
           shadowColor: theme.colors.shadow,

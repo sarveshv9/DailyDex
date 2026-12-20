@@ -19,14 +19,18 @@ export type Theme = GeneratedTheme;
 export const lightThemes: Record<string, Theme> = Object.fromEntries(
   Object.entries(THEME_ACCENTS).map(([key, config]) => [
     key,
-    createTheme(config.lightAccent || config.accent, "light"),
+    createTheme(config.lightAccent || config.accent, "light", config.palette?.light, {
+      exact: config.exact,
+    }),
   ])
 );
 
 export const darkThemes: Record<string, Theme> = Object.fromEntries(
   Object.entries(THEME_ACCENTS).map(([key, config]) => [
     key,
-    createTheme(config.accent, "dark"),
+    createTheme(config.accent, "dark", config.palette?.dark, {
+      exact: config.exact,
+    }),
   ])
 );
 

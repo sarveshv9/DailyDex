@@ -3,7 +3,6 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
@@ -20,7 +19,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
-import { getActivityColorPair, getSetupCardShadow } from "./setupStyles";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
 import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
@@ -93,8 +92,10 @@ export function StepActivityRecap({
     const primaryDuration = primarySlot?.duration ?? 60;
     const primaryEnd = (primaryStart + primaryDuration) % 1440;
     const primaryTimeLabel = `${minutesToTime12h(primaryStart)} → ${minutesToTime12h(primaryEnd)}`;
-    const accentColor = getCategoryColor(activity.imageKey, theme.isDarkMode) ?? theme.colors.primary;
-    const softTint = getSoftTint(accentColor, theme.isDarkMode ? "dark" : "light");
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const accentColor = taskAccent.text;
+    const softTint = taskAccent.soft;
+    const actColor = taskAccent.text;
     const iconName = getRoutineIcon(activity.imageKey);
     const WEEK_PILLS: { day: DayIndex; label: string }[] = [
         { day: 1, label: "M" },
@@ -127,11 +128,6 @@ export function StepActivityRecap({
         onConfirm(confirmed);
     };
 
-    const { color: actColor } = getActivityColorPair(
-        activity.imageKey,
-        theme.isDarkMode,
-        theme.colors.primary
-    );
     const actIcon = getRoutineIcon(activity.imageKey || "checkmark-circle-outline");
     const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
@@ -147,6 +143,7 @@ export function StepActivityRecap({
                     title="Does this look right?"
                     icon={actIcon}
                     accentColor={actColor}
+                    accentSoftColor={softTint}
                     gradientHero={false}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -166,10 +163,10 @@ export function StepActivityRecap({
                     ]}
                 >
                     <LinearGradient
-                        colors={theme.gradients.hero}
-                        locations={theme.gradients.heroLocations}
-                        start={theme.gradients.direction.start}
-                        end={theme.gradients.direction.end}
+                        colors={[softTint, theme.colors.surface]}
+                        locations={[0, 1]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
                         style={styles.recapGradient}
                     >
                         <View style={styles.recapHeader}>
@@ -203,14 +200,14 @@ export function StepActivityRecap({
                                     styles.durationBadge,
                                     {
                                         backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.primary,
+                                        borderColor: taskAccent.text,
                                     },
                                 ]}
                             >
                                 <Text
                                     style={[
                                         styles.durationBadgeText,
-                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                        { color: taskAccent.text, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
                                     {formatDuration(primaryDuration)}
@@ -225,10 +222,10 @@ export function StepActivityRecap({
                                     { backgroundColor: theme.colors.surface, alignSelf: "flex-start" },
                                 ]}
                             >
-                                <Ionicons name="mic-outline" size={12} color={theme.colors.primaryText} />
+                                <Ionicons name="mic-outline" size={12} color={taskAccent.text} />
                                 <Text
                                     style={{
-                                        color: theme.colors.primaryText,
+                                        color: taskAccent.text,
                                         fontFamily: theme.fonts.bold,
                                         fontSize: 11,
                                     }}
@@ -265,13 +262,13 @@ export function StepActivityRecap({
                                             <G2View
                                                 style={[
                                                     styles.metaIconBadge,
-                                                    { backgroundColor: theme.colors.primarySoft },
+                                                    { backgroundColor: taskAccent.soft },
                                                 ]}
                                             >
                                                 <Ionicons
                                                     name="time-outline"
                                                     size={14}
-                                                    color={theme.colors.primaryText}
+                                                    color={taskAccent.text}
                                                 />
                                             </G2View>
                                             <View style={styles.timeLineContent}>
@@ -321,7 +318,7 @@ export function StepActivityRecap({
                                                 styles.weekDot,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.fill
                                                         : theme.colors.surfaceMuted,
                                                 },
                                             ]}
@@ -331,7 +328,7 @@ export function StepActivityRecap({
                                                     styles.weekDotText,
                                                     {
                                                         color: active
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                         fontFamily: active
                                                             ? theme.fonts.bold
@@ -435,6 +432,10 @@ export function StepActivityRecap({
                         </View>
                         <AppSwitch
                             value={isFlexible}
+                            trackColor={{
+                                false: theme.colors.switchTrackOff,
+                                true: taskAccent.fill,
+                            }}
                             onValueChange={(val) => {
                                 onUpdateActivity({
                                     ...activity,
@@ -603,7 +604,9 @@ export function StepActivityRecap({
                 onBack={onBack}
                 onNext={handleConfirm}
                 nextLabel="Looks right"
-                nextIcon={<Ionicons name="checkmark" size={18} color={theme.colors.onPrimary} />}
+                nextIcon={<Ionicons name="checkmark" size={18} color={taskAccent.onFill} />}
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
 
             {/* Inline Edit Days Sheet */}
@@ -633,7 +636,7 @@ export function StepActivityRecap({
                                                     styles.sheetSlotPill,
                                                     {
                                                         backgroundColor: selected
-                                                            ? theme.colors.primary
+                                                            ? taskAccent.fill
                                                             : theme.colors.surfaceMuted,
                                                     },
                                                 ]}
@@ -641,7 +644,7 @@ export function StepActivityRecap({
                                                 <Text
                                                     style={{
                                                         color: selected
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                         fontFamily: theme.fonts.bold,
                                                         fontSize: 12,
@@ -678,10 +681,10 @@ export function StepActivityRecap({
                                                 styles.sheetDayTile,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primarySoft
+                                                        ? taskAccent.soft
                                                         : theme.colors.surface,
                                                     borderColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.text
                                                         : theme.colors.divider,
                                                 },
                                                 pressed && { transform: [{ translateY: 2 }] },
@@ -690,7 +693,7 @@ export function StepActivityRecap({
                                             <Text
                                                 style={{
                                                     color: active
-                                                        ? theme.colors.primaryText
+                                                        ? taskAccent.text
                                                         : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontSize: 14,
@@ -708,6 +711,8 @@ export function StepActivityRecap({
                                 variant="primary"
                                 size="lg"
                                 fullWidth
+                                style={{ backgroundColor: taskAccent.fill }}
+                                textStyle={{ color: taskAccent.onFill }}
                                 onPress={() => setEditSheet(null)}
                             />
                         </View>
@@ -743,7 +748,7 @@ export function StepActivityRecap({
                                                     styles.sheetSlotPill,
                                                     {
                                                         backgroundColor: selected
-                                                            ? theme.colors.primary
+                                                            ? taskAccent.fill
                                                             : theme.colors.surfaceMuted,
                                                     },
                                                 ]}
@@ -751,7 +756,7 @@ export function StepActivityRecap({
                                                 <Text
                                                     style={{
                                                         color: selected
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                         fontFamily: theme.fonts.bold,
                                                         fontSize: 12,
@@ -773,14 +778,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "start" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "start" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "start"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -796,14 +801,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "end" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "end" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "end"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -831,7 +836,7 @@ export function StepActivityRecap({
                                         } else {
                                             let nextDur = pickedMin - activeSlot.start;
                                             if (nextDur <= 0) nextDur += 1440;
-                                            nextDur = Math.max(15, Math.min(23 * 60 + 45, nextDur));
+                                            nextDur = Math.max(5, Math.min(23 * 60 + 45, nextDur));
                                             onUpdateActivity({
                                                 ...activity,
                                                 slots: activity.slots.map((s, idx) =>
@@ -850,6 +855,8 @@ export function StepActivityRecap({
                                 variant="primary"
                                 size="lg"
                                 fullWidth
+                                style={{ backgroundColor: taskAccent.fill }}
+                                textStyle={{ color: taskAccent.onFill }}
                                 onPress={() => setEditSheet(null)}
                             />
                         </View>
@@ -925,12 +932,12 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetSlotPill,
-                                        { backgroundColor: theme.colors.primarySoft },
+                                        { backgroundColor: taskAccent.soft },
                                     ]}
                                 >
                                     <Text
                                         style={{
-                                            color: theme.colors.primaryText,
+                                            color: taskAccent.text,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 12,
                                         }}
@@ -963,10 +970,10 @@ export function StepActivityRecap({
                                                 styles.sheetDayTile,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primarySoft
+                                                        ? taskAccent.soft
                                                         : theme.colors.surface,
                                                     borderColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.text
                                                         : theme.colors.divider,
                                                 },
                                                 pressed && { transform: [{ translateY: 2 }] },
@@ -975,7 +982,7 @@ export function StepActivityRecap({
                                             <Text
                                                 style={{
                                                     color: active
-                                                        ? theme.colors.primaryText
+                                                        ? taskAccent.text
                                                         : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontSize: 14,
@@ -996,14 +1003,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "start" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "start" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "start"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -1019,14 +1026,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "end" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "end" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "end"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -1054,7 +1061,7 @@ export function StepActivityRecap({
                                         } else {
                                             let nextDur = pickedMin - activeSlot.start;
                                             if (nextDur <= 0) nextDur += 1440;
-                                            nextDur = Math.max(15, Math.min(23 * 60 + 45, nextDur));
+                                            nextDur = Math.max(5, Math.min(23 * 60 + 45, nextDur));
                                             onUpdateActivity({
                                                 ...activity,
                                                 slots: activity.slots.map((s, idx) =>
@@ -1087,6 +1094,8 @@ export function StepActivityRecap({
                                 variant="primary"
                                 size="lg"
                                 fullWidth
+                                style={{ backgroundColor: taskAccent.fill }}
+                                textStyle={{ color: taskAccent.onFill }}
                                 onPress={() => setEditSheet(null)}
                             />
                         </View>

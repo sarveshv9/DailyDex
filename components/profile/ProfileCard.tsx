@@ -274,8 +274,7 @@ const getStyles = (theme: Theme) => {
       backgroundColor: theme.colors.surface,
       borderRadius: 24,
       borderCurve: "continuous",
-      borderWidth: 1,
-      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
+      borderWidth: 0,
       overflow: "hidden",
     },
     compactCardInner: {
@@ -366,8 +365,7 @@ const getStyles = (theme: Theme) => {
     },
     cardContainer: {
       backgroundColor: theme.colors.surface,
-      borderWidth: 1,
-      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
+      borderWidth: 0,
       borderRadius: 24,
       borderCurve: "continuous",
       overflow: "hidden",
