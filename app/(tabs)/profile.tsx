@@ -40,10 +40,7 @@ import {
   USER_PROFILE_STORAGE_KEY,
   ROUTINE_STORAGE_KEY,
   TASKS_STORAGE_KEY,
-  SETUP_STORAGE_KEY,
   PROFILE_SETUP_STORAGE_KEY,
-  STATS_STORAGE_KEY,
-  TIMER_STORAGE_KEY,
 } from "../../constants/storageKeys";
 import * as Haptics from "../../utils/haptics";
 import { isAllowedBackupKey } from "../../utils/storageBackup";
