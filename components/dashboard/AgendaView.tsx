@@ -1281,6 +1281,12 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                 }
             }
 
+            const activeItem = viewableItems[0]?.item;
+            if (activeItem?.date && activeItem.dateKey !== lastEmittedDateKeyRef.current) {
+                lastEmittedDateKeyRef.current = activeItem.dateKey;
+                onScrollActiveDateRef.current(activeItem.date);
+            }
+
             if (firstIndex <= EDGE_LOAD_THRESHOLD) {
                 extendPastRef.current();
             } else if (lastIndex >= sectionsRef.current.length - EDGE_LOAD_THRESHOLD) {
