@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../../constants/categoryColors";
+import { getTaskAccent } from "../../../constants/categoryColors";
 import { themeTokens } from "../../../constants/themeTokens";
 import { formatDurationLabel, ParsedDayBlock } from "../../../utils/routineParser";
 import { getRoutineIcon } from "../../../utils/utils";
@@ -12,6 +12,7 @@ import {
     DayCanvasSlot,
     formatLongDuration,
 } from "../dayCanvasUtils";
+import { G2View } from "../../ui/G2View";
 
 interface DayCanvasTimelineProps {
     wakeTime: string;
@@ -54,8 +55,10 @@ export function DayCanvasTimeline({
         [blocks, wakeTime, sleepTime]
     );
 
-    const wakeColor = getCategoryColor("wakeup", theme.isDarkMode) ?? theme.colors.warning;
-    const sleepColor = getCategoryColor("sleep", theme.isDarkMode) ?? theme.colors.primary;
+    const wakeAccent = getTaskAccent(theme, "wakeup");
+    const sleepAccent = getTaskAccent(theme, "sleep");
+    const wakeColor = wakeAccent.text;
+    const sleepColor = sleepAccent.text;
 
     return (
         <View style={styles.wrapper}>
@@ -91,7 +94,7 @@ export function DayCanvasTimeline({
             </View>
 
             {/* Timeline Container */}
-            <View
+            <G2View
                 style={[
                     styles.canvasCard,
                     {
@@ -105,7 +108,7 @@ export function DayCanvasTimeline({
                         <View
                             style={[
                                 styles.anchorDot,
-                                { backgroundColor: getSoftTint(wakeColor, mode), borderColor: wakeColor },
+                                { backgroundColor: wakeAccent.soft, borderColor: wakeColor },
                             ]}
                         >
                             <Ionicons name="sunny-outline" size={14} color={wakeColor} />
@@ -245,9 +248,9 @@ export function DayCanvasTimeline({
 
                         const { block, endTime, overflowsSleep, overlapsPrevious } = slot;
                         const isMajor = block.isMajor ?? block.duration >= 45;
-                        const accentColor =
-                            getCategoryColor(block.imageKey, theme.isDarkMode) ?? theme.colors.primary;
-                        const softTint = getSoftTint(accentColor, mode);
+                        const taskAccent = getTaskAccent(theme, block.imageKey || block.task);
+                        const accentColor = taskAccent.text;
+                        const softTint = taskAccent.soft;
                         const iconName = getRoutineIcon(block.imageKey);
                         const minHeight = getBlockVisualHeight(block.duration, isMajor);
                         const showNotes = !isRedundantTimeDescription(
@@ -268,7 +271,7 @@ export function DayCanvasTimeline({
                                 style={styles.slotRow}
                             >
                                 <View style={styles.railCol}>
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.activityNode,
                                             {
@@ -311,7 +314,7 @@ export function DayCanvasTimeline({
 
                                     <View style={styles.activityBody}>
                                         <View style={styles.activityTopRow}>
-                                            <View
+                                            <G2View
                                                 style={[
                                                     styles.activityIconWrap,
                                                     {
@@ -326,7 +329,7 @@ export function DayCanvasTimeline({
                                                     size={isMajor ? 18 : 15}
                                                     color={accentColor}
                                                 />
-                                            </View>
+                                            </G2View>
 
                                             <View style={{ flex: 1 }}>
                                                 <Text
@@ -405,7 +408,7 @@ export function DayCanvasTimeline({
                                                     { backgroundColor: theme.colors.border },
                                                 ]}
                                             >
-                                                <View
+                                                <G2View
                                                     style={[
                                                         styles.proportionFill,
                                                         {
@@ -465,7 +468,7 @@ export function DayCanvasTimeline({
                         <View
                             style={[
                                 styles.anchorDot,
-                                { backgroundColor: getSoftTint(sleepColor, mode), borderColor: sleepColor },
+                                { backgroundColor: sleepAccent.soft, borderColor: sleepColor },
                             ]}
                         >
                             <Ionicons name="moon-outline" size={14} color={sleepColor} />
@@ -490,7 +493,7 @@ export function DayCanvasTimeline({
                         </Text>
                     </View>
                 </View>
-            </View>
+            </G2View>
         </View>
     );
 }
@@ -519,6 +522,7 @@ const styles = StyleSheet.create({
     },
     canvasCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: 14,
         paddingVertical: 14,
@@ -580,6 +584,7 @@ const styles = StyleSheet.create({
         gap: 10,
         padding: 14,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     emptyTitle: {
@@ -597,6 +602,7 @@ const styles = StyleSheet.create({
     },
     activityNode: {
         borderRadius: 5,
+        borderCurve: "continuous",
         marginTop: 18,
     },
     gapPill: {
@@ -608,6 +614,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 9,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
         borderStyle: "dashed",
         marginVertical: 2,
@@ -639,6 +646,7 @@ const styles = StyleSheet.create({
         marginLeft: 10,
         flexDirection: "row",
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         overflow: "hidden",
         marginVertical: 2,
@@ -660,6 +668,7 @@ const styles = StyleSheet.create({
     },
     activityIconWrap: {
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -695,6 +704,7 @@ const styles = StyleSheet.create({
     proportionFill: {
         height: "100%",
         borderRadius: 2,
+        borderCurve: "continuous",
     },
     addInlineBtn: {
         flex: 1,
@@ -705,6 +715,7 @@ const styles = StyleSheet.create({
         gap: 6,
         paddingVertical: 10,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
         borderStyle: "dashed",
         marginVertical: 4,

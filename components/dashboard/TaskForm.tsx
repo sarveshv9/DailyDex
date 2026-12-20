@@ -33,6 +33,7 @@ import {
   DURATION_PRESETS,
   formatDuration,
 } from "../../hooks/useRoutineTaskForm";
+import { G2View, AnimatedG2View } from "../ui/G2View";
 
 /* ─────────────────────────────── Types ──────────────────────────────── */
 
@@ -349,7 +350,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
       </Animated.View>
 
       <View style={styles.overlay} pointerEvents="box-none">
-        <Animated.View
+        <AnimatedG2View
           style={[styles.sheet, { transform: [{ translateY: slideAnim }] }]}
           testID="task-form-content"
         >
@@ -429,7 +430,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                 MODE A: EDITING AN EXISTING TASK
                ══════════════════════════════════════════════════════════ */}
             {isEditing ? (
-              <View style={styles.taskCard}>
+              <G2View style={styles.taskCard}>
                 <View style={styles.taskInputRow}>
                   {/* Tap icon circle to choose any custom icon */}
                   <Pressable
@@ -582,7 +583,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                     <Text style={styles.saveInstanceText}>Apply to this date only</Text>
                   </Pressable>
                 )}
-              </View>
+              </G2View>
             ) : (
               /* ══════════════════════════════════════════════════════════
                   MODE B: MINIMAL STACKED TASK CREATION FLOW
@@ -590,20 +591,20 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
               <View style={styles.stackedList}>
                 {/* Consecutive Sequence summary pill if more than 1 task */}
                 {sequenceSummary && (
-                  <View style={styles.sequenceSummaryBar}>
+                  <G2View style={styles.sequenceSummaryBar}>
                     <Ionicons name="sparkles" size={14} color={theme.colors.primary} />
                     <Text style={styles.sequenceSummaryText}>
                       Sequence: {sequenceSummary.count} rituals • {sequenceSummary.timeRange} (
                       {sequenceSummary.totalDuration})
                     </Text>
-                  </View>
+                  </G2View>
                 )}
 
                 {stackedTasks.map((item, index) => {
                   const isFirst = index === 0;
 
                   return (
-                    <View key={item.id} style={styles.taskCard}>
+                    <G2View key={item.id} style={styles.taskCard}>
                       {/* Top Row: Icon + Task Title + Delete */}
                       <View style={styles.taskInputRow}>
                         {/* Tap icon circle to pick ANY icon */}
@@ -878,7 +879,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                           </View>
                         </View>
                       )}
-                    </View>
+                    </G2View>
                   );
                 })}
 
@@ -912,7 +913,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
             onClose={() => setIconPickerTarget(null)}
             onSelectIcon={(iconKey) => handleSelectIcon(iconKey)}
           />
-        </Animated.View>
+        </AnimatedG2View>
       </View>
       {visible && <DecisionModalHost />}
     </Modal>
@@ -933,6 +934,7 @@ const getStyles = (theme: Theme) => {
       borderTopWidth: 1,
       borderColor: theme.colors.border,
       borderTopLeftRadius: 32,
+      borderCurve: "continuous",
       borderTopRightRadius: 32,
       paddingTop: 10,
       paddingBottom: 34,
@@ -976,6 +978,7 @@ const getStyles = (theme: Theme) => {
       paddingHorizontal: 16,
       backgroundColor: theme.colors.primary,
       borderRadius: 18,
+      borderCurve: "continuous",
       alignItems: "center",
     },
     saveText: {
@@ -1011,6 +1014,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: 16,
+      borderCurve: "continuous",
     },
     inspirationText: {
       ...shared.chipText,
@@ -1028,6 +1032,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 7,
       paddingHorizontal: 12,
       borderRadius: 14,
+      borderCurve: "continuous",
       gap: 8,
       marginBottom: 2,
     },
@@ -1042,6 +1047,7 @@ const getStyles = (theme: Theme) => {
     taskCard: {
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 22,
+      borderCurve: "continuous",
       borderWidth: 1,
       borderColor: theme.colors.border,
       padding: 14,
@@ -1100,6 +1106,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 6,
       paddingHorizontal: 11,
       borderRadius: 14,
+      borderCurve: "continuous",
       gap: 5,
     },
     controlPillActive: {
@@ -1127,6 +1134,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 6,
       paddingHorizontal: 12,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: `${theme.colors.text}08`,
       borderWidth: 1,
       borderColor: "transparent",
@@ -1165,6 +1173,7 @@ const getStyles = (theme: Theme) => {
       paddingVertical: 5,
       paddingHorizontal: 12,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 1,
       borderColor: "transparent",
@@ -1187,6 +1196,7 @@ const getStyles = (theme: Theme) => {
       padding: 8,
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 12,
+      borderCurve: "continuous",
       minHeight: 50,
       textAlignVertical: "top",
     },
@@ -1216,6 +1226,7 @@ const getStyles = (theme: Theme) => {
       borderColor: theme.colors.border,
       paddingVertical: 14,
       borderRadius: 20,
+      borderCurve: "continuous",
     },
     addAnotherCardText: {
       fontSize: 14,

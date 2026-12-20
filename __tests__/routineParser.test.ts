@@ -93,4 +93,31 @@ describe("parseRoutineDescription", () => {
             durationSuggested: false,
         });
     });
+
+    it("splits run-on speech without punctuation and preserves tasks after wake anchor", () => {
+        const blocks = parseRoutineDescription(
+            "I wake up at 7am have breakfast at 7:30 work from 9 to 5 go to the gym at 6 and have dinner at 8",
+            "07:00 AM",
+            "11:30 PM"
+        );
+
+        expect(blocks.map((b) => b.task)).toEqual(["Breakfast", "Work", "Gym", "Dinner"]);
+        expect(blocks[0]).toMatchObject({ task: "Breakfast", time: "07:30 AM" });
+        expect(blocks[1]).toMatchObject({ task: "Work", time: "09:00 AM", duration: 480 });
+        expect(blocks[2]).toMatchObject({ task: "Gym", time: "06:00 PM" });
+        expect(blocks[3]).toMatchObject({ task: "Dinner", time: "08:00 PM" });
+    });
+
+    it("parses spoken number words, 'and I', and 'between X and Y'", () => {
+        const blocks = parseRoutineDescription(
+            "meditate at seven thirty for twenty minutes and I work between nine and five and call mom at six",
+            "07:00 AM",
+            "11:00 PM"
+        );
+
+        expect(blocks).toHaveLength(3);
+        expect(blocks[0]).toMatchObject({ task: "Meditate", time: "07:30 AM", duration: 20 });
+        expect(blocks[1]).toMatchObject({ task: "Work", time: "09:00 AM", duration: 480 });
+        expect(blocks[2]).toMatchObject({ task: "Call Mom", time: "06:00 PM" });
+    });
 });

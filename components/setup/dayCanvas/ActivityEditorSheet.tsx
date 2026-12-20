@@ -125,7 +125,7 @@ export function ActivityEditorSheet({
             subtitle={`Duration: ${formatLongDuration(duration)}`}
         >
             <ScrollView
-                style={{ maxHeight: 470 }}
+                style={{ maxHeight: 400 }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.content}
@@ -342,34 +342,35 @@ export function ActivityEditorSheet({
                     />
                 </View>
 
-                {/* Actions */}
-                <View style={styles.actionsRow}>
-                    {isEditing && onDelete && (
-                        <Button
-                            variant="destructive"
-                            size="lg"
-                            onPress={handleDelete}
-                            style={styles.deleteBtn}
-                        >
-                            <Ionicons
-                                name="trash-outline"
-                                size={18}
-                                color={theme.colors.danger}
-                            />
-                        </Button>
-                    )}
-
-                    <View style={{ flex: 1 }}>
-                        <Button
-                            title={isEditing ? "Save Changes" : "Add to My Day"}
-                            variant="primary"
-                            size="lg"
-                            fullWidth
-                            onPress={handleSave}
-                        />
-                    </View>
-                </View>
             </ScrollView>
+
+            {/* Pinned Actions */}
+            <View style={[styles.actionsRow, { borderTopColor: theme.colors.divider }]}>
+                {isEditing && onDelete && (
+                    <Button
+                        variant="destructive"
+                        size="lg"
+                        onPress={handleDelete}
+                        style={styles.deleteBtn}
+                    >
+                        <Ionicons
+                            name="trash-outline"
+                            size={18}
+                            color={theme.colors.danger}
+                        />
+                    </Button>
+                )}
+
+                <View style={{ flex: 1 }}>
+                    <Button
+                        title={isEditing ? "Save Changes" : "Add to My Day"}
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        onPress={handleSave}
+                    />
+                </View>
+            </View>
         </ModalSheet>
     );
 }
@@ -390,6 +391,7 @@ const styles = StyleSheet.create({
     textInput: {
         height: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: 16,
         fontSize: 15,
@@ -404,6 +406,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 10,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     timeTabLabel: {

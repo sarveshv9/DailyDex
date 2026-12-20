@@ -1,10 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { getTaskAccent } from "../../constants/categoryColors";
+import { MOTION } from "../../constants/motion";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { themeTokens } from "../../constants/themeTokens";
+import { hexToRgba } from "../../utils/color";
 import { getRoutineIcon, RoutineItem } from "../../utils/utils";
+import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
+import { G2View } from "../ui/G2View";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -49,6 +54,10 @@ const UpNextRowComponent = ({
   isDarkMode,
 }: UpNextRowProps) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const hue = useMemo(
+    () => getTaskAccent(theme, task.imageKey || task.task),
+    [theme, task.imageKey, task.task]
+  );
   const handlePress = useCallback(() => onPress(task), [onPress, task]);
 
   return (
@@ -65,35 +74,30 @@ const UpNextRowComponent = ({
       }`}
     >
       {onToggleComplete ? (
-        <Pressable
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          onPress={() => onToggleComplete(task)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: !!task.completed }}
+        <AnimatedCheckbox
+          checked={!!task.completed}
+          onToggle={() => onToggleComplete(task)}
+          color={hue.fill}
+          ringColor={hue.fill}
+          checkColor={hue.onFill}
+          stopPropagation
           accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
-          style={[
-            styles.checkCircle,
-            task.completed && styles.checkCircleCompleted,
-          ]}
-        >
-          {task.completed ? (
-            <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
-          ) : null}
-        </Pressable>
+        />
       ) : null}
 
-      <View
+      <G2View
         style={[
           styles.upNextIconSquircle,
+          { backgroundColor: hue.soft },
           task.completed && { opacity: 0.45 },
         ]}
       >
         <Ionicons
           name={toOutline(getRoutineIcon(task.imageKey))}
           size={22}
-          color={theme.colors.primaryText}
+          color={hue.text}
         />
-      </View>
+      </G2View>
       <View style={styles.upNextInfo}>
         <Text
           style={[
@@ -118,10 +122,10 @@ const UpNextRowComponent = ({
         ) : null}
       </View>
 
-      <View style={styles.timeBadge}>
-        <Ionicons name="time-outline" size={12} color={theme.colors.primaryText} />
-        <Text style={styles.timeBadgeText}>{formatTaskTime(task.time)}</Text>
-      </View>
+      <G2View style={[styles.timeBadge, { backgroundColor: hue.soft }]}>
+        <Ionicons name="time-outline" size={12} color={hue.text} />
+        <Text style={[styles.timeBadgeText, { color: hue.text }]}>{formatTaskTime(task.time)}</Text>
+      </G2View>
     </Pressable>
   );
 };
@@ -146,14 +150,19 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(600).delay(160)}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInDown.duration(MOTION.duration.slow).delay(160)
+      }
       style={styles.sectionContainer}
     >
       <View style={styles.sectionHeaderRow}>
-        <Text style={styles.sectionLabel}>UP NEXT</Text>
+        <Text style={styles.sectionLabel}>Up next</Text>
       </View>
 
       {tasks.length > 0 ? (
@@ -161,7 +170,11 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
           {tasks.map((task, idx) => (
             <Animated.View
               key={task.id}
-              entering={FadeInDown.duration(400).delay(idx * 50)}
+              entering={
+                reduceMotion
+                  ? undefined
+                  : FadeInDown.duration(MOTION.duration.normal).delay(idx * 50)
+              }
             >
               <UpNextRow
                 task={task}
@@ -174,7 +187,7 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
           ))}
         </View>
       ) : (
-        <View style={styles.emptyCardContainer}>
+        <G2View style={styles.emptyCardContainer}>
           <View style={styles.emptyCardInner}>
             <View style={styles.emptyIconCircle}>
               <Ionicons
@@ -203,7 +216,7 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
               <Text style={styles.emptyActionText}>View Full Timeline</Text>
             </Pressable>
           </View>
-        </View>
+        </G2View>
       )}
     </Animated.View>
   );
@@ -233,20 +246,27 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.colors.surface,
-      borderWidth: 0,
       borderRadius: 24,
+      borderCurve: "continuous",
       paddingVertical: 14,
       paddingHorizontal: 16,
       gap: 12,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: isDarkMode ? 0 : 0.03,
-          shadowRadius: 8,
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isDarkMode ? 0.35 : 0.08,
+          shadowRadius: 12,
         },
-        android: { elevation: 2 },
-        web: { boxShadow: isDarkMode ? "none" : "0 2px 8px rgba(0, 0, 0, 0.03)" },
+        android: {
+          elevation: isDarkMode ? 5 : 3,
+          shadowColor: theme.colors.shadow,
+        },
+        web: {
+          boxShadow: isDarkMode
+            ? `0 4px 16px ${hexToRgba(theme.colors.shadow, 0.35)}`
+            : `0 4px 14px ${hexToRgba(theme.colors.shadow, 0.08)}`,
+        },
       }),
     },
     upNextCardCompleted: {
@@ -257,7 +277,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode ? "rgba(255, 255, 255, 0.25)" : "#CBD5E1",
+      borderColor: theme.colors.border,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "transparent",
@@ -274,6 +294,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: 44,
       height: 44,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: tileBg,
       alignItems: "center",
       justifyContent: "center",
@@ -310,6 +331,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     timeBadgeText: {
@@ -320,6 +342,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     emptyCardContainer: {
       borderRadius: 20,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surface,
       overflow: "hidden",
@@ -357,6 +380,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 16,
       paddingVertical: 10,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       borderWidth: 0,
       marginTop: 4,

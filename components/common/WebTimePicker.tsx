@@ -10,6 +10,7 @@ import { ChevronDown, ChevronUp, Clock } from "lucide-react-native";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { useTheme } from "../../context/ThemeContext";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 interface WebTimePickerProps {
   value: string; // "1:00 AM" format
@@ -90,7 +91,7 @@ export const WebTimePicker: React.FC<WebTimePickerProps> = ({
   return (
     <View style={styles.container}>
       {/* Visual Clock Display Card */}
-      <View style={styles.clockCard}>
+      <G2View style={styles.clockCard}>
         {/* Hours Stepper */}
         <View style={styles.digitGroup}>
           <Pressable
@@ -101,11 +102,11 @@ export const WebTimePicker: React.FC<WebTimePickerProps> = ({
           >
             <ChevronUp size={18} color={theme.colors.textSecondary} strokeWidth={2.5} />
           </Pressable>
-          <View style={styles.digitTile}>
+          <G2View style={styles.digitTile}>
             <Text style={[styles.digitText, textColor ? { color: textColor } : undefined]}>
               {String(hours).padStart(2, "0")}
             </Text>
-          </View>
+          </G2View>
           <Pressable
             onPress={() => updateHours(-1)}
             style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperPressed]}
@@ -131,11 +132,11 @@ export const WebTimePicker: React.FC<WebTimePickerProps> = ({
           >
             <ChevronUp size={18} color={theme.colors.textSecondary} strokeWidth={2.5} />
           </Pressable>
-          <View style={styles.digitTile}>
+          <G2View style={styles.digitTile}>
             <Text style={[styles.digitText, textColor ? { color: textColor } : undefined]}>
               {String(minutes).padStart(2, "0")}
             </Text>
-          </View>
+          </G2View>
           <Pressable
             onPress={() => updateMinutes(-5)}
             style={({ pressed }) => [styles.stepperBtn, pressed && styles.stepperPressed]}
@@ -188,7 +189,7 @@ export const WebTimePicker: React.FC<WebTimePickerProps> = ({
             </Text>
           </Pressable>
         </View>
-      </View>
+      </G2View>
 
       {/* Quick Adjust Pills */}
       <View style={styles.quickRow}>
@@ -244,6 +245,7 @@ const getStyles = (theme: Theme) => {
       borderColor: theme.colors.border,
       borderWidth: 1,
       borderRadius: theme.borderRadius.lg,
+      borderCurve: "continuous",
       elevation: 0,
     },
     digitGroup: {
@@ -255,6 +257,7 @@ const getStyles = (theme: Theme) => {
       width: 38,
       height: 30,
       borderRadius: theme.borderRadius.sm,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
       alignItems: "center",
       justifyContent: "center",
@@ -269,6 +272,7 @@ const getStyles = (theme: Theme) => {
       minWidth: 58,
       height: 52,
       borderRadius: theme.borderRadius.md,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surface,
       alignItems: "center",
       justifyContent: "center",
@@ -299,6 +303,7 @@ const getStyles = (theme: Theme) => {
       paddingHorizontal: 12,
       paddingVertical: 7,
       borderRadius: theme.borderRadius.sm,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -309,7 +314,7 @@ const getStyles = (theme: Theme) => {
       borderWidth: 0,
       ...Platform.select({
         ios: {
-          shadowColor: "#000000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.15,
           shadowRadius: 4,

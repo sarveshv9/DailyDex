@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
+import { themeTokens } from "../../constants/themeTokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "../../utils/haptics";
 import { Button } from "../ui/Button";
@@ -15,6 +16,7 @@ import {
     minutesToTime12h,
     SetupDraft,
 } from "../../utils/setupDraft";
+import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
     0: "Sun",
@@ -194,7 +196,7 @@ export function StepHarmonize({
                 showsVerticalScrollIndicator={false}
             >
                 {/* Focal Summary Banner */}
-                <View
+                <G2View
                     style={[
                         styles.bannerCard,
                         {
@@ -203,7 +205,7 @@ export function StepHarmonize({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.25 : 0.05,
                                 shadowRadius: 10,
@@ -214,12 +216,13 @@ export function StepHarmonize({
                     ]}
                 >
                     <LinearGradient
-                        colors={[theme.colors.primarySoft, theme.colors.surface]}
-                        start={{ x: 0.1, y: 0 }}
-                        end={{ x: 0.2, y: 0.95 }}
+                        colors={theme.gradients.hero}
+                        locations={theme.gradients.heroLocations}
+                        start={theme.gradients.direction.start}
+                        end={theme.gradients.direction.end}
                         style={styles.bannerGradient}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.bannerIconTile,
                                 {
@@ -234,7 +237,7 @@ export function StepHarmonize({
                                 size={20}
                                 color={theme.colors.primaryText}
                             />
-                        </View>
+                        </G2View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text
                                 style={[
@@ -264,17 +267,17 @@ export function StepHarmonize({
                                 }}
                             >
                                 {currentConflict.isFixedVsFixed
-                                    ? "Fixed blocks stay protected — pick a new slot below."
+                                    ? "Fixed blocks stay protected. Pick a new slot below."
                                     : "Preview how flexible items gently shift into open gaps."}
                             </Text>
                         </View>
                     </LinearGradient>
-                </View>
+                </G2View>
 
                 {/* Structured Before -> After Time Comparison Cards */}
                 <View style={styles.issuesList}>
                     {comparisonRows.map((row) => (
-                        <View
+                        <G2View
                             key={row.conflict.id}
                             style={[
                                 styles.issueCard,
@@ -284,7 +287,7 @@ export function StepHarmonize({
                                 },
                                 Platform.select({
                                     ios: {
-                                        shadowColor: "#000",
+                                        shadowColor: themeTokens.colors.shadow,
                                         shadowOffset: { width: 0, height: 3 },
                                         shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                         shadowRadius: 8,
@@ -344,7 +347,7 @@ export function StepHarmonize({
                                 </View>
                             </View>
 
-                            <View
+                            <G2View
                                 style={[
                                     styles.timeCompareStrip,
                                     { backgroundColor: theme.colors.surfaceMuted },
@@ -413,7 +416,7 @@ export function StepHarmonize({
                                         {row.afterTime}
                                     </Text>
                                 </View>
-                            </View>
+                            </G2View>
 
                             <Text
                                 style={{
@@ -425,12 +428,12 @@ export function StepHarmonize({
                             >
                                 {row.conflict.message}
                             </Text>
-                        </View>
+                        </G2View>
                     ))}
                 </View>
 
                 {fixedNotice && (
-                    <View
+                    <G2View
                         style={[
                             styles.noticeBox,
                             {
@@ -439,7 +442,7 @@ export function StepHarmonize({
                             },
                             Platform.select({
                                 ios: {
-                                    shadowColor: "#000",
+                                    shadowColor: themeTokens.colors.shadow,
                                     shadowOffset: { width: 0, height: 3 },
                                     shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                     shadowRadius: 8,
@@ -452,7 +455,7 @@ export function StepHarmonize({
                         <Text style={{ color: theme.colors.warningText, fontFamily: theme.fonts.medium, fontSize: 13 }}>
                             {fixedNotice}
                         </Text>
-                    </View>
+                    </G2View>
                 )}
 
                 {undoSnapshot && (
@@ -525,8 +528,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 14 },
     bannerCard: {
         borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     bannerGradient: {
@@ -539,6 +541,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -554,8 +557,7 @@ const styles = StyleSheet.create({
     },
     issueCard: {
         borderRadius: 20,
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
+        borderCurve: "continuous",
         padding: 16,
         gap: 10,
     },
@@ -584,6 +586,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         borderRadius: 14,
+        borderCurve: "continuous",
         paddingHorizontal: 12,
         paddingVertical: 10,
         gap: 8,
@@ -602,6 +605,7 @@ const styles = StyleSheet.create({
     noticeBox: {
         padding: 14,
         borderRadius: 20,
+        borderCurve: "continuous",
         borderLeftWidth: 3,
     },
     undoLink: { alignSelf: "center", paddingVertical: 8 },

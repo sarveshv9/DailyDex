@@ -2,10 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { themeTokens } from '../../constants/themeTokens';
 import { useTheme } from '../../context/ThemeContext';
 import { useRouter } from 'expo-router';
 import * as Haptics from '../../utils/haptics';
 import { useSetupStore } from '../../stores/setupStore';
+import { G2View } from "../../components/ui/G2View";
 
 export default function SignInScreen() {
   const { theme, isDarkMode } = useTheme();
@@ -30,9 +32,9 @@ export default function SignInScreen() {
       <StatusBar style={isDarkMode ? 'light' : 'dark'} />
       <View style={styles.content}>
         <View style={styles.headerContainer}>
-          <View style={[styles.iconBadge, { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}>
+          <G2View style={[styles.iconBadge, { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}>
             <Ionicons name="sparkles" size={36} color={theme.colors.primaryText} />
-          </View>
+          </G2View>
           <Text style={[styles.title, { color: theme.colors.text }]}>Welcome to Zen</Text>
           <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
             Your personal, offline-first sanctuary for habits, focus, and daily flow.
@@ -84,10 +86,11 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 24,
+    borderCurve: "continuous",
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
-    shadowColor: '#000',
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -118,7 +121,8 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 16,
     borderRadius: 18,
-    shadowColor: '#000',
+    borderCurve: "continuous",
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -128,7 +132,6 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: 'UbuntuMedium',
     fontSize: 18,
-    color: '#FFFFFF',
   },
   legalLinksRow: {
     flexDirection: 'row',

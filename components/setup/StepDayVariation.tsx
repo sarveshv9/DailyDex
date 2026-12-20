@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import {
     LayoutAnimation,
     Platform,
@@ -9,12 +11,10 @@ import {
     UIManager,
     View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
-import * as Haptics from "../../utils/haptics";
+import { useTheme } from "../../context/ThemeContext";
 import { showDialog } from "../../stores/dialogStore";
+import * as Haptics from "../../utils/haptics";
 import {
     ALL_DAYS,
     DayIndex,
@@ -26,8 +26,9 @@ import {
     WEEKDAYS,
     WEEKENDS,
 } from "../../utils/setupDraft";
-import { TimePicker } from "../ui/TimePicker";
 import { Chip } from "../ui/Chip";
+import { G2View } from "../ui/G2View";
+import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
 
@@ -155,7 +156,7 @@ export function StepDayVariation({
 
     const cardShadow = Platform.select({
         ios: {
-            shadowColor: "#000",
+            shadowColor: themeTokens.colors.shadow,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
             shadowRadius: 8,
@@ -197,7 +198,7 @@ export function StepDayVariation({
                 {mode === "ask" ? (
                     <View style={styles.askStack}>
                         {/* Wake & Sleep anchor summary */}
-                        <View
+                        <G2View
                             style={[
                                 styles.anchorHeroOuter,
                                 cardShadow,
@@ -205,19 +206,33 @@ export function StepDayVariation({
                             ]}
                         >
                             <LinearGradient
-                                colors={[theme.colors.primarySoft, theme.colors.surface]}
-                                start={{ x: 0.1, y: 0 }}
-                                end={{ x: 0.2, y: 0.95 }}
+                                colors={[
+                                    "#FCD34D",
+                                    "#FDE68A",
+                                    "#FDECC8",
+                                    "#EFF6FF",
+                                    "#DBEAFE",
+                                    "#BFDBFE",
+                                    "#93C5FD",
+                                    "#60A5FA",
+                                    "#3B82F6",
+                                    "#2563EB",
+                                    "#1E3A8A",
+                                    "#0F172A",
+                                ]}
+                                locations={[0, 0.09, 0.17, 0.25, 0.34, 0.43, 0.52, 0.62, 0.72, 0.82, 0.91, 1]}
+                                start={{ x: 0, y: 0.5 }}
+                                end={{ x: 1, y: 0.5 }}
                                 style={styles.anchorHeroGradient}
                             >
                                 <View style={styles.anchorCol}>
                                     <View style={styles.anchorLabelRow}>
-                                        <Ionicons name="sunny-outline" size={14} color={theme.colors.primaryText} />
-                                        <Text style={[styles.anchorLabel, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
+                                        <Ionicons name="sunny-outline" size={14} color="#111827" />
+                                        <Text style={[styles.anchorLabel, { color: "#111827", fontFamily: theme.fonts.bold }]}>
                                             Wake
                                         </Text>
                                     </View>
-                                    <Text style={[styles.anchorTime, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                    <Text style={[styles.anchorTime, { color: "#111827", fontFamily: theme.fonts.bold }]}>
                                         {minutesToTime12h(dayProfile.default.wake)}
                                     </Text>
                                 </View>
@@ -226,13 +241,11 @@ export function StepDayVariation({
                                     style={[
                                         styles.awakeBadge,
                                         {
-                                            backgroundColor: theme.isDarkMode
-                                                ? "rgba(255,255,255,0.1)"
-                                                : "rgba(255,255,255,0.85)",
+                                            backgroundColor: "rgba(255,255,255,0.9)",
                                         },
                                     ]}
                                 >
-                                    <Text style={[styles.awakeBadgeText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
+                                    <Text style={[styles.awakeBadgeText, { color: "#1F2937", fontFamily: theme.fonts.medium }]}>
                                         {(() => {
                                             const diff = (dayProfile.default.sleep - dayProfile.default.wake + 1440) % 1440;
                                             const hrs = Math.round(diff / 60);
@@ -243,17 +256,17 @@ export function StepDayVariation({
 
                                 <View style={[styles.anchorCol, styles.anchorColRight]}>
                                     <View style={styles.anchorLabelRow}>
-                                        <Ionicons name="moon-outline" size={14} color={theme.colors.primaryText} />
-                                        <Text style={[styles.anchorLabel, { color: theme.colors.primaryText, fontFamily: theme.fonts.bold }]}>
+                                        <Ionicons name="moon-outline" size={14} color="#FFFFFF" />
+                                        <Text style={[styles.anchorLabel, { color: "#FFFFFF", fontFamily: theme.fonts.bold }]}>
                                             Sleep
                                         </Text>
                                     </View>
-                                    <Text style={[styles.anchorTime, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                    <Text style={[styles.anchorTime, { color: "#FFFFFF", fontFamily: theme.fonts.bold }]}>
                                         {minutesToTime12h(dayProfile.default.sleep)}
                                     </Text>
                                 </View>
                             </LinearGradient>
-                        </View>
+                        </G2View>
 
                         {/* Two clean full-width tactile option cards */}
                         <View style={styles.optionsList}>
@@ -265,18 +278,19 @@ export function StepDayVariation({
                                 }}
                                 style={({ pressed }) => [
                                     styles.tactileOptionCard,
+                                    cardShadow,
                                     {
-                                        backgroundColor: theme.colors.primarySoft,
-                                        borderColor: theme.colors.primary,
+                                        backgroundColor: theme.colors.surface,
+                                        borderWidth: 0,
                                         transform: pressed ? [{ translateY: 2 }] : [],
                                     },
                                 ]}
                                 accessibilityRole="button"
                                 accessibilityLabel="Yes, same wake and sleep every day"
                             >
-                                <View style={[styles.iconSquircle, { backgroundColor: theme.colors.primary }]}>
-                                    <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
-                                </View>
+                                <G2View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                    <Ionicons name="checkmark" size={20} color={theme.colors.text} />
+                                </G2View>
                                 <View style={styles.optionTextCol}>
                                     <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
                                         Same every day
@@ -285,25 +299,26 @@ export function StepDayVariation({
                                         Keep this schedule all week
                                     </Text>
                                 </View>
-                                <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryText} />
+                                <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                             </Pressable>
 
                             <Pressable
                                 onPress={() => startNewOverride([...WEEKENDS])}
                                 style={({ pressed }) => [
                                     styles.tactileOptionCard,
+                                    cardShadow,
                                     {
                                         backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.border,
+                                        borderWidth: 0,
                                         transform: pressed ? [{ translateY: 2 }] : [],
                                     },
                                 ]}
                                 accessibilityRole="button"
                                 accessibilityLabel="Weekends or some days are different"
                             >
-                                <View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <G2View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
                                     <Ionicons name="calendar-outline" size={20} color={theme.colors.text} />
-                                </View>
+                                </G2View>
                                 <View style={styles.optionTextCol}>
                                     <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
                                         Some days differ
@@ -320,7 +335,7 @@ export function StepDayVariation({
                     <View style={styles.editWrap}>
                         {/* Existing overrides */}
                         {dayProfile.overrides.length > 0 && (
-                            <View
+                            <G2View
                                 style={[
                                     styles.sectionCard,
                                     cardShadow,
@@ -340,7 +355,7 @@ export function StepDayVariation({
                                         .map((c) => c.label)
                                         .join(", ");
                                     return (
-                                        <View
+                                        <G2View
                                             key={ov.id}
                                             style={[
                                                 styles.savedOvRow,
@@ -375,14 +390,14 @@ export function StepDayVariation({
                                             >
                                                 <Ionicons name="close-circle" size={20} color={theme.colors.textSecondary} />
                                             </Pressable>
-                                        </View>
+                                        </G2View>
                                     );
                                 })}
-                            </View>
+                            </G2View>
                         )}
 
                         {/* Day selection card */}
-                        <View
+                        <G2View
                             style={[
                                 styles.sectionCard,
                                 cardShadow,
@@ -465,13 +480,14 @@ export function StepDayVariation({
                                     );
                                 })}
                             </View>
-                        </View>
+                        </G2View>
 
                         {/* Wake / Sleep toggle + picker card wrapped in focal LinearGradient */}
                         <LinearGradient
-                            colors={[theme.colors.primarySoft, theme.colors.surface]}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 0.9, y: 1 }}
+                            colors={theme.gradients.hero}
+                            locations={theme.gradients.heroLocations}
+                            start={theme.gradients.direction.start}
+                            end={theme.gradients.direction.end}
                             style={[styles.sectionCard, cardShadow, { overflow: "hidden" }]}
                         >
                             <Text
@@ -536,7 +552,7 @@ export function StepDayVariation({
                                 })}
                             </View>
 
-                            <View
+                            <G2View
                                 style={[
                                     styles.pickerWrap,
                                     { backgroundColor: theme.colors.surface },
@@ -552,7 +568,7 @@ export function StepDayVariation({
                                     showQuickChips={false}
                                     showPreviewBadge={false}
                                 />
-                            </View>
+                            </G2View>
 
                             {movedNotice && (
                                 <Text
@@ -618,6 +634,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 24 },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -629,6 +646,7 @@ const styles = StyleSheet.create({
     },
     anchorHeroOuter: {
         borderRadius: 24,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     anchorHeroGradient: {
@@ -677,6 +695,7 @@ const styles = StyleSheet.create({
         padding: 18,
         gap: 14,
         borderRadius: 20,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
     },
@@ -688,6 +707,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -702,6 +722,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         padding: 12,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 10,
     },
@@ -713,6 +734,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 54,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         alignItems: "center",
@@ -731,12 +753,13 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 10,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
     },
     timeTabLabel: { fontSize: 12 },
     timeTabVal: { fontSize: 15, marginTop: 1 },
-    pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 8 },
+    pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, borderCurve: "continuous", paddingVertical: 8 },
     movedNote: { fontSize: 12, textAlign: "center" },
     addAnotherLink: {
         flexDirection: "row",

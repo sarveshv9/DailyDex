@@ -21,7 +21,6 @@ import { Theme } from '../../styles/shared';
 import { RoutineItem } from '../../utils/utils';
 import {
     DAY_HEADERS,
-    buildMonthGrid,
     fmtDateKey,
     getTaskColor,
     getWeekDates,
@@ -29,9 +28,9 @@ import {
 } from './calendarUtils';
 
 export const WEEK_STRIP_HEIGHT = 54;
-export const MONTH_GRID_HEIGHT = 276;
+export const EXPANDED_ROWS = 4;
+export const MONTH_GRID_HEIGHT = WEEK_STRIP_HEIGHT * EXPANDED_ROWS;
 const RANGE_WEEKS = 260;
-const RANGE_MONTHS = 60;
 const EMPTY_DOTS: string[] = [];
 
 interface DayCellData {
@@ -44,7 +43,6 @@ interface DayCellData {
 }
 
 const weekKeyExtractor = (_: DayCellData[], i: number) => `wk-${i}`;
-const monthKeyExtractor = (m: MonthPageData) => `mo-${m.year}-${m.month}`;
 
 interface CollapsibleDateHeaderProps {
     selectedDate: Date | null;
@@ -66,6 +64,7 @@ interface WeekPageProps {
     horizontalPadding: number;
     selectedKey: string;
     todayKey: string;
+    anchorMonthIndex: number;
     getDotsForDate: (dateKey: string, dow: number) => string[];
     theme: Theme;
     onSelectDate: (date: Date) => void;
@@ -77,6 +76,7 @@ const WeekStripPage = memo<WeekPageProps>(({
     horizontalPadding,
     selectedKey,
     todayKey,
+    anchorMonthIndex,
     getDotsForDate,
     theme,
     onSelectDate,
@@ -86,12 +86,21 @@ const WeekStripPage = memo<WeekPageProps>(({
             const isSelected = cell.key === selectedKey;
             const isToday = cell.key === todayKey;
             const dots = getDotsForDate(cell.key, cell.dow);
+            const cellMonthIndex = cell.date.getFullYear() * 12 + cell.date.getMonth();
+            const isAlternateMonth = Math.abs(cellMonthIndex - anchorMonthIndex) % 2 === 1;
 
             return (
                 <Pressable
                     key={cell.key}
                     onPress={() => onSelectDate(cell.date)}
-                    style={styles.dayCell}
+                    style={[
+                        styles.dayCell,
+                        {
+                            backgroundColor: isAlternateMonth
+                                ? theme.colors.surface
+                                : theme.colors.background,
+                        },
+                    ]}
                     accessibilityRole="button"
                     accessibilityLabel={cell.label}
                     accessibilityState={{ selected: isSelected }}
@@ -114,7 +123,7 @@ const WeekStripPage = memo<WeekPageProps>(({
                                 {
                                     fontFamily: isSelected || isToday ? theme.fonts.bold : theme.fonts.medium,
                                     color: isSelected
-                                        ? '#FFFFFF'
+                                        ? theme.colors.onPrimary
                                         : isToday
                                             ? theme.colors.primaryText
                                             : cell.isWeekend
@@ -144,106 +153,6 @@ const WeekStripPage = memo<WeekPageProps>(({
 ));
 WeekStripPage.displayName = 'WeekStripPage';
 
-/* ───────────────────────────── MonthGridPage ──────────────────────────── */
-
-interface MonthPageData {
-    year: number;
-    month: number;
-    anchor: Date;
-    weeks: (DayCellData | null)[][];
-}
-
-interface MonthGridPageProps {
-    page: MonthPageData;
-    width: number;
-    horizontalPadding: number;
-    selectedKey: string;
-    todayKey: string;
-    getDotsForDate: (dateKey: string, dow: number) => string[];
-    theme: Theme;
-    onSelectDate: (date: Date) => void;
-}
-
-const MonthGridPage = memo<MonthGridPageProps>(({
-    page,
-    width,
-    horizontalPadding,
-    selectedKey,
-    todayKey,
-    getDotsForDate,
-    theme,
-    onSelectDate,
-}) => (
-    <View style={[styles.monthPage, { width, paddingHorizontal: horizontalPadding }]}>
-        {page.weeks.map((week, wIdx) => (
-            <View key={wIdx} style={styles.monthRow}>
-                {week.map((cell, cIdx) => {
-                    if (!cell) {
-                        return <View key={cIdx} style={styles.monthCell} />;
-                    }
-                    const isSelected = cell.key === selectedKey;
-                    const isToday = cell.key === todayKey;
-                    const dots = getDotsForDate(cell.key, cell.dow);
-
-                    return (
-                        <Pressable
-                            key={cell.key}
-                            onPress={() => onSelectDate(cell.date)}
-                            style={styles.monthCell}
-                            accessibilityRole="button"
-                            accessibilityLabel={cell.label}
-                            accessibilityState={{ selected: isSelected }}
-                        >
-                            <View
-                                style={[
-                                    styles.monthDayCircle,
-                                    isToday && !isSelected && {
-                                        borderWidth: 1.5,
-                                        borderColor: theme.colors.primary,
-                                    },
-                                    isSelected && {
-                                        backgroundColor: theme.colors.primary,
-                                    },
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.dayNum,
-                                        {
-                                            fontFamily: isSelected || isToday ? theme.fonts.bold : theme.fonts.medium,
-                                            color: isSelected
-                                                ? '#FFFFFF'
-                                                : isToday
-                                                    ? theme.colors.primaryText
-                                                    : cell.isWeekend
-                                                        ? theme.colors.textSecondary
-                                                        : theme.colors.text,
-                                        },
-                                    ]}
-                                >
-                                    {cell.dayNum}
-                                </Text>
-                            </View>
-                            <View style={styles.dotsRow}>
-                                {dots.map((c, i) => (
-                                    <View
-                                        key={i}
-                                        style={[
-                                            styles.dot,
-                                            { backgroundColor: isSelected ? theme.colors.primary : c },
-                                        ]}
-                                    />
-                                ))}
-                            </View>
-                        </Pressable>
-                    );
-                })}
-            </View>
-        ))}
-    </View>
-));
-MonthGridPage.displayName = 'MonthGridPage';
-
 /* ───────────────────────── CollapsibleDateHeader ──────────────────────── */
 
 export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(({
@@ -259,6 +168,7 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
 }) => {
     const { width: SCREEN_WIDTH } = useWindowDimensions();
     const todayKey = fmtDateKey(today);
+    const todayMonthIndex = today.getFullYear() * 12 + today.getMonth();
     const activeDate = selectedDate ?? today;
     const selectedKey = fmtDateKey(activeDate);
 
@@ -290,45 +200,12 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         return { weekPages: list, initialWeekIdx: todayIdx, dateToWeekIdx: weekIdxMap };
     }, [today]);
 
-    // Build month pages with precomputed cell metadata & O(1) year-month->month lookup
-    const { monthPages, initialMonthIdx, yearMonthToIdx } = useMemo(() => {
-        const list: MonthPageData[] = [];
-        const ymMap = new Map<string, number>();
-        let todayIdx = 0;
-        const baseYear = today.getFullYear();
-        const baseMonth = today.getMonth();
-        for (let i = -RANGE_MONTHS; i <= RANGE_MONTHS; i++) {
-            const d = new Date(baseYear, baseMonth + i, 1);
-            const y = d.getFullYear();
-            const m = d.getMonth();
-            const rawWeeks = buildMonthGrid(y, m);
-            const weeks: (DayCellData | null)[][] = rawWeeks.map((week) =>
-                week.map((cellDate, cIdx) => {
-                    if (!cellDate) return null;
-                    return {
-                        date: cellDate,
-                        key: fmtDateKey(cellDate),
-                        dayNum: cellDate.getDate(),
-                        dow: cellDate.getDay(),
-                        isWeekend: cIdx === 0 || cIdx === 6,
-                        label: cellDate.toDateString(),
-                    };
-                })
-            );
-            const pageIdx = list.length;
-            ymMap.set(`${y}-${m}`, pageIdx);
-            list.push({ year: y, month: m, anchor: d, weeks });
-            if (i === 0) todayIdx = pageIdx;
-        }
-        return { monthPages: list, initialMonthIdx: todayIdx, yearMonthToIdx: ymMap };
-    }, [today]);
-
     const visibleWeekIdxRef = useRef(initialWeekIdx);
-    const visibleMonthIdxRef = useRef(initialMonthIdx);
+    const expandedTopWeekIdxRef = useRef(initialWeekIdx);
     const weekListRef = useRef<FlatList<DayCellData[]>>(null);
-    const monthListRef = useRef<FlatList<MonthPageData>>(null);
+    const expandedWeekListRef = useRef<FlatList<DayCellData[]>>(null);
     const webWeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const webMonthTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const webExpandedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Pre-index routineItems once in O(M) and memoize dot lookups per dateKey
     const getDotsForDate = useMemo(() => {
@@ -413,10 +290,12 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         };
     }, [routineItems, theme.isDarkMode]);
 
-    // Sync week strip & month grid when selectedDate changes externally (O(1) lookups)
+    // Sync collapsed week strip & expanded 4-row grid when selectedDate changes externally (O(1) lookup)
     useEffect(() => {
         const targetWeek = dateToWeekIdx.get(selectedKey);
-        if (targetWeek !== undefined && targetWeek !== visibleWeekIdxRef.current) {
+        if (targetWeek === undefined) return;
+
+        if (targetWeek !== visibleWeekIdxRef.current) {
             visibleWeekIdxRef.current = targetWeek;
             weekListRef.current?.scrollToOffset({
                 offset: targetWeek * SCREEN_WIDTH,
@@ -424,23 +303,40 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
             });
         }
 
-        const targetMonth = yearMonthToIdx.get(`${activeDate.getFullYear()}-${activeDate.getMonth()}`);
-        if (targetMonth !== undefined && targetMonth !== visibleMonthIdxRef.current) {
-            visibleMonthIdxRef.current = targetMonth;
-            monthListRef.current?.scrollToOffset({
-                offset: targetMonth * SCREEN_WIDTH,
+        // Keep expanded grid pre-synced even while collapsed so expanding has zero scroll/highlight flicker
+        if (!isExpandedRef.current) {
+            expandedTopWeekIdxRef.current = targetWeek;
+            expandedWeekListRef.current?.scrollToOffset({
+                offset: targetWeek * WEEK_STRIP_HEIGHT,
                 animated: false,
             });
+        } else if (
+            targetWeek < expandedTopWeekIdxRef.current ||
+            targetWeek > expandedTopWeekIdxRef.current + EXPANDED_ROWS - 1
+        ) {
+            expandedTopWeekIdxRef.current = targetWeek;
+            expandedWeekListRef.current?.scrollToOffset({
+                offset: targetWeek * WEEK_STRIP_HEIGHT,
+                animated: true,
+            });
         }
-    }, [activeDate, selectedKey, SCREEN_WIDTH, dateToWeekIdx, yearMonthToIdx]);
+    }, [selectedKey, SCREEN_WIDTH, dateToWeekIdx]);
 
-    // Animated height for Week <-> Month drawer
+    // Animated height for 1-row <-> 4-row drawer
     const containerHeight = useSharedValue(isExpanded ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT);
     const dragStartHeightRef = useRef(isExpanded ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT);
     const isExpandedRef = useRef(isExpanded);
     isExpandedRef.current = isExpanded;
 
     useEffect(() => {
+        if (isExpanded) {
+            const targetIdx = visibleWeekIdxRef.current;
+            expandedTopWeekIdxRef.current = targetIdx;
+            expandedWeekListRef.current?.scrollToOffset({
+                offset: targetIdx * WEEK_STRIP_HEIGHT,
+                animated: false,
+            });
+        }
         containerHeight.value = withSpring(isExpanded ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT, {
             damping: 22,
             stiffness: 240,
@@ -452,52 +348,92 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         height: containerHeight.value,
     }));
 
+    const collapsedLayerStyle = useAnimatedStyle(() => ({
+        opacity: containerHeight.value <= WEEK_STRIP_HEIGHT + 1 ? 1 : 0,
+    }));
+
     const triggerToggle = useCallback((nextExpanded: boolean) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onToggleExpanded(nextExpanded);
     }, [onToggleExpanded]);
 
+    const handlePanGrant = useCallback(() => {
+        if (!isExpandedRef.current) {
+            const targetIdx = visibleWeekIdxRef.current;
+            expandedTopWeekIdxRef.current = targetIdx;
+            expandedWeekListRef.current?.scrollToOffset({
+                offset: targetIdx * WEEK_STRIP_HEIGHT,
+                animated: false,
+            });
+        }
+        dragStartHeightRef.current = isExpandedRef.current
+            ? MONTH_GRID_HEIGHT
+            : WEEK_STRIP_HEIGHT;
+    }, []);
+
+    const handlePanMove = useCallback((dy: number) => {
+        const next = Math.min(
+            MONTH_GRID_HEIGHT,
+            Math.max(WEEK_STRIP_HEIGHT, dragStartHeightRef.current + dy)
+        );
+        containerHeight.value = next;
+    }, [containerHeight]);
+
+    const handlePanRelease = useCallback((dy: number, vy: number) => {
+        const currentH = Math.min(
+            MONTH_GRID_HEIGHT,
+            Math.max(WEEK_STRIP_HEIGHT, dragStartHeightRef.current + dy)
+        );
+        const mid = (WEEK_STRIP_HEIGHT + MONTH_GRID_HEIGHT) / 2;
+        const shouldExpand = vy > 0.35 || (vy > -0.35 && currentH > mid);
+        containerHeight.value = withSpring(
+            shouldExpand ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT,
+            { damping: 22, stiffness: 240, mass: 0.85 }
+        );
+        triggerToggle(shouldExpand);
+    }, [containerHeight, triggerToggle]);
+
+    // Wrapper captures vertical drags only when collapsed so expanded grid can scroll vertically
     const panResponder = useMemo(
         () =>
             PanResponder.create({
                 onMoveShouldSetPanResponder: (_, gs) =>
-                    Math.abs(gs.dy) > 8 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.2,
+                    !isExpandedRef.current && Math.abs(gs.dy) > 8 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.2,
                 onMoveShouldSetPanResponderCapture: (_, gs) =>
-                    Math.abs(gs.dy) > 10 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.3,
-                onPanResponderGrant: () => {
-                    dragStartHeightRef.current = isExpandedRef.current
-                        ? MONTH_GRID_HEIGHT
-                        : WEEK_STRIP_HEIGHT;
-                },
-                onPanResponderMove: (_, gs) => {
-                    const next = Math.min(
-                        MONTH_GRID_HEIGHT,
-                        Math.max(WEEK_STRIP_HEIGHT, dragStartHeightRef.current + gs.dy)
-                    );
-                    containerHeight.value = next;
-                },
-                onPanResponderRelease: (_, gs) => {
-                    const currentH = Math.min(
-                        MONTH_GRID_HEIGHT,
-                        Math.max(WEEK_STRIP_HEIGHT, dragStartHeightRef.current + gs.dy)
-                    );
-                    const mid = (WEEK_STRIP_HEIGHT + MONTH_GRID_HEIGHT) / 2;
-                    const shouldExpand =
-                        gs.vy > 0.35 || (gs.vy > -0.35 && currentH > mid);
-                    containerHeight.value = withSpring(
-                        shouldExpand ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT,
-                        { damping: 22, stiffness: 240, mass: 0.85 }
-                    );
-                    triggerToggle(shouldExpand);
-                },
+                    !isExpandedRef.current && Math.abs(gs.dy) > 10 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.3,
+                onPanResponderGrant: handlePanGrant,
+                onPanResponderMove: (_, gs) => handlePanMove(gs.dy),
+                onPanResponderRelease: (_, gs) => handlePanRelease(gs.dy, gs.vy),
             }),
-        [containerHeight, triggerToggle]
+        [handlePanGrant, handlePanMove, handlePanRelease]
+    );
+
+    // Drag handle always supports vertical drag to expand or collapse
+    const handlePanResponder = useMemo(
+        () =>
+            PanResponder.create({
+                onMoveShouldSetPanResponder: (_, gs) =>
+                    Math.abs(gs.dy) > 6 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.2,
+                onMoveShouldSetPanResponderCapture: (_, gs) =>
+                    Math.abs(gs.dy) > 8 && Math.abs(gs.dy) > Math.abs(gs.dx) * 1.3,
+                onPanResponderGrant: handlePanGrant,
+                onPanResponderMove: (_, gs) => handlePanMove(gs.dy),
+                onPanResponderRelease: (_, gs) => handlePanRelease(gs.dy, gs.vy),
+            }),
+        [handlePanGrant, handlePanMove, handlePanRelease]
     );
 
     const handleWeekMomentumEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
         if (SCREEN_WIDTH <= 0) return;
         const idx = Math.max(0, Math.min(weekPages.length - 1, Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH)));
         visibleWeekIdxRef.current = idx;
+        if (!isExpandedRef.current) {
+            expandedTopWeekIdxRef.current = idx;
+            expandedWeekListRef.current?.scrollToOffset({
+                offset: idx * WEEK_STRIP_HEIGHT,
+                animated: false,
+            });
+        }
         const page = weekPages[idx];
         if (page) {
             const anchor = page[3]?.date ?? page[0].date;
@@ -517,6 +453,13 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
             const idx = Math.max(0, Math.min(weekPages.length - 1, Math.round(offsetX / SCREEN_WIDTH)));
             weekListRef.current?.scrollToOffset({ offset: idx * SCREEN_WIDTH, animated: true });
             visibleWeekIdxRef.current = idx;
+            if (!isExpandedRef.current) {
+                expandedTopWeekIdxRef.current = idx;
+                expandedWeekListRef.current?.scrollToOffset({
+                    offset: idx * WEEK_STRIP_HEIGHT,
+                    animated: false,
+                });
+            }
             const page = weekPages[idx];
             if (page) {
                 onVisibleMonthChange?.(page[3]?.date ?? page[0].date);
@@ -524,30 +467,49 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         }, 140);
     }, [SCREEN_WIDTH, weekPages, onVisibleMonthChange]);
 
-    const handleMonthMomentumEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-        if (SCREEN_WIDTH <= 0) return;
-        const idx = Math.max(0, Math.min(monthPages.length - 1, Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH)));
-        visibleMonthIdxRef.current = idx;
-        const page = monthPages[idx];
+    const handleExpandedMomentumEnd = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const idx = Math.max(
+            0,
+            Math.min(weekPages.length - 1, Math.round(e.nativeEvent.contentOffset.y / WEEK_STRIP_HEIGHT))
+        );
+        expandedTopWeekIdxRef.current = idx;
+        const page = weekPages[idx];
         if (page) {
-            onVisibleMonthChange?.(page.anchor);
+            onVisibleMonthChange?.(page[3]?.date ?? page[0].date);
         }
-    }, [SCREEN_WIDTH, monthPages, onVisibleMonthChange]);
+    }, [weekPages, onVisibleMonthChange]);
 
-    const handleWebMonthScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-        if (Platform.OS !== 'web' || SCREEN_WIDTH <= 0) return;
-        const offsetX = e.nativeEvent.contentOffset.x;
-        if (webMonthTimer.current) clearTimeout(webMonthTimer.current);
-        webMonthTimer.current = setTimeout(() => {
-            const idx = Math.max(0, Math.min(monthPages.length - 1, Math.round(offsetX / SCREEN_WIDTH)));
-            monthListRef.current?.scrollToOffset({ offset: idx * SCREEN_WIDTH, animated: true });
-            visibleMonthIdxRef.current = idx;
-            const page = monthPages[idx];
+    const handleWebExpandedScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const offsetY = e.nativeEvent.contentOffset.y;
+        const liveIdx = Math.max(
+            0,
+            Math.min(weekPages.length - 1, Math.round(offsetY / WEEK_STRIP_HEIGHT))
+        );
+        if (liveIdx !== expandedTopWeekIdxRef.current) {
+            expandedTopWeekIdxRef.current = liveIdx;
+            const livePage = weekPages[liveIdx];
+            if (livePage) {
+                onVisibleMonthChange?.(livePage[3]?.date ?? livePage[0].date);
+            }
+        }
+        if (Platform.OS !== 'web') return;
+        if (webExpandedTimer.current) clearTimeout(webExpandedTimer.current);
+        webExpandedTimer.current = setTimeout(() => {
+            const idx = Math.max(
+                0,
+                Math.min(weekPages.length - 1, Math.round(offsetY / WEEK_STRIP_HEIGHT))
+            );
+            expandedWeekListRef.current?.scrollToOffset({
+                offset: idx * WEEK_STRIP_HEIGHT,
+                animated: true,
+            });
+            expandedTopWeekIdxRef.current = idx;
+            const page = weekPages[idx];
             if (page) {
-                onVisibleMonthChange?.(page.anchor);
+                onVisibleMonthChange?.(page[3]?.date ?? page[0].date);
             }
         }, 140);
-    }, [SCREEN_WIDTH, monthPages, onVisibleMonthChange]);
+    }, [weekPages, onVisibleMonthChange]);
 
     const handleCellPress = useCallback((date: Date) => {
         Haptics.selectionAsync();
@@ -560,8 +522,11 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         index: idx,
     }), [SCREEN_WIDTH]);
 
-    // Keep MonthGridPage insulated from selectedKey churn during agenda scroll while collapsed
-    const monthSelectedKey = isExpanded ? selectedKey : '';
+    const getExpandedItemLayout = useCallback((_: unknown, idx: number) => ({
+        length: WEEK_STRIP_HEIGHT,
+        offset: WEEK_STRIP_HEIGHT * idx,
+        index: idx,
+    }), []);
 
     const renderWeekItem = useCallback(({ item }: { item: DayCellData[] }) => (
         <WeekStripPage
@@ -570,24 +535,12 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
             horizontalPadding={horizontalPadding}
             selectedKey={selectedKey}
             todayKey={todayKey}
+            anchorMonthIndex={todayMonthIndex}
             getDotsForDate={getDotsForDate}
             theme={theme}
             onSelectDate={handleCellPress}
         />
-    ), [SCREEN_WIDTH, horizontalPadding, selectedKey, todayKey, getDotsForDate, theme, handleCellPress]);
-
-    const renderMonthItem = useCallback(({ item }: { item: MonthPageData }) => (
-        <MonthGridPage
-            page={item}
-            width={SCREEN_WIDTH}
-            horizontalPadding={horizontalPadding}
-            selectedKey={monthSelectedKey}
-            todayKey={todayKey}
-            getDotsForDate={getDotsForDate}
-            theme={theme}
-            onSelectDate={handleCellPress}
-        />
-    ), [SCREEN_WIDTH, horizontalPadding, monthSelectedKey, todayKey, getDotsForDate, theme, handleCellPress]);
+    ), [SCREEN_WIDTH, horizontalPadding, selectedKey, todayKey, todayMonthIndex, getDotsForDate, theme, handleCellPress]);
 
     return (
         <View
@@ -616,11 +569,42 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                 })}
             </View>
 
-            {/* Collapsible Week Strip / Month Grid Container */}
+            {/* Collapsible 1-Row Week Strip / 4-Row Continuous Week Grid Container */}
             <Animated.View style={[styles.animatedBody, animatedContainerStyle]}>
-                {/* Week Strip (shown when collapsed) */}
+                {/* 4-Row Continuous Week Grid (always rendered underneath to prevent highlight flicker) */}
                 <View
-                    style={[styles.pagerLayer, isExpanded && styles.hiddenLayer]}
+                    style={styles.pagerLayer}
+                    pointerEvents={isExpanded ? 'auto' : 'none'}
+                >
+                    <FlatList
+                        ref={expandedWeekListRef}
+                        testID="expanded-week-grid"
+                        data={weekPages}
+                        renderItem={renderWeekItem}
+                        keyExtractor={weekKeyExtractor}
+                        showsVerticalScrollIndicator={false}
+                        snapToInterval={Platform.OS !== 'web' ? WEEK_STRIP_HEIGHT : undefined}
+                        decelerationRate="fast"
+                        nestedScrollEnabled
+                        initialScrollIndex={initialWeekIdx}
+                        getItemLayout={getExpandedItemLayout}
+                        initialNumToRender={6}
+                        windowSize={5}
+                        maxToRenderPerBatch={4}
+                        onMomentumScrollEnd={handleExpandedMomentumEnd}
+                        onScroll={handleWebExpandedScroll}
+                        scrollEventThrottle={16}
+                    />
+                </View>
+
+                {/* Week Strip (sits on top only when collapsed) */}
+                <Animated.View
+                    style={[
+                        styles.collapsedLayer,
+                        { backgroundColor: theme.colors.background },
+                        isExpanded && styles.hiddenLayer,
+                        collapsedLayerStyle,
+                    ]}
                     pointerEvents={isExpanded ? 'none' : 'auto'}
                 >
                     <FlatList
@@ -641,49 +625,26 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                             ? { onScroll: handleWebWeekScroll, scrollEventThrottle: 16 }
                             : {})}
                     />
-                </View>
-
-                {/* Month Grid (shown when expanded) */}
-                <View
-                    style={[styles.pagerLayer, !isExpanded && styles.hiddenLayer]}
-                    pointerEvents={isExpanded ? 'auto' : 'none'}
-                >
-                    <FlatList
-                        ref={monthListRef}
-                        data={monthPages}
-                        renderItem={renderMonthItem}
-                        keyExtractor={monthKeyExtractor}
-                        horizontal
-                        pagingEnabled={Platform.OS !== 'web'}
-                        showsHorizontalScrollIndicator={false}
-                        initialScrollIndex={initialMonthIdx}
-                        getItemLayout={getPageItemLayout}
-                        initialNumToRender={2}
-                        windowSize={3}
-                        maxToRenderPerBatch={2}
-                        onMomentumScrollEnd={handleMonthMomentumEnd}
-                        {...(Platform.OS === 'web'
-                            ? { onScroll: handleWebMonthScroll, scrollEventThrottle: 16 }
-                            : {})}
-                    />
-                </View>
+                </Animated.View>
             </Animated.View>
 
             {/* Teams-style Drag Handle Pill */}
-            <Pressable
-                onPress={() => triggerToggle(!isExpanded)}
-                style={styles.handleHitArea}
-                testID="date-header-drag-handle"
-                accessibilityRole="button"
-                accessibilityLabel={isExpanded ? 'Collapse month calendar' : 'Expand month calendar'}
-            >
-                <View
-                    style={[
-                        styles.handlePill,
-                        { backgroundColor: theme.colors.textSecondary },
-                    ]}
-                />
-            </Pressable>
+            <View {...handlePanResponder.panHandlers}>
+                <Pressable
+                    onPress={() => triggerToggle(!isExpanded)}
+                    style={styles.handleHitArea}
+                    testID="date-header-drag-handle"
+                    accessibilityRole="button"
+                    accessibilityLabel={isExpanded ? 'Collapse month calendar' : 'Expand month calendar'}
+                >
+                    <View
+                        style={[
+                            styles.handlePill,
+                            { backgroundColor: theme.colors.textSecondary },
+                        ]}
+                    />
+                </Pressable>
+            </View>
         </View>
     );
 });
@@ -712,6 +673,15 @@ const styles = StyleSheet.create({
     },
     pagerLayer: {
         ...StyleSheet.absoluteFill,
+        zIndex: 1,
+    },
+    collapsedLayer: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: WEEK_STRIP_HEIGHT,
+        zIndex: 2,
     },
     hiddenLayer: {
         opacity: 0,
@@ -723,6 +693,7 @@ const styles = StyleSheet.create({
     },
     dayCell: {
         flex: 1,
+        height: '100%',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -748,28 +719,6 @@ const styles = StyleSheet.create({
         width: 4,
         height: 4,
         borderRadius: 2,
-    },
-    monthPage: {
-        height: MONTH_GRID_HEIGHT,
-        justifyContent: 'space-between',
-        paddingVertical: 2,
-    },
-    monthRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
-    },
-    monthCell: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    monthDayCircle: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        alignItems: 'center',
-        justifyContent: 'center',
     },
     handleHitArea: {
         height: 18,

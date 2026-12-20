@@ -206,11 +206,108 @@ function matchesRef(title: string, imageKey: string, refText: string): boolean {
  * Input normalisation + splitting
  * ──────────────────────────────────────────────────────────────────────────── */
 
+const WORD_HOURS: Record<string, number> = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
+    seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+};
+
+const WORD_TENS: Record<string, number> = {
+    twenty: 20, thirty: 30, forty: 40, fifty: 50,
+};
+
+const WORD_SMALL: Record<string, number> = {
+    ...WORD_HOURS,
+    thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+    seventeen: 17, eighteen: 18, nineteen: 19,
+};
+
+function parseMinuteWords(w: string): number | null {
+    const parts = w.toLowerCase().trim().split(/[\s-]+/);
+    if (parts.length === 1) {
+        if (parts[0] in WORD_TENS) return WORD_TENS[parts[0]];
+        if (parts[0] in WORD_SMALL) return WORD_SMALL[parts[0]];
+        return null;
+    }
+    if (parts.length === 2 && parts[0] in WORD_TENS && parts[1] in WORD_HOURS && WORD_HOURS[parts[1]] <= 9) {
+        return WORD_TENS[parts[0]] + WORD_HOURS[parts[1]];
+    }
+    return null;
+}
+
+const HOUR_WORD_RE = String.raw`(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)`;
+const MIN_WORD_RE = String.raw`(?:(?:twenty|thirty|forty|fifty)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|five)`;
+const DUR_NUM_WORD_RE = String.raw`(?:(?:twenty|thirty|forty|fifty)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)`;
+
+function normalizeSpokenNumbers(s: string): string {
+    let out = s;
+
+    // Spoken durations: "twenty minutes", "two hours", "forty five mins"
+    out = out.replace(
+        new RegExp(String.raw`\b(${DUR_NUM_WORD_RE})\s+(hours?|hrs?|minutes?|mins?)\b`, "gi"),
+        (m, numW, unit) => {
+            const n = parseMinuteWords(numW);
+            return n !== null ? `${n} ${unit}` : m;
+        }
+    );
+
+    // "half past seven", "quarter past eight", "quarter to nine"
+    out = out.replace(new RegExp(String.raw`\bhalf\s+past\s+(${HOUR_WORD_RE})\b`, "gi"), (_m, hw) => `${WORD_HOURS[hw.toLowerCase()]}:30`);
+    out = out.replace(new RegExp(String.raw`\bquarter\s+past\s+(${HOUR_WORD_RE})\b`, "gi"), (_m, hw) => `${WORD_HOURS[hw.toLowerCase()]}:15`);
+    out = out.replace(new RegExp(String.raw`\bquarter\s+to\s+(${HOUR_WORD_RE})\b`, "gi"), (_m, hw) => {
+        const h = WORD_HOURS[hw.toLowerCase()];
+        return `${h === 1 ? 12 : h - 1}:45`;
+    });
+
+    // "seven o'clock" -> "7 o'clock"
+    out = out.replace(new RegExp(String.raw`\b(${HOUR_WORD_RE})\s+o'?clock\b`, "gi"), (_m, hw) => `${WORD_HOURS[hw.toLowerCase()]} o'clock`);
+
+    // "six thirty pm" or "at six thirty" -> "6:30 pm" / "at 6:30"
+    out = out.replace(
+        new RegExp(String.raw`\b(${HOUR_WORD_RE})\s+(${MIN_WORD_RE})(?=\s*(?:am|pm)\b)`, "gi"),
+        (m, hw, mw) => {
+            const h = WORD_HOURS[hw.toLowerCase()];
+            const min = parseMinuteWords(mw);
+            return min !== null ? `${h}:${String(min).padStart(2, "0")}` : m;
+        }
+    );
+    out = out.replace(
+        new RegExp(String.raw`\b(at|by|from|to|until|till|around|about|before|after)\s+(${HOUR_WORD_RE})\s+(${MIN_WORD_RE})\b`, "gi"),
+        (m, prep, hw, mw) => {
+            const h = WORD_HOURS[hw.toLowerCase()];
+            const min = parseMinuteWords(mw);
+            return min !== null ? `${prep} ${h}:${String(min).padStart(2, "0")}` : m;
+        }
+    );
+
+    // "seven am" / "seven pm"
+    out = out.replace(
+        new RegExp(String.raw`\b(${HOUR_WORD_RE})\s*(am|pm)\b`, "gi"),
+        (_m, hw, mer) => `${WORD_HOURS[hw.toLowerCase()]}${mer.toLowerCase()}`
+    );
+
+    // "nine to five" / "from nine to five"
+    out = out.replace(
+        new RegExp(String.raw`\b(${HOUR_WORD_RE})\s+(to|until|till|-)\s+(${HOUR_WORD_RE})\b`, "gi"),
+        (_m, h1, sep, h2) => `${WORD_HOURS[h1.toLowerCase()]} ${sep} ${WORD_HOURS[h2.toLowerCase()]}`
+    );
+
+    // "at seven", "by ten", "around eight" (not followed by a duration unit)
+    out = out.replace(
+        new RegExp(String.raw`\b(at|by|from|until|till|around|before|after)\s+(${HOUR_WORD_RE})\b(?!\s*(?:hours?|hrs?|minutes?|mins?|times?|days?|weeks?|months?|years?|x\b))`, "gi"),
+        (_m, prep, hw) => `${prep} ${WORD_HOURS[hw.toLowerCase()]}`
+    );
+
+    return out;
+}
+
 function normalizeInput(s: string): string {
-    return s
+    const pre = s
         .replace(/[’‘]/g, "'")
         .replace(/(\d)\s*([ap])\.m\.?/gi, "$1$2m") // 9 a.m. -> 9am
         .replace(/\b([ap])\.m\.?/gi, "$1m")
+        .replace(/\bbetween\s+([a-z0-9:.]+\s*(?:am|pm)?)\s+and\s+([a-z0-9:.]+\s*(?:am|pm)?)/gi, "from $1 to $2");
+
+    return normalizeSpokenNumbers(pre)
         .replace(/(?:\bat\s+)?(\d{1,2})\s*o'?clock/gi, "at $1")
         .replace(/\bhalf\s+past\s+(\d{1,2})\b/gi, "$1:30")
         .replace(/\bquarter\s+past\s+(\d{1,2})\b/gi, "$1:15")
@@ -235,8 +332,8 @@ const SPLIT_REGEX = new RegExp(
         String.raw`\b(?:and\s+then|then|followed\s+by|after\s+that|afterwards)\b`,
         // "work 10 to 6 with a lunch break at noon" -> two activities
         String.raw`\bwith\s+an?\s+(?=(?:\w+\s+)?break\b)`,
-        // "and" only splits when a new activity or "at <time>" follows (keeps "mac and cheese", "1 hour and 30 minutes")
-        String.raw`\band\s+(?=(?:at\s+\d|noon|midnight|(?:${ACTIVITY_WORDS})\b))`,
+        // "and" splits when a new clause/subject/time/activity follows (keeps "mac and cheese", "1 hour and 30 minutes")
+        String.raw`\band\s+(?=(?:i\b|i'll\b|i'm\b|we\b|we'll\b|my\b|at\s+\d|noon\b|midnight\b|\d{1,2}(?::\d{2})?\s*(?:am|pm|to\b|-)|(?:${ACTIVITY_WORDS})\b))`,
     ].join("|"),
     "i"
 );
@@ -251,7 +348,7 @@ const UNITS = String.raw`times?|x|hours?|hrs?|minutes?|mins?|km|kms|miles?|reps?
 const NOT_UNIT = String.raw`(?!\d|[:.]\d|\s*(?:${UNITS})(?![a-z]))`;
 
 const RANGE_REGEX = new RegExp(
-    String.raw`(?:\bfrom\s+)?(?<![\d:.])(${TIME_ANY})\s*(?:-|–|—|\bto\b|\buntil\b|\btill\b)\s*(${TIME_ANY})${NOT_UNIT}`,
+    String.raw`(?:\bfrom\s+)?(?<![\d:.])(${TIME_ANY})\s*(?:-|\u2013|\u2014|\bto\b|\buntil\b|\btill\b)\s*(${TIME_ANY})${NOT_UNIT}`,
     "i"
 );
 const PREP = String.raw`(?:\b(at|by|before|until|till|from|after|around)\s+|@\s*)`;
@@ -411,7 +508,7 @@ function buildTitle(raw: string): string {
 
     // Only trim glue words from the EDGES. Words in the middle ("Work From Home", "Call My Mom") are kept.
     const LEAD =
-        /^(?:(?:and|then|also|so|next|tomorrow|today|usually|normally|always|generally|typically|just|first|finally|later|start|starting|begin|i|i'll|i'm|ill|im|will|plan\s+to|planning\s+to|want\s+to|going\s+to|gonna|need\s+to|have\s+to|should|to|go|have|having|do|doing|take|my|the|a|an|some|at|by|from|for|around|about|until|till|after|before|-)\s+)+/i;
+        /^(?:(?:and|then|also|so|next|tomorrow|today|usually|normally|always|generally|typically|just|first|finally|later|maybe|probably|start|starting|begin|i|i'd|id|i'll|i'm|ill|im|we|we'll|we're|will|would|like\s+to|plan\s+to|planning\s+to|want\s+to|going\s+to|gonna|need\s+to|have\s+to|got\s+to|gotta|should|to|go|have|having|do|doing|take|got|my|the|a|an|some|at|by|from|for|around|about|until|till|after|before|-)\s+)+/i;
     const TRAIL = /(?:\s+(?:and|then|at|by|from|for|to|until|till|around|about|in|on|the|a|an|my|of|with|-))+$/i;
 
     const stripped = t.replace(LEAD, "").replace(TRAIL, "").trim();
@@ -495,6 +592,84 @@ const SLEEP_ANCHOR = new RegExp(
 );
 
 /* ────────────────────────────────────────────────────────────────────────────
+ * Multi-time run-on speech splitter
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+interface TimeSpan {
+    start: number;
+    end: number;
+}
+
+function findTimeSpans(seg: string): TimeSpan[] {
+    const spans: TimeSpan[] = [];
+    const overlaps = (s: number, e: number) => spans.some((sp) => s < sp.end && e > sp.start);
+
+    const rangeRe = new RegExp(RANGE_REGEX.source, "gi");
+    let m: RegExpExecArray | null;
+    while ((m = rangeRe.exec(seg)) !== null) {
+        if (parseRawTimeToken(m[1]) && parseRawTimeToken(m[2])) {
+            spans.push({ start: m.index, end: m.index + m[0].length });
+        }
+    }
+
+    for (const src of [STRICT_SINGLE.source, BARE_WITH_PREP.source]) {
+        const re = new RegExp(src, "gi");
+        while ((m = re.exec(seg)) !== null) {
+            const s = m.index;
+            const e = m.index + m[0].length;
+            if (overlaps(s, e)) continue;
+            const tok = parseRawTimeToken(m[2]);
+            if (tok && (src === STRICT_SINGLE.source || tok.hour >= 1)) {
+                spans.push({ start: s, end: e });
+            }
+        }
+    }
+
+    return spans.sort((a, b) => a.start - b.start);
+}
+
+const TRAILING_MOD_RE =
+    /^\s*(?:(?:for|about|around|roughly)\s+\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|minutes?|mins?|m)\b|(?:in|during)\s+the\s+(?:morning|afternoon|evening)\b|at\s+night\b|tonight\b)/i;
+
+function splitMultiTimeSegments(seg: string): string[] {
+    const out: string[] = [];
+    let rest = seg.trim();
+
+    for (let guard = 0; guard < 20 && rest; guard++) {
+        const spans = findTimeSpans(rest);
+        if (spans.length < 2) {
+            out.push(rest);
+            break;
+        }
+        const t0 = spans[0];
+        const t1 = spans[1];
+        const prefix = rest.slice(0, t0.start).trim();
+        let cut: number;
+
+        if (prefix.length > 0) {
+            cut = t0.end;
+            const tailMod = rest.slice(cut, t1.start).match(TRAILING_MOD_RE);
+            if (tailMod) {
+                cut += tailMod[0].length;
+            }
+        } else {
+            cut = t1.start;
+        }
+
+        if (cut <= 0 || cut >= rest.length) {
+            out.push(rest);
+            break;
+        }
+
+        const head = rest.slice(0, cut).trim();
+        if (head) out.push(head);
+        rest = rest.slice(cut).trim();
+    }
+
+    return out;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
  * Main parser
  * ──────────────────────────────────────────────────────────────────────────── */
 
@@ -514,6 +689,7 @@ export function parseRoutineDescriptionDetailed(
 
     let segments = text
         .split(SPLIT_REGEX)
+        .flatMap((s) => splitMultiTimeSegments(s))
         .map((s) => s.trim())
         .filter(Boolean);
 

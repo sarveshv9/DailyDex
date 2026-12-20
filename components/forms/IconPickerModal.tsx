@@ -14,6 +14,8 @@ import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { getRoutineIcon, ICON_GROUPS } from "../../utils/utils";
 
 import { getSharedStyles } from "../../styles/shared";
+import { themeTokens } from "../../constants/themeTokens";
+import { G2View } from "../ui/G2View";
 
 export interface IconPickerModalProps {
   visible: boolean;
@@ -126,7 +128,7 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
                     onClose();
                   }}
                 >
-                  <View
+                  <G2View
                     style={[
                       styles.iconCircle,
                       {
@@ -140,7 +142,7 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
                       size={24}
                       color={isSelected ? theme.colors.onPrimary : theme.colors.primaryText}
                     />
-                  </View>
+                  </G2View>
                   <Text
                     style={[
                       styles.gridLabel,
@@ -169,8 +171,9 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     maxHeight: 520,
     borderRadius: 24,
+    borderCurve: "continuous",
     padding: 20,
-    shadowColor: "#000",
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 24,
@@ -185,6 +188,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
+    borderCurve: "continuous",
   },
   tabText: {
     fontSize: 12,
@@ -207,6 +211,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 16,
+    borderCurve: "continuous",
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

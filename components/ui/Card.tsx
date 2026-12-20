@@ -1,21 +1,15 @@
 import React, { useMemo } from "react";
 import {
   Platform,
-  Pressable,
   StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  Easing,
-} from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
-import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { Theme } from "../../styles/shared";
+import { G2View } from "./G2View";
+import { PressableScale } from "./PressableScale";
 
 export type CardVariant = "flat" | "solid" | "elevated" | "glass";
 export type CardPadding = "none" | "sm" | "md" | "lg";
@@ -38,51 +32,24 @@ export const Card: React.FC<CardProps> = ({
   style,
 }) => {
   const { theme } = useTheme();
-  const { light } = useAppHaptics();
   const styles = useMemo(() => getStyles(theme, variant, padding), [theme, variant, padding]);
-
-  const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
-  const handlePressIn = () => {
-    if (!onPress) return;
-    scale.value = withTiming(0.985, { duration: 110, easing: Easing.out(Easing.quad) });
-    opacity.value = withTiming(0.92, { duration: 110, easing: Easing.out(Easing.quad) });
-  };
-
-  const handlePressOut = () => {
-    if (!onPress) return;
-    scale.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-    opacity.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-  };
-
-  const handlePress = () => {
-    if (!onPress) return;
-    if (haptic) light();
-    onPress();
-  };
 
   if (onPress) {
     return (
-      <Pressable
-        onPress={handlePress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
+      <PressableScale
+        onPress={onPress}
+        haptic={haptic ? "light" : "none"}
+        scaleTo={0.985}
+        activeOpacity={0.92}
         accessibilityRole="button"
+        contentStyle={[styles.card, style]}
       >
-        <Animated.View style={[styles.card, style, animatedStyle]}>
-          {children}
-        </Animated.View>
-      </Pressable>
+        {children}
+      </PressableScale>
     );
   }
 
-  return <View style={[styles.card, style]}>{children}</View>;
+  return <G2View style={[styles.card, style]}>{children}</G2View>;
 };
 
 const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => {
@@ -91,42 +58,48 @@ const getStyles = (theme: Theme, variant: CardVariant, padding: CardPadding) => 
   else if (padding === "sm") paddingValue = theme.spacing.sm;
   else if (padding === "lg") paddingValue = theme.spacing.lg;
 
-  if (variant === "flat" || variant === "glass" || variant === "solid") {
-    return StyleSheet.create({
-      card: {
-        backgroundColor: theme.colors.surface,
-        borderWidth: 0,
-        borderRadius: theme.borderRadius.lg,
-        padding: paddingValue,
-        elevation: 0,
-      },
-    });
-  }
+  const backgroundColor =
+    variant === "solid"
+      ? theme.colors.surfaceMuted
+      : variant === "elevated"
+        ? theme.colors.surfaceElevated
+        : theme.colors.surface;
 
-  let backgroundColor = theme.colors.surface;
-  let borderWidth = 0;
-  let shadowStyle = {
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 2,
-      },
-      web: {
-        boxShadow: "0px 2px 8px rgba(0, 0, 0, 0.05)",
-      },
-    }),
-  };
+  const borderColor =
+    theme.isDarkMode && (variant === "glass" || variant === "elevated")
+      ? theme.colors.rimHighlight
+      : theme.colors.border;
+
+  const shadowStyle =
+    variant === "elevated" || variant === "glass"
+      ? Platform.select({
+          ios: {
+            shadowColor: theme.colors.shadow,
+            shadowOffset: { width: 0, height: variant === "elevated" ? 4 : 2 },
+            shadowOpacity: theme.isDarkMode ? 0.24 : 0.06,
+            shadowRadius: variant === "elevated" ? 12 : 8,
+          },
+          android: { elevation: 0 },
+          web: { boxShadow: "0px 4px 14px rgba(0, 0, 0, 0.06)" },
+        })
+      : Platform.select({
+          ios: {
+            shadowColor: theme.colors.shadow,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: theme.isDarkMode ? 0.16 : 0.03,
+            shadowRadius: 6,
+          },
+          android: { elevation: 0 },
+          web: { boxShadow: "0px 1px 6px rgba(0, 0, 0, 0.03)" },
+        });
 
   return StyleSheet.create({
     card: {
       backgroundColor,
-      borderWidth,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor,
       borderRadius: theme.borderRadius.lg,
+      borderCurve: "continuous",
       padding: paddingValue,
       ...shadowStyle,
     },

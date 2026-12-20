@@ -183,7 +183,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
           });
           scheduleCompletion(saved.targetEndTime, () => get()._handleTimerCompletion());
         } else {
-          // Timer expired while closed — keep completion state indefinitely (known behavior preserved)
+          // Timer expired while closed; keep completion state indefinitely (known behavior preserved)
           set({
             ...baseState,
             targetEndTime: null,

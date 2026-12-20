@@ -18,6 +18,7 @@ import { TEMPLATES } from "./stepPick/templates";
 import { CategoryTabs } from "./stepPick/CategoryTabs";
 import { HabitRow } from "./stepPick/HabitRow";
 import { CustomHabitSheet } from "./stepPick/CustomHabitSheet";
+import { G2View } from "../ui/G2View";
 
 interface AddHabitModalProps {
     visible: boolean;
@@ -150,7 +151,7 @@ export function AddHabitModal({
                 />
 
                 {isSearchOpen && (
-                    <View style={[shared.inputWrapper, styles.searchBox]}>
+                    <G2View style={[shared.inputWrapper, styles.searchBox]}>
                         <Ionicons
                             name="search-outline"
                             size={18}
@@ -181,7 +182,7 @@ export function AddHabitModal({
                                 />
                             </Pressable>
                         )}
-                    </View>
+                    </G2View>
                 )}
 
                 <ScrollView

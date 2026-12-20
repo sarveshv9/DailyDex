@@ -4,16 +4,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
   View
 } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MusicSelectionModal } from "../../components/profile/MusicSelectionModal";
@@ -22,6 +27,7 @@ import { RestoreModal } from "../../components/profile/RestoreModal";
 import { SettingModal } from "../../components/profile/SettingModal";
 import { SettingsSection } from "../../components/profile/SettingsSection";
 import { ThemeSelectionModal } from "../../components/profile/ThemeSelectionModal";
+import { SkeletonBox } from "../../components/ui/SkeletonBox";
 import { useAudio } from "../../context/AudioContext";
 import { useAuth } from "../../context/AuthContext";
 import { useSettings } from "../../context/SettingsContext";
@@ -34,12 +40,10 @@ import {
   USER_PROFILE_STORAGE_KEY,
   ROUTINE_STORAGE_KEY,
   TASKS_STORAGE_KEY,
-  SETUP_STORAGE_KEY,
   PROFILE_SETUP_STORAGE_KEY,
-  STATS_STORAGE_KEY,
-  TIMER_STORAGE_KEY,
 } from "../../constants/storageKeys";
 import * as Haptics from "../../utils/haptics";
+import { isAllowedBackupKey } from "../../utils/storageBackup";
 import { RoutineItem } from "../../utils/utils";
 
 /**
@@ -47,17 +51,26 @@ import { RoutineItem } from "../../utils/utils";
  *
  * - Focused strictly on user personalization, cloud sync, and app preferences.
  * - Free of gamification, streaks, and analytical clutter.
- * - Elegant clean flat aesthetics, standardized buttons (56px, borderRadius: 22).
+ * - Elegant clean flat aesthetics, standardized buttons (56px, borderRadius: 22).,
+ borderCurve: "continuous",
  */
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { theme, themeName, setThemeName, isAutoTheme, setIsAutoTheme, isDarkMode, setIsDarkMode } = useTheme();
+  const { theme, themeName, setThemeName, isDarkMode, setIsDarkMode } = useTheme();
   const { selectedSong, setSelectedSong } = useAudio();
   const { signOut, updateUser } = useAuth();
   const { settings } = useSettings();
 
   const styles = useMemo(() => makeStyles(theme), [theme]);
+
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const headerHairlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP),
+  }));
 
   // Modal visibility states
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false);
@@ -112,7 +125,7 @@ export default function ProfileScreen() {
   const handleBackup = async () => {
     if (settings.hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
-      const keys = await AsyncStorage.getAllKeys();
+      const keys = (await AsyncStorage.getAllKeys()).filter(isAllowedBackupKey);
       const items = await AsyncStorage.multiGet(keys);
       const backupData = Object.fromEntries(items);
       const dataString = JSON.stringify(backupData, null, 2);
@@ -226,16 +239,7 @@ export default function ProfileScreen() {
 
     const performFullReset = async () => {
       try {
-        await AsyncStorage.multiRemove([
-          SETUP_STORAGE_KEY,
-          PROFILE_SETUP_STORAGE_KEY,
-          USER_PROFILE_STORAGE_KEY,
-          ROUTINE_STORAGE_KEY,
-          TASKS_STORAGE_KEY,
-          STORAGE_KEYS.LEGACY_TASKS,
-          STATS_STORAGE_KEY,
-          TIMER_STORAGE_KEY,
-        ]);
+        await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
         await signOut();
         useSetupStore.getState().setIsSetupComplete(false);
         setUser({ name: "", avatar: "", role: "", email: "", bio: "" });
@@ -310,25 +314,25 @@ export default function ProfileScreen() {
   /* -------------------- Loading State -------------------- */
   if (isLoading) {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: theme.colors.background,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <ActivityIndicator size="large" color={theme.colors.primary} style={{ width: 48, height: 48 }} />
-      </View>
+      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+        <View style={styles.skeletonScreen}>
+          <SkeletonBox width={100} height={32} borderRadius={12} />
+          <SkeletonBox width="100%" height={96} borderRadius={24} />
+          <SkeletonBox width="100%" height={220} borderRadius={24} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   /* -------------------- Active Profile Dashboard -------------------- */
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <ScrollView
+      <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
+      <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -382,7 +386,7 @@ export default function ProfileScreen() {
         </Pressable>
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* -------------------- Modals & Sheets -------------------- */}
       <SettingModal
@@ -408,8 +412,6 @@ export default function ProfileScreen() {
         activeThemeName={themeName}
         isDarkMode={isDarkMode}
         onToggleDarkMode={setIsDarkMode}
-        isAutoTheme={isAutoTheme}
-        onToggleAutoTheme={setIsAutoTheme}
         onSelectTheme={setThemeName}
       />
 
@@ -430,6 +432,17 @@ const makeStyles = (theme: Theme) =>
     safeArea: {
       flex: 1,
       backgroundColor: theme.colors.background,
+    },
+    scrollHairline: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.divider,
+      zIndex: 10,
+    },
+    skeletonScreen: {
+      flex: 1,
+      paddingHorizontal: 20,
+      paddingTop: 16,
+      gap: 16,
     },
     scrollContent: {
       paddingTop: 16,
@@ -460,6 +473,7 @@ const makeStyles = (theme: Theme) =>
     logoutButton: {
       height: 56,
       borderRadius: 22,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.dangerSoft,
       borderWidth: 0,
       flexDirection: "row",

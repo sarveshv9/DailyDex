@@ -4,9 +4,11 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppSwitch } from "../ui/AppSwitch";
+import { themeTokens } from "../../constants/themeTokens";
 import { useSettings } from "../../context/SettingsContext";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "../ui/G2View";
 
 interface SettingsSectionProps {
   theme: Theme;
@@ -66,7 +68,7 @@ const SettingItem = React.memo<SettingItemProps>(
           accessibilityLabel={text}
         >
           <View style={styles.settingItemLeft}>
-            <View
+            <G2View
               style={[
                 styles.iconContainer,
                 {
@@ -77,7 +79,7 @@ const SettingItem = React.memo<SettingItemProps>(
               ]}
             >
               <Ionicons name={iconName} size={20} color={iconColor} />
-            </View>
+            </G2View>
 
             <View style={styles.textContainer}>
               <Text
@@ -166,16 +168,28 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
     const styles = React.useMemo(() => getStyles(theme), [theme]);
     return (
       <>
-        <View style={styles.settingItem}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingItem,
+            pressed && { backgroundColor: theme.colors.surfaceMuted },
+          ]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            onValueChange(!value);
+          }}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: value }}
+          accessibilityLabel={text}
+        >
           <View style={styles.settingItemLeft}>
-            <View
+            <G2View
               style={[
                 styles.iconContainer,
                 { backgroundColor: theme.colors.primarySoft },
               ]}
             >
               <Ionicons name={iconName} size={20} color={theme.colors.primaryText} />
-            </View>
+            </G2View>
 
             <View style={styles.textContainer}>
               <Text
@@ -208,12 +222,12 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
             value={value}
             onValueChange={onValueChange}
             trackColor={{
-              false: theme.isDarkMode ? "#3F3F46" : "#D4D4D8",
+              false: theme.colors.switchTrackOff,
               true: theme.colors.primary,
             }}
-            thumbColor="#FFFFFF"
+            thumbColor={themeTokens.colors.white}
           />
-        </View>
+        </Pressable>
         {!isLast && <View style={styles.rowDivider} />}
       </>
     );
@@ -243,15 +257,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
         ]}
       >
-        App Experience & Preferences
+        Experience & preferences
       </Text>
 
-      <View
+      <G2View
         style={[
           styles.settingsCard,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -293,7 +306,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           }}
           isLast
         />
-      </View>
+      </G2View>
 
       {/* 2. Data Management */}
       <Text
@@ -306,15 +319,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           },
         ]}
       >
-        Data & Storage
+        Data & backup
       </Text>
 
-      <View
+      <G2View
         style={[
           styles.settingsCard,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -343,7 +355,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           isLast
           isDestructive
         />
-      </View>
+      </G2View>
 
       {/* 3. Legal & About */}
       <Text
@@ -356,15 +368,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           },
         ]}
       >
-        About & Legal
+        About & legal
       </Text>
 
-      <View
+      <G2View
         style={[
           styles.settingsCard,
           {
             backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.border,
           },
         ]}
       >
@@ -390,7 +401,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           onPress={() => {}}
           isLast
         />
-      </View>
+      </G2View>
 
       {/* Version Card Footnote */}
       <View style={styles.versionFooter}>
@@ -419,16 +430,17 @@ const getStyles = (theme: Theme) => {
     },
     settingsCard: {
       borderRadius: 24,
+      borderCurve: "continuous",
       overflow: "hidden",
       borderWidth: 0,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.05,
           shadowRadius: 10,
         },
-        android: { elevation: 3 },
+        android: { elevation: 0 },
       }),
     },
     settingItem: {
@@ -453,6 +465,7 @@ const getStyles = (theme: Theme) => {
       width: 38,
       height: 38,
       borderRadius: 12,
+      borderCurve: "continuous",
     },
     settingText: {
       ...shared.settingItemText,

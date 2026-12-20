@@ -3,12 +3,22 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BackHandler,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  FadeOutDown,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { MOTION } from "../constants/motion";
 
 import { useAudio } from "../context/AudioContext";
 import { useTheme } from "../context/ThemeContext";
@@ -28,6 +38,7 @@ import * as Haptics from "../utils/haptics";
 
 export default function FocusScreen() {
   const { theme, isDarkMode } = useTheme();
+  const reduceMotion = useReducedMotion();
   const styles = useMemo(() => getStyles(theme), [theme]);
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -60,9 +71,15 @@ export default function FocusScreen() {
   const startNextPomodoroPhase = useTimerStore((s) => s.startNextPomodoroPhase);
 
   // Audio / Sound lifecycle
-  const { selectedSong, setSelectedSong, isPlaying } = useAudio();
+  const { selectedSong, setSelectedSong, isPlaying, audioError, clearAudioError } = useAudio();
   const musicPreference = useMusicPreference();
   const [audioModalVisible, setAudioModalVisible] = useState(false);
+
+  useEffect(() => {
+    if (!audioError) return;
+    const timer = setTimeout(clearAudioError, 4000);
+    return () => clearTimeout(timer);
+  }, [audioError, clearAudioError]);
 
   // Context timer match - seamlessly tracks active session
   const isCurrentTimer = storeTaskId
@@ -205,8 +222,16 @@ export default function FocusScreen() {
   const isLastPomoPhase =
     Boolean(pomodoroMode && pomodoroSession >= 4 && pomodoroPhase !== "work");
 
+  const sanctuaryBg =
+    isDarkMode && isActive ? themeTokens.colors.black : theme.colors.background;
+  const controlsPhaseKey = showDurationPicker
+    ? "setup"
+    : isCompleted
+      ? "complete"
+      : "active";
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: sanctuaryBg }]}>
       {/* Header */}
       <FocusHeader
         onBack={requestQuit}
@@ -230,9 +255,9 @@ export default function FocusScreen() {
             <Ionicons
               name="sparkles"
               size={11}
-              color={theme.colors.primary}
+              color={theme.colors.primaryText}
             />
-            <Text style={styles.taskLabel}>CURRENTLY FOCUSING ON</Text>
+            <Text style={styles.taskLabel}>Focusing on</Text>
           </View>
           <Text style={styles.taskName} numberOfLines={2}>
             {isCurrentTimer && storeTaskName ? storeTaskName : paramTaskName}
@@ -256,47 +281,84 @@ export default function FocusScreen() {
         )}
 
         {/* Controls Area */}
-        {showDurationPicker ? (
-          <FocusSetupControls
-            selectedMode={selectedMode}
-            onSelectMode={setSelectedMode}
-            selectedDuration={selectedDuration}
-            onSelectDuration={setSelectedDuration}
-            durationOptions={durationOptions}
-            onStartFreeTimer={startNewTimer}
-            onStartPomodoro={startNewPomodoro}
-            theme={theme}
-            isDarkMode={isDarkMode}
-          />
-        ) : isCompleted ? (
-          <FocusCompletionCard
-            durationMinutes={Math.round(
-              (duration || selectedDuration) / 60
-            )}
-            pomodoroMode={pomodoroMode}
-            pomodoroPhase={pomodoroPhase}
-            pomodoroSession={pomodoroSession}
-            onStartNextPomoPhase={startNextPomodoroPhase}
-            onComplete={handleComplete}
-            onRestart={handleRestart}
-            theme={theme}
-            isDarkMode={isDarkMode}
-          />
-        ) : (
-          <FocusActiveControls
-            isActive={isActive}
-            isResetEnabled={isResetEnabled}
-            pomodoroMode={pomodoroMode}
-            isLastPomoPhase={isLastPomoPhase}
-            onToggleTimer={toggleTimer}
-            onResetTimer={resetTimer}
-            onAdvancePomodoroPhase={advancePomodoroPhase}
-            onEndSessionEarly={handleEndSessionPress}
-            theme={theme}
-            isDarkMode={isDarkMode}
-          />
-        )}
+        <Animated.View
+          key={controlsPhaseKey}
+          entering={
+            reduceMotion
+              ? FadeIn.duration(MOTION.duration.fast)
+              : FadeInDown.duration(MOTION.duration.normal)
+          }
+          exiting={
+            reduceMotion
+              ? FadeOut.duration(MOTION.duration.instant)
+              : FadeOutDown.duration(MOTION.duration.fast)
+          }
+          layout={
+            reduceMotion
+              ? undefined
+              : LinearTransition.springify()
+                  .damping(MOTION.spring.snappy.damping)
+                  .stiffness(MOTION.spring.snappy.stiffness)
+          }
+          style={styles.controlsContainer}
+        >
+          {showDurationPicker ? (
+            <FocusSetupControls
+              selectedMode={selectedMode}
+              onSelectMode={setSelectedMode}
+              selectedDuration={selectedDuration}
+              onSelectDuration={setSelectedDuration}
+              durationOptions={durationOptions}
+              onStartFreeTimer={startNewTimer}
+              onStartPomodoro={startNewPomodoro}
+              theme={theme}
+              isDarkMode={isDarkMode}
+            />
+          ) : isCompleted ? (
+            <FocusCompletionCard
+              durationMinutes={Math.round(
+                (duration || selectedDuration) / 60
+              )}
+              pomodoroMode={pomodoroMode}
+              pomodoroPhase={pomodoroPhase}
+              pomodoroSession={pomodoroSession}
+              onStartNextPomoPhase={startNextPomodoroPhase}
+              onComplete={handleComplete}
+              onRestart={handleRestart}
+              theme={theme}
+              isDarkMode={isDarkMode}
+            />
+          ) : (
+            <FocusActiveControls
+              isActive={isActive}
+              isResetEnabled={isResetEnabled}
+              pomodoroMode={pomodoroMode}
+              isLastPomoPhase={isLastPomoPhase}
+              onToggleTimer={toggleTimer}
+              onResetTimer={resetTimer}
+              onAdvancePomodoroPhase={advancePomodoroPhase}
+              onEndSessionEarly={handleEndSessionPress}
+              theme={theme}
+              isDarkMode={isDarkMode}
+            />
+          )}
+        </Animated.View>
       </ScrollView>
+
+      {audioError ? (
+        <Pressable
+          onPress={clearAudioError}
+          accessibilityRole="alert"
+          style={styles.audioErrorToast}
+        >
+          <Ionicons
+            name="volume-mute-outline"
+            size={16}
+            color={theme.colors.dangerText}
+          />
+          <Text style={styles.audioErrorText}>{audioError}</Text>
+        </Pressable>
+      ) : null}
 
       {/* Confirmation Modal */}
       <FocusConfirmModal
@@ -351,10 +413,9 @@ const getStyles = (theme: Theme) =>
     },
     taskLabel: {
       fontFamily: theme.fonts.bold,
-      fontSize: 10,
-      color: theme.colors.primary,
-      letterSpacing: 1.1,
-      textTransform: "uppercase",
+      fontSize: 11,
+      color: theme.colors.primaryText,
+      letterSpacing: 0.3,
     },
     taskName: {
       fontFamily: theme.fonts.bold,
@@ -363,5 +424,27 @@ const getStyles = (theme: Theme) =>
       textAlign: "center",
       letterSpacing: -0.4,
       paddingHorizontal: 12,
+    },
+    controlsContainer: {
+      width: "100%",
+    },
+    audioErrorToast: {
+      position: "absolute",
+      bottom: 24,
+      alignSelf: "center",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: 999,
+      backgroundColor: theme.colors.dangerSoft,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
+    },
+    audioErrorText: {
+      fontFamily: theme.fonts.medium,
+      fontSize: 13,
+      color: theme.colors.dangerText,
     },
   });

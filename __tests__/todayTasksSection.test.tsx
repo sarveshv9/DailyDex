@@ -1,6 +1,15 @@
+/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
 
+jest.mock("@react-native-async-storage/async-storage", () =>
+  require("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(),
+  AndroidImportance: { MAX: 5 },
+}));
 jest.mock("lucide-react-native", () => ({}));
 jest.mock("react-native-worklets", () => ({}));
 jest.mock("@expo/vector-icons", () => {
@@ -26,6 +35,16 @@ jest.mock("react-native-reanimated", () => {
     },
     useSharedValue: (init: any) => ({ value: init }),
     useAnimatedStyle: () => ({}),
+    useReducedMotion: () => false,
+    withTiming: (val: any) => val,
+    withSpring: (val: any) => val,
+    interpolateColor: (_val: number, _input: number[], output: string[]) => output[0],
+    Easing: {
+      out: () => () => {},
+      in: () => () => {},
+      bezier: () => () => {},
+      quad: () => {},
+    },
   };
 });
 

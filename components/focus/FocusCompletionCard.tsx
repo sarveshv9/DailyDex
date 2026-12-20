@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInUp, ZoomIn } from "react-native-reanimated";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeInUp, useReducedMotion, ZoomIn } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
-import * as Haptics from "../../utils/haptics";
+import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
 
 export interface FocusCompletionCardProps {
   durationMinutes: number;
@@ -30,6 +32,7 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
 
   const isPomoInCycle = Boolean(
     pomodoroMode &&
@@ -41,19 +44,16 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
 
   // Dynamic content based on session type
   let iconName: keyof typeof Ionicons.glyphMap = "checkmark-circle";
-  let title = "Session Accomplished";
+  let title = "Well spent";
   let message =
-    "Take a calming breath. Your mindful presence and dedicated focus have nurtured clarity.";
-  let primaryButtonText = "Complete & Return to Tasks";
+    "Take a breath. Quiet focus compounds over time.";
+  let primaryButtonText = "Done for now";
   let primaryButtonIcon: keyof typeof Ionicons.glyphMap =
     "checkmark-done-circle-outline";
   let primaryButtonAction = onComplete;
-  let secondaryButtonText = "Start Another Session";
+  let secondaryButtonText = "Go again";
   let secondaryButtonIcon: keyof typeof Ionicons.glyphMap = "refresh-outline";
-  let secondaryButtonAction = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onRestart();
-  };
+  let secondaryButtonAction = onRestart;
 
   if (isPomoInCycle) {
     if (pomodoroPhase === "shortBreak") {
@@ -97,12 +97,25 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
 
   return (
     <Animated.View
-      entering={FadeInUp.springify().damping(15).mass(0.8)}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInUp.springify()
+              .damping(MOTION.spring.celebrate.damping)
+              .stiffness(MOTION.spring.celebrate.stiffness)
+              .mass(MOTION.spring.celebrate.mass)
+      }
       style={styles.completionSection}
     >
-      <View style={styles.completionCard}>
+      <G2View style={styles.completionCard}>
         <Animated.View
-          entering={ZoomIn.delay(120).springify().damping(12)}
+          entering={
+            reduceMotion
+              ? undefined
+              : ZoomIn.delay(120)
+                  .springify()
+                  .damping(MOTION.spring.celebrate.damping)
+          }
           style={styles.completionIconCircle}
         >
           <Ionicons
@@ -124,17 +137,16 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
             {durationMinutes} minutes logged to your journey
           </Text>
         </View>
-      </View>
+      </G2View>
 
       {/* Primary Action Button */}
-      <Pressable
+      <PressableScale
         onPress={primaryButtonAction}
+        haptic="medium"
         accessibilityRole="button"
         accessibilityLabel={primaryButtonText}
-        style={({ pressed }) => [
-          styles.primaryActionButton,
-          pressed && styles.pressedScale,
-        ]}
+        style={styles.fullWidthButton}
+        contentStyle={styles.primaryActionButton}
       >
         <Ionicons
           name={primaryButtonIcon}
@@ -142,17 +154,16 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
           color={theme.colors.onPrimary}
         />
         <Text style={styles.primaryActionButtonText}>{primaryButtonText}</Text>
-      </Pressable>
+      </PressableScale>
 
       {/* Secondary Action Button */}
-      <Pressable
+      <PressableScale
         onPress={secondaryButtonAction}
+        haptic="light"
         accessibilityRole="button"
         accessibilityLabel={secondaryButtonText}
-        style={({ pressed }) => [
-          styles.secondaryActionButton,
-          pressed && styles.pressedScale,
-        ]}
+        style={styles.fullWidthButton}
+        contentStyle={styles.secondaryActionButton}
       >
         <Ionicons
           name={secondaryButtonIcon}
@@ -160,7 +171,7 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
           color={theme.colors.primaryText}
         />
         <Text style={styles.secondaryActionButtonText}>{secondaryButtonText}</Text>
-      </Pressable>
+      </PressableScale>
     </Animated.View>
   );
 };
@@ -181,6 +192,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderWidth: 0,
       width: "100%",
       borderRadius: themeTokens.borderRadius.xl,
+      borderCurve: "continuous",
       overflow: "hidden",
       padding: themeTokens.spacing.xl,
       alignItems: "center",
@@ -221,6 +233,10 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       ...shared.badgeText,
       fontSize: themeTokens.fonts.size.xs,
     },
+    fullWidthButton: {
+      width: "100%",
+      borderRadius: 999,
+    },
     primaryActionButton: {
       ...shared.primaryButton,
       width: "100%",
@@ -237,7 +253,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
           shadowOpacity: isDarkMode ? 0.45 : 0.3,
           shadowRadius: 14,
         },
-        android: { elevation: 6 },
+        android: { elevation: 0 },
       }),
     },
     primaryActionButtonText: {
@@ -260,11 +276,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     secondaryActionButtonText: {
       fontFamily: theme.fonts.bold,
       fontSize: themeTokens.fonts.size.md,
-      color: theme.colors.primary,
-    },
-    pressedScale: {
-      opacity: 0.85,
-      transform: [{ scale: 0.97 }],
+      color: theme.colors.primaryText,
     },
   });
 };

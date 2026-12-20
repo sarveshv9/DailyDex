@@ -1,9 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
-import { Pressable, StyleSheet, Text, ViewStyle, TextStyle } from "react-native";
+import React, { useEffect } from "react";
+import { Pressable, StyleSheet, Text, TextStyle, ViewStyle } from "react-native";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
+import { useAppHaptics } from "../../hooks/useAppHaptics";
 import { useTimerRemainingSeconds } from "../../hooks/useTimerRemainingSeconds";
 import { useTimerStore } from "../../stores/timerStore";
-import * as Haptics from "../../utils/haptics";
 
 interface ActiveTimerBadgeProps {
   taskId: string;
@@ -12,6 +21,7 @@ interface ActiveTimerBadgeProps {
   badgeStyle?: ViewStyle;
   textStyle?: TextStyle;
   fallback?: React.ReactNode;
+  ambientPulse?: boolean;
 }
 
 export function ActiveTimerBadge({
@@ -21,20 +31,44 @@ export function ActiveTimerBadge({
   badgeStyle,
   textStyle,
   fallback,
+  ambientPulse = false,
 }: ActiveTimerBadgeProps) {
   const isCurrentTimer = useTimerStore((s) => s.taskId === taskId);
   const isTimerActive = useTimerStore((s) => s.taskId === taskId && s.isActive);
   const pauseTimer = useTimerStore((s) => s.pauseTimer);
   const resumeTimer = useTimerStore((s) => s.resumeTimer);
+  const haptics = useAppHaptics();
+  const reduceMotion = useReducedMotion();
 
   const remainingSeconds = useTimerRemainingSeconds();
+  const dotOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (ambientPulse && isTimerActive && isCurrentTimer && remainingSeconds > 0 && !reduceMotion) {
+      dotOpacity.value = withRepeat(
+        withTiming(0.6, {
+          duration: 1800,
+          easing: MOTION.easing.easeInOut,
+        }),
+        -1,
+        true
+      );
+      return () => cancelAnimation(dotOpacity);
+    }
+    cancelAnimation(dotOpacity);
+    dotOpacity.value = 1;
+  }, [ambientPulse, isTimerActive, isCurrentTimer, remainingSeconds, reduceMotion, dotOpacity]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    opacity: dotOpacity.value,
+  }));
 
   if (!isCurrentTimer || remainingSeconds <= 0) {
     return <>{fallback ?? null}</>;
   }
 
   const handleToggleTimer = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptics.light();
     if (isTimerActive) {
       pauseTimer();
     } else {
@@ -53,11 +87,13 @@ export function ActiveTimerBadge({
       style={[styles.badge, badgeStyle]}
       accessibilityLabel="View Active Focus Timer"
     >
-      <Ionicons
-        name={isTimerActive ? "pulse" : "pause"}
-        size={12}
-        color={primaryColor}
-      />
+      <Animated.View style={pulseStyle}>
+        <Ionicons
+          name={isTimerActive ? "pulse" : "pause"}
+          size={12}
+          color={primaryColor}
+        />
+      </Animated.View>
       <Text style={[styles.text, textStyle]}>
         {formattedTime}
       </Text>
@@ -86,9 +122,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
+    borderCurve: "continuous",
   },
   text: {
     fontSize: 12,
     fontWeight: "600",
+    fontVariant: ["tabular-nums"],
   },
 });

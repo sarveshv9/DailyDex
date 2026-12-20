@@ -3,7 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -19,9 +18,9 @@ import {
 import { FlashList } from "@shopify/flash-list";
 import Animated, {
   Easing,
-  FadeIn,
-  FadeOut,
-  LinearTransition,
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -35,11 +34,16 @@ import { showDialog } from "../../stores/dialogStore";
 import { DecisionModalHost } from "../../components/ui/DecisionModal";
 import { ActiveTimerBadge } from "../../components/common/ActiveTimerBadge";
 import { EmptyState as SharedEmptyState } from "../../components/ui/EmptyState";
+import { AnimatedCheckbox } from "../../components/ui/AnimatedCheckbox";
 import { Chip } from "../../components/ui/Chip";
+import { TodoSkeleton } from "../../components/ui/SkeletonBox";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
 import { addTaskCompleted, removeTaskCompleted } from "../../utils/stats";
+import { G2View } from "../../components/ui/G2View";
+
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as any;
 
 /* ---------------------- TYPES & CONSTANTS ------------------------ */
 export interface Task {
@@ -132,14 +136,8 @@ const TaskItemComponent = ({
   const strikeWidth = useSharedValue(task.completed ? 100 : 0);
   const textWidth = useSharedValue(0);
 
-  const checkedProgress = useSharedValue(task.completed ? 1 : 0);
-
   useEffect(() => {
     if (task.completed) {
-      checkedProgress.value = withTiming(1, {
-        duration: 200,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-      });
       strikeWidth.value = withDelay(
         50,
         withTiming(100, {
@@ -148,29 +146,16 @@ const TaskItemComponent = ({
         })
       );
     } else {
-      checkedProgress.value = withTiming(0, {
-        duration: 150,
-        easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-      });
       strikeWidth.value = withTiming(0, {
         duration: 150,
         easing: Easing.bezier(0.25, 0.1, 0.25, 1),
       });
     }
-  }, [task.completed, strikeWidth, checkedProgress]);
+  }, [task.completed, strikeWidth]);
 
   const animatedStrikeStyle = useAnimatedStyle(() => ({
     width: (strikeWidth.value / 100) * textWidth.value,
     opacity: strikeWidth.value > 0 ? 0.6 : 0,
-  }));
-
-  const animatedCheckboxFillStyle = useAnimatedStyle(() => ({
-    opacity: checkedProgress.value,
-  }));
-
-  const checkAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.88 + checkedProgress.value * 0.12 }],
-    opacity: checkedProgress.value,
   }));
 
   const handleToggle = useCallback(() => {
@@ -216,26 +201,13 @@ const TaskItemComponent = ({
       accessibilityLabel={`${task.text}, ${task.category === "today" ? "Today priority" : "Later"}, ${task.completed ? "completed" : "not completed"}. Tap to edit, long press to delete.`}
     >
       {/* Tactile Checkbox */}
-      <Pressable
+      <AnimatedCheckbox
+        checked={task.completed}
+        onToggle={handleToggle}
+        stopPropagation
         style={styles.checkboxTouchTarget}
-        onPress={(e) => {
-          e.stopPropagation();
-          handleToggle();
-        }}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: task.completed }}
         accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
-      >
-        <View style={styles.checkbox}>
-          <Animated.View
-            style={[styles.checkboxFill, animatedCheckboxFillStyle]}
-          />
-          <Animated.View style={checkAnimatedStyle}>
-            <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
-          </Animated.View>
-        </View>
-      </Pressable>
+      />
 
       {/* Task Content */}
       <View style={styles.taskContentCol}>
@@ -273,7 +245,7 @@ const TaskItemComponent = ({
               size={11}
               color={
                 task.category === "today"
-                  ? theme.colors.primary
+                  ? theme.colors.primaryText
                   : theme.colors.textSecondary
               }
               style={{ marginRight: 3 }}
@@ -282,7 +254,7 @@ const TaskItemComponent = ({
               style={[
                 styles.categoryTagText,
                 task.category === "today"
-                  ? { color: theme.colors.primary }
+                  ? { color: theme.colors.primaryText }
                   : { color: theme.colors.textSecondary },
               ]}
             >
@@ -298,7 +270,7 @@ const TaskItemComponent = ({
           <ActiveTimerBadge
             taskId={task.id}
             onOpenFocus={handleOpenFocus}
-            primaryColor={theme.colors.primary}
+            primaryColor={theme.colors.primaryText}
             badgeStyle={styles.activeTimerBadge}
             textStyle={styles.activeTimerText}
             fallback={
@@ -314,7 +286,7 @@ const TaskItemComponent = ({
                 <Ionicons
                   name="timer-outline"
                   size={18}
-                  color={theme.colors.primary}
+                  color={theme.colors.primaryText}
                 />
               </Pressable>
             }
@@ -441,7 +413,7 @@ const TaskModalInner = ({
             </View>
 
             {/* Task Text Input */}
-            <View style={styles.modalInputWrapper}>
+            <G2View style={styles.modalInputWrapper}>
               <TextInput
                 style={styles.modalInput}
                 placeholder="What do you want to accomplish?"
@@ -467,7 +439,7 @@ const TaskModalInner = ({
                   <Ionicons name="close-circle" size={18} color={theme.colors.textSecondary} />
                 </Pressable>
               )}
-            </View>
+            </G2View>
 
             {/* Category Chips */}
             <Text style={styles.modalSectionLabel}>Priority & Timeline</Text>
@@ -490,7 +462,7 @@ const TaskModalInner = ({
                   size={16}
                   color={
                     category === "today"
-                      ? theme.colors.primary
+                      ? theme.colors.primaryText
                       : theme.colors.textSecondary
                   }
                 />
@@ -522,7 +494,7 @@ const TaskModalInner = ({
                   size={16}
                   color={
                     category === "later"
-                      ? theme.colors.primary
+                      ? theme.colors.primaryText
                       : theme.colors.textSecondary
                   }
                 />
@@ -629,23 +601,18 @@ const EmptyState = ({
 }: EmptyStateProps) => {
   const message =
     filter === "today"
-      ? "No tasks set for today. Plan your key priorities."
+      ? "No tasks set for today. Jot down your top priorities."
       : filter === "later"
-        ? "Nothing pending for later. All caught up!"
-        : "A clean slate. Intention is the first step to progress.";
+        ? "Nothing waiting for later. Enjoy the breathing room."
+        : "Your list is clear. Enjoy the breathing room, or jot down one thing for today.";
 
   return (
-    <Animated.View
-      entering={FadeIn.delay(120).duration(260)}
-      layout={LinearTransition.springify()}
-    >
-      <SharedEmptyState
-        title="Clear & Focused"
-        description={message}
-        actionLabel="Add a Task"
-        onAction={onAddTask}
-      />
-    </Animated.View>
+    <SharedEmptyState
+      title="Nothing waiting"
+      description={message}
+      actionLabel="Add a Task"
+      onAction={onAddTask}
+    />
   );
 };
 
@@ -679,6 +646,7 @@ const TodoHeaderComponent = ({
 }: TodoHeaderProps) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
   const [quickInputText, setQuickInputText] = useState("");
+  const [isInputFocused, setIsInputFocused] = useState(false);
   const quickInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
 
   const handleSubmit = useCallback(() => {
@@ -711,7 +679,7 @@ const TodoHeaderComponent = ({
             <Ionicons
               name="trash-outline"
               size={14}
-              color={theme.colors.primary}
+              color={theme.colors.primaryText}
             />
             <Text style={styles.clearDoneBtnText}>Clear done</Text>
           </Pressable>
@@ -739,11 +707,13 @@ const TodoHeaderComponent = ({
       </View>
 
       {/* Quick-Add Inline Input */}
-      <View style={styles.quickAddBar}>
+      <View
+        style={[styles.quickAddBar, isInputFocused && styles.quickAddBarFocused]}
+      >
         <Ionicons
           name="add"
           size={20}
-          color={theme.colors.primary}
+          color={theme.colors.primaryText}
           style={{ marginLeft: 2 }}
         />
         <TextInput
@@ -757,6 +727,8 @@ const TodoHeaderComponent = ({
           placeholderTextColor={theme.colors.textSecondary}
           value={quickInputText}
           onChangeText={setQuickInputText}
+          onFocus={() => setIsInputFocused(true)}
+          onBlur={() => setIsInputFocused(false)}
           onSubmitEditing={handleSubmit}
           returnKeyType="done"
           maxLength={240}
@@ -801,6 +773,14 @@ export default function TodoScreen() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const headerHairlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const requestConfirm = useCallback(
     (
@@ -997,11 +977,7 @@ export default function TodoScreen() {
 
   const renderTaskItem = useCallback(
     ({ item }: { item: Task }) => (
-      <Animated.View
-        layout={LinearTransition.duration(150).easing(Easing.out(Easing.quad))}
-        exiting={FadeOut.duration(120)}
-        style={styles.taskCardWrapper}
-      >
+      <View style={styles.taskCardWrapper}>
         <TaskItem
           task={item}
           onToggle={handleToggleTask}
@@ -1010,7 +986,7 @@ export default function TodoScreen() {
           theme={theme}
           isDarkMode={isDarkMode}
         />
-      </Animated.View>
+      </View>
     ),
     [
       handleToggleTask,
@@ -1036,51 +1012,23 @@ export default function TodoScreen() {
     [activeFilter, handleOpenAddModal, styles.emptyContainer]
   );
 
-  // Greeting & Date formatting
-  const now = new Date();
-  const dateFormatted = now.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  });
-
-  const renderHeader = useCallback(
-    () => (
-      <TodoHeader
-        dateFormatted={dateFormatted}
-        completedCount={completedCount}
-        tasksCount={tasks.length}
-        todayTasksCount={todayTasks.length}
-        laterTasksCount={laterTasks.length}
-        activeFilter={activeFilter}
-        onClearCompleted={handleClearCompleted}
-        onSelectFilter={handleSelectFilter}
-        onQuickAdd={handleQuickAdd}
-        theme={theme}
-        isDarkMode={isDarkMode}
-      />
-    ),
-    [
-      dateFormatted,
-      completedCount,
-      tasks.length,
-      todayTasks.length,
-      laterTasks.length,
-      activeFilter,
-      handleClearCompleted,
-      handleSelectFilter,
-      handleQuickAdd,
-      theme,
-      isDarkMode,
-    ]
+  // Greeting & Date formatting (memoized per calendar day)
+  const todayKey = new Date().toDateString();
+  const dateFormatted = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [todayKey]
   );
 
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} style={styles.indicator} />
-        </View>
+        <TodoSkeleton />
       </SafeAreaView>
     );
   }
@@ -1091,15 +1039,30 @@ export default function TodoScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <FlashList
+        <TodoHeader
+          dateFormatted={dateFormatted}
+          completedCount={completedCount}
+          tasksCount={tasks.length}
+          todayTasksCount={todayTasks.length}
+          laterTasksCount={laterTasks.length}
+          activeFilter={activeFilter}
+          onClearCompleted={handleClearCompleted}
+          onSelectFilter={handleSelectFilter}
+          onQuickAdd={handleQuickAdd}
+          theme={theme}
+          isDarkMode={isDarkMode}
+        />
+        <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
+        <AnimatedFlashList
           data={displayedTasks}
           renderItem={renderTaskItem}
           keyExtractor={keyExtractor}
           ItemSeparatorComponent={renderItemSeparator}
-          ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmptyState}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -1139,16 +1102,13 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flex: 1,
       backgroundColor: theme.colors.background,
     },
-    loadingContainer: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    indicator: {
-      width: 48,
-      height: 48,
+    scrollHairline: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.divider,
+      zIndex: 10,
     },
     scrollContent: {
+      paddingTop: 12,
       paddingBottom: 110,
     },
 
@@ -1191,7 +1151,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     clearDoneBtnText: {
       fontFamily: theme.fonts.medium,
       fontSize: themeTokens.fonts.size.xs,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
 
     /* Category Filter Tabs */
@@ -1205,12 +1165,17 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     quickAddBar: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: isDarkMode ? theme.colors.surfaceMuted : "#E8EFF9",
-      borderWidth: 0,
+      backgroundColor: theme.colors.surfaceMuted,
+      borderWidth: 1.5,
+      borderColor: "transparent",
       borderRadius: 24,
       paddingHorizontal: 16,
       height: 48,
       gap: 10,
+    },
+    quickAddBarFocused: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.surfaceElevated,
     },
     quickAddInput: {
       flex: 1,
@@ -1248,16 +1213,17 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
       borderRadius: 18,
+      borderCurve: "continuous",
       paddingVertical: 12,
       paddingHorizontal: 16,
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 1 },
           shadowOpacity: isDarkMode ? 0 : 0.03,
           shadowRadius: 6,
         },
-        android: { elevation: 1 },
+        android: { elevation: 0 },
         web: { boxShadow: isDarkMode ? "none" : "0 1px 6px rgba(0, 0, 0, 0.03)" },
       }),
     },
@@ -1270,9 +1236,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode
-        ? "rgba(255,255,255,0.28)"
-        : "#CBD5E1",
+      borderColor: theme.colors.border,
       backgroundColor: "transparent",
       alignItems: "center",
       justifyContent: "center",
@@ -1370,11 +1334,12 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 8,
       paddingVertical: 5,
       borderRadius: 14,
+      borderCurve: "continuous",
     },
     activeTimerText: {
       fontFamily: theme.fonts.bold,
       fontSize: themeTokens.fonts.size.xs,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
       fontVariant: ["tabular-nums"],
     },
 
@@ -1402,6 +1367,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     modalCard: {
       backgroundColor: theme.colors.surface,
       borderTopLeftRadius: 32,
+      borderCurve: "continuous",
       borderTopRightRadius: 32,
       borderWidth: 0,
       paddingHorizontal: 22,
@@ -1458,6 +1424,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderWidth: 0,
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 18,
+      borderCurve: "continuous",
       padding: 14,
       marginBottom: 18,
     },
@@ -1470,10 +1437,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
 
     modalSectionLabel: {
-      fontFamily: theme.fonts.bold,
-      fontSize: themeTokens.fonts.size.xs,
-      textTransform: "uppercase",
-      letterSpacing: 0.8,
+      ...theme.typography.eyebrow,
       color: theme.colors.textSecondary,
       marginBottom: 10,
     },
@@ -1490,6 +1454,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 8,
       paddingVertical: 12,
       borderRadius: 16,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surfaceMuted,
     },
@@ -1503,13 +1468,14 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     },
     modalCategoryChipTextActive: {
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
 
     /* Action button matching Zen aesthetic */
     modalSaveButton: {
       height: 48,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primary,
       flexDirection: "row",
       alignItems: "center",
@@ -1544,6 +1510,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       gap: 8,
       marginTop: 10,
       borderRadius: 16,
+      borderCurve: "continuous",
       backgroundColor: isDarkMode ? "rgba(255, 77, 79, 0.12)" : "rgba(255, 77, 79, 0.08)",
       borderWidth: 0,
     },
@@ -1564,6 +1531,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       width: "100%",
       maxWidth: 360,
       borderRadius: 26,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surface,
       borderWidth: 0,
       padding: 22,
@@ -1611,6 +1579,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       flex: 1,
       height: 48,
       borderRadius: 16,
+      borderCurve: "continuous",
       alignItems: "center",
       justifyContent: "center",
     },

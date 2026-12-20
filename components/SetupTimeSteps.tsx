@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient as ExpoLinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
     Dimensions,
@@ -577,7 +578,7 @@ function SkyScene({
 
 // Full-screen background that follows the same progress value.
 export function SkyBackground({ progress }: { progress: SharedValue<number> }) {
-    const animatedStyle = useAnimatedStyle(() => {
+    const baseStyle = useAnimatedStyle(() => {
         'worklet';
         const backgroundColor = interpolateColor(
             progress.value,
@@ -586,7 +587,65 @@ export function SkyBackground({ progress }: { progress: SharedValue<number> }) {
         );
         return { backgroundColor };
     });
-    return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, animatedStyle]} />;
+
+    const dayGradientStyle = useAnimatedStyle(() => {
+        'worklet';
+        const opacity = 1 - interpolate(
+            progress.value,
+            [SKY_THEME_FROM, SKY_THEME_TO],
+            [0, 1],
+            Extrapolation.CLAMP
+        );
+        return { opacity };
+    });
+
+    const nightGradientStyle = useAnimatedStyle(() => {
+        'worklet';
+        const opacity = interpolate(
+            progress.value,
+            [SKY_THEME_FROM, SKY_THEME_TO],
+            [0, 1],
+            Extrapolation.CLAMP
+        );
+        return { opacity };
+    });
+
+    return (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, baseStyle]}>
+            <Animated.View style={[StyleSheet.absoluteFill, dayGradientStyle]}>
+                <ExpoLinearGradient
+                    colors={[
+                        "#BAE6FD",
+                        "#E0F2FE",
+                        "#FEF3C7",
+                        "#FDE8D7",
+                        "#FFF3EB",
+                        DAY_BG,
+                    ]}
+                    locations={[0, 0.18, 0.36, 0.55, 0.75, 1]}
+                    start={{ x: 0.5, y: 0 }}
+                    end={{ x: 0.5, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                />
+            </Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, nightGradientStyle]}>
+                <ExpoLinearGradient
+                    colors={[
+                        "#0B1026",
+                        "#131B3A",
+                        "#1B1E42",
+                        "#171430",
+                        "#0D0C18",
+                        NIGHT_BG,
+                    ]}
+                    locations={[0, 0.2, 0.4, 0.6, 0.8, 1]}
+                    start={{ x: 0.5, y: 0 }}
+                    end={{ x: 0.5, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                />
+            </Animated.View>
+        </Animated.View>
+    );
 }
 
 function CrossfadeIcon({
@@ -1387,6 +1446,7 @@ const makeStyles = (theme: Theme) => {
         timeCardDay: {
             backgroundColor: "#FFFFFF",
             borderRadius: 26,
+            borderCurve: "continuous",
             padding: 16,
             shadowColor: "#E8CBB8",
             shadowOffset: { width: 0, height: 8 },
@@ -1408,6 +1468,7 @@ const makeStyles = (theme: Theme) => {
         timePillDay: {
             backgroundColor: hexToRgba(theme.colors.primary, 0.08),
             borderRadius: 20,
+            borderCurve: "continuous",
             paddingVertical: 8,
             paddingHorizontal: 18,
             flexDirection: "row",
@@ -1420,6 +1481,7 @@ const makeStyles = (theme: Theme) => {
         timeCardNight: {
             backgroundColor: "#0D0F17",
             borderRadius: 26,
+            borderCurve: "continuous",
             padding: 16,
             borderWidth: 1,
             borderColor: "#1B1F2C",
@@ -1434,6 +1496,7 @@ const makeStyles = (theme: Theme) => {
         timePillNight: {
             backgroundColor: "#0A0C13",
             borderRadius: 20,
+            borderCurve: "continuous",
             paddingVertical: 8,
             paddingHorizontal: 18,
             flexDirection: "row",
@@ -1451,6 +1514,7 @@ const makeStyles = (theme: Theme) => {
         digitBoxNight: {
             paddingHorizontal: 10,
             borderRadius: 18,
+            borderCurve: "continuous",
             backgroundColor: "#0F1119",
         },
         digitDay: {
@@ -1486,12 +1550,14 @@ const makeStyles = (theme: Theme) => {
             paddingHorizontal: 12,
             paddingVertical: 8,
             borderRadius: 12,
+            borderCurve: "continuous",
         },
         ampmNight: {
             backgroundColor: hexToRgba(theme.colors.primary, 0.22),
             paddingHorizontal: 14,
             paddingVertical: 10,
             borderRadius: 12,
+            borderCurve: "continuous",
         },
         ampmTextDay: { fontSize: themeTokens.fonts.size.sm, fontFamily: fonts.bold, color: theme.colors.primaryText },
         ampmTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.primaryText },
@@ -1501,6 +1567,7 @@ const makeStyles = (theme: Theme) => {
             minHeight: 104,
             backgroundColor: hexToRgba(theme.colors.primary, 0.08),
             borderRadius: 22,
+            borderCurve: "continuous",
             paddingVertical: 16,
             paddingHorizontal: 18,
             flexDirection: "row",
@@ -1518,6 +1585,7 @@ const makeStyles = (theme: Theme) => {
             minHeight: 104,
             backgroundColor: "#0D0F17",
             borderRadius: 22,
+            borderCurve: "continuous",
             padding: 16,
             flexDirection: "row",
             alignItems: "center",
@@ -1529,6 +1597,7 @@ const makeStyles = (theme: Theme) => {
             width: 56,
             height: 56,
             borderRadius: 16,
+            borderCurve: "continuous",
             backgroundColor: "#1B2234",
             borderWidth: 1,
             borderColor: "rgba(255, 255, 255, 0.12)",

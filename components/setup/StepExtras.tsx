@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { inferImageKeyAndDuration, ParsedDayBlock } from "../../utils/routineParser";
@@ -39,6 +39,9 @@ import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow } from "./setupStyles";
+import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -221,16 +224,7 @@ export function StepExtras({
         setDescribeOpen(false);
     };
 
-    const cardShadow = Platform.select({
-        ios: {
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
-    });
+    const cardShadow = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -240,7 +234,7 @@ export function StepExtras({
                     icon="sparkles-outline"
                     eyebrow="YOUR ROUTINE · OPTIONAL"
                     title="Anything else you'd like to include?"
-                    subtitle="Smaller daily rituals—tap any to set a quick time, or continue as is."
+                    subtitle="Smaller daily rituals. Tap any to set a quick time, or continue as is."
                     onSkip={() => {
                         Haptics.softAsync();
                         onSkipAll();
@@ -255,13 +249,50 @@ export function StepExtras({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                <View
+                <Pressable
+                    onPress={() => {
+                        Haptics.selectionAsync();
+                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                        setDescribeOpen((p) => !p);
+                    }}
                     style={[
-                        styles.sectionCard,
-                        cardShadow,
+                        styles.describeToggleTop,
                         { backgroundColor: theme.colors.surface },
+                        cardShadow,
                     ]}
                 >
+                    <Ionicons
+                        name="chatbubble-ellipses-outline"
+                        size={16}
+                        color={theme.colors.textSecondary}
+                    />
+                    <Text
+                        style={{
+                            color: theme.colors.text,
+                            fontFamily: theme.fonts.bold,
+                            fontSize: 13.5,
+                            flex: 1,
+                        }}
+                    >
+                        {describeOpen ? "Hide description" : "Describe it instead"}
+                    </Text>
+                    <Ionicons
+                        name={describeOpen ? "chevron-up" : "chevron-down"}
+                        size={16}
+                        color={theme.colors.textSecondary}
+                    />
+                </Pressable>
+
+                {describeOpen && (
+                    <DayComposer
+                        wakeTime={wakeStr}
+                        sleepTime={sleepStr}
+                        placeholder='e.g. "Meditation 15 min at 7 AM, reading 30 min before sleep"'
+                        onParsed={handleParsed}
+                    />
+                )}
+
+                <View style={{ gap: 10 }}>
                     <Text
                         style={[
                             styles.sectionLabel,
@@ -277,37 +308,43 @@ export function StepExtras({
                                 ? draft.activities.find((a) => normalizeActivityTitle(a.title) === norm)
                                 : undefined;
                             const isSelected = Boolean(existing);
-                            const accentColor =
-                                getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
-                                theme.colors.primary;
-                            const softTint = getSoftTint(accentColor, mode);
+                            const taskAccent = getTaskAccent(theme, shortcut.imageKey || shortcut.task);
+                            const accentColor = taskAccent.text;
+                            const softTint = taskAccent.soft;
                             const iconName = getRoutineIcon(shortcut.imageKey);
                             const durationMins = existing?.slots[0]?.duration ?? shortcut.defaultDuration;
 
                             return (
-                                <Pressable
+                                <PressableScale
                                     key={shortcut.id}
+                                    scaleTo={0.96}
                                     onPress={() => openQuickPicker(shortcut)}
-                                    style={({ pressed }) => [
+                                    style={[
+                                        styles.ritualTileWrap,
+                                        getSetupCardShadow(
+                                            theme.isDarkMode,
+                                            isSelected ? accentColor : theme.colors.shadow,
+                                            "sm"
+                                        ),
+                                    ]}
+                                    contentStyle={[
                                         styles.ritualTile,
                                         {
                                             backgroundColor: isSelected
-                                                ? theme.colors.primarySoft
+                                                ? softTint
+                                                : theme.isDarkMode
+                                                ? theme.colors.surfaceElevated
                                                 : theme.colors.surface,
-                                            borderColor: isSelected
-                                                ? theme.colors.primary
-                                                : theme.colors.border,
-                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                 >
                                     <View style={styles.ritualTopRow}>
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.ritualIcon,
                                                 {
                                                     backgroundColor: isSelected
-                                                        ? theme.colors.primary
+                                                        ? accentColor
                                                         : shortcut.isCustom
                                                         ? theme.colors.primarySoft
                                                         : softTint,
@@ -325,13 +362,13 @@ export function StepExtras({
                                                 size={16}
                                                 color={
                                                     isSelected
-                                                        ? theme.colors.onPrimary
+                                                        ? "#FFFFFF"
                                                         : shortcut.isCustom
                                                         ? theme.colors.primary
                                                         : accentColor
                                                 }
                                             />
-                                        </View>
+                                        </G2View>
                                         <View
                                             style={[
                                                 styles.durationBadge,
@@ -394,44 +431,11 @@ export function StepExtras({
                                                 : "Tap to set"}
                                         </Text>
                                     </View>
-                                </Pressable>
+                                </PressableScale>
                             );
                         })}
                     </View>
-
-                    <Pressable
-                        onPress={() => {
-                            Haptics.selectionAsync();
-                            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                            setDescribeOpen((p) => !p);
-                        }}
-                        style={styles.describeToggle}
-                    >
-                        <Ionicons
-                            name="chatbubble-ellipses-outline"
-                            size={15}
-                            color={theme.colors.primaryText}
-                        />
-                        <Text
-                            style={{
-                                color: theme.colors.primaryText,
-                                fontFamily: theme.fonts.bold,
-                                fontSize: 13,
-                            }}
-                        >
-                            {describeOpen ? "Hide description" : "Describe it instead"}
-                        </Text>
-                    </Pressable>
                 </View>
-
-                {describeOpen && (
-                    <DayComposer
-                        wakeTime={wakeStr}
-                        sleepTime={sleepStr}
-                        placeholder='e.g. "Meditation 15 min at 7 AM, reading 30 min before sleep"'
-                        onParsed={handleParsed}
-                    />
-                )}
             </ScrollView>
 
             <View style={styles.stripWrap}>
@@ -444,8 +448,9 @@ export function StepExtras({
                 nextLabel={
                     extraActivities.length === 0
                         ? "Nothing else, continue"
-                        : `Continue (${extraActivities.length} added)`
+                        : "Continue"
                 }
+                nextBadgeCount={extraActivities.length > 0 ? extraActivities.length : undefined}
             />
 
             <ModalSheet
@@ -477,11 +482,12 @@ export function StepExtras({
                                 autoFocus
                             />
                         )}
-                        <View
+                        <G2View
                             style={{
                                 alignItems: "center",
                                 backgroundColor: theme.colors.surfaceMuted,
                                 borderRadius: 14,
+                                borderCurve: "continuous",
                                 paddingVertical: 8,
                             }}
                         >
@@ -495,7 +501,7 @@ export function StepExtras({
                                 showQuickChips={false}
                                 showPreviewBadge={false}
                             />
-                        </View>
+                        </G2View>
                         <View style={{ flexDirection: "row", gap: 8 }}>
                             {QUICK_DURATIONS.map((mins) => {
                                 const active = picker.duration === mins;
@@ -569,6 +575,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 20, gap: 14 },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -581,14 +588,18 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         rowGap: 10,
     },
-    ritualTile: {
+    ritualTileWrap: {
         width: "48%",
         borderRadius: 20,
+        borderCurve: "continuous",
+    },
+    ritualTile: {
+        width: "100%",
+        borderRadius: 20,
+        borderCurve: "continuous",
         padding: 14,
         gap: 12,
         justifyContent: "space-between",
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
     },
     ritualTopRow: {
         flexDirection: "row",
@@ -600,6 +611,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 11,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -620,17 +632,20 @@ const styles = StyleSheet.create({
     ritualMeta: {
         fontSize: 11.5,
     },
-    describeToggle: {
+    describeToggleTop: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        paddingVertical: 8,
+        gap: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        borderRadius: 18,
+        borderCurve: "continuous",
     },
     stripWrap: { paddingHorizontal: 20, paddingBottom: 10 },
     sheetInput: {
         minHeight: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         paddingHorizontal: 16,
         fontSize: 15,
@@ -639,8 +654,6 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 40,
         borderRadius: 999,
-        borderWidth: 1.5,
-        borderBottomWidth: 3,
         alignItems: "center",
         justifyContent: "center",
     },

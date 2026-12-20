@@ -71,6 +71,48 @@ jest.mock("expo-blur", () => ({
   BlurView: "BlurView",
 }));
 
+jest.mock("react-native-gesture-handler", () => {
+  const { View } = require("react-native");
+  const createGestureChain = () => {
+    const chain: any = {};
+    chain.activeOffsetY = () => chain;
+    chain.onUpdate = () => chain;
+    chain.onEnd = () => chain;
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: any) => children,
+    Gesture: { Pan: createGestureChain },
+  };
+});
+
+jest.mock("react-native-reanimated", () => {
+  const { View, Text } = require("react-native");
+  return {
+    __esModule: true,
+    default: {
+      View,
+      Text,
+      createAnimatedComponent: (c: any) => c,
+    },
+    useSharedValue: (init: any) => ({ value: init }),
+    useAnimatedStyle: () => ({}),
+    useReducedMotion: () => false,
+    withTiming: (val: any) => val,
+    withSpring: (val: any) => val,
+    interpolate: (val: number) => val,
+    interpolateColor: (_val: number, _input: number[], output: string[]) => output[0],
+    runOnJS: (fn: any) => fn,
+    Easing: {
+      out: () => () => {},
+      in: () => () => {},
+      bezier: () => () => {},
+      quad: () => {},
+    },
+  };
+});
+
 jest.mock("expo-audio", () => ({
   createAudioPlayer: () => ({
     play: jest.fn(),
@@ -400,9 +442,11 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       expect(state.isLoaded).toBe(true);
 
       // Assert theme was NOT loaded raw from storage, but recomputed fresh
+      const { createTheme } = require("../constants/themeGenerator");
+      const expectedDark = createTheme("#FF5722", "dark");
       expect((state.theme as any).staleMarker).toBeUndefined();
-      expect(state.theme.colors.background).toBe("#000000"); // Pure OLED black background
-      expect(state.theme.colors.surface).toBe("#121212"); // Pure neutral black card surface from SURFACE_NEUTRALS
+      expect(state.theme.colors.background).toBe(expectedDark.colors.background);
+      expect(state.theme.colors.surface).toBe(expectedDark.colors.surface);
       expect(state.theme.colors.primary).toBeDefined();
 
       // Assert customThemes entry is normalized to { id, pokemonId, accentHex, name }
@@ -419,9 +463,10 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       });
 
       const updatedState = useThemeStore.getState();
+      const expectedLight = createTheme("#FF5722", "light");
       expect(updatedState.isDarkMode).toBe(false);
-      expect(updatedState.theme.colors.background).toBe("#F0F4FA"); // Soft airy wash from SURFACE_NEUTRALS
-      expect(updatedState.theme.colors.surface).toBe("#FFFFFF"); // Light card surface from SURFACE_NEUTRALS
+      expect(updatedState.theme.colors.background).toBe(expectedLight.colors.background);
+      expect(updatedState.theme.colors.surface).toBe(expectedLight.colors.surface);
       expect(updatedState.theme.colors.primarySoft).toBeDefined();
       expect(updatedState.theme.colors.onPrimary).toBeDefined();
     });

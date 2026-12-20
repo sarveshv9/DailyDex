@@ -3,6 +3,7 @@ import * as Notifications from "expo-notifications";
 import { AndroidImportance, AndroidNotificationVisibility } from "expo-notifications";
 import { NativeModules, Platform } from "react-native";
 import { SETTINGS_STORAGE_KEY } from "../constants/storageKeys";
+import { themeTokens } from "../constants/themeTokens";
 import { parseTime, RoutineItem } from "./utils";
 
 interface TaskCountdownNativeModule {
@@ -151,7 +152,7 @@ export const requestNotificationPermissions = async (): Promise<boolean> => {
           name: "Focus Timer Alarms",
           importance: AndroidImportance.MAX,
           vibrationPattern: [0, 500, 250, 500],
-          lightColor: "#4DA6FF",
+          lightColor: themeTokens.colors.info,
           lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
         });
       } catch (focusChannelErr) {
@@ -210,7 +211,7 @@ export const scheduleRoutineNotifications = async (
       const title = `${item.task} starts now ${emoji}`;
       const body = item.description || "Time to begin your scheduled task.";
       const countdownTitle = `${item.task} starts in 5 min ${emoji}`;
-      const countdownBody = `Get ready — starting at ${item.time}`;
+      const countdownBody = `Get ready, starting at ${item.time}`;
       const shifted = subtractFiveMinutes(hours, mins);
 
       try {

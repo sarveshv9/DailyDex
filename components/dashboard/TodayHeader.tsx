@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { HueKey } from "../../constants/themeGenerator";
 import { Theme } from "../../styles/shared";
 import { ProgressRing } from "./ProgressRing";
 
@@ -10,14 +11,16 @@ type IoniconName = keyof typeof Ionicons.glyphMap;
 interface GreetingDetails {
   text: string;
   icon: IoniconName;
+  hue: HueKey;
+  warm: boolean;
 }
 
 const getGreetingDetails = (hour: number): GreetingDetails => {
-  if (hour < 5) return { text: "Good Night", icon: "moon-outline" };
-  if (hour < 12) return { text: "Good Morning", icon: "sunny-outline" };
-  if (hour < 17) return { text: "Good Afternoon", icon: "partly-sunny-outline" };
-  if (hour < 21) return { text: "Good Evening", icon: "cloudy-night-outline" };
-  return { text: "Good Night", icon: "moon-outline" };
+  if (hour < 5) return { text: "Good Night", icon: "moon-outline", hue: "sky", warm: false };
+  if (hour < 12) return { text: "Good Morning", icon: "sunny-outline", hue: "sun", warm: true };
+  if (hour < 17) return { text: "Good Afternoon", icon: "partly-sunny-outline", hue: "flame", warm: true };
+  if (hour < 21) return { text: "Good Evening", icon: "cloudy-night-outline", hue: "violet", warm: false };
+  return { text: "Good Night", icon: "moon-outline", hue: "sky", warm: false };
 };
 
 const formatDate = (date: Date): string =>
@@ -69,7 +72,13 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
             <Ionicons
               name={greetingInfo.icon}
               size={24}
-              color={theme.colors.text}
+              color={
+                theme.isSpectrumTheme
+                  ? theme.colors.accents[greetingInfo.hue].text
+                  : greetingInfo.warm
+                    ? theme.colors.warningText
+                    : theme.colors.primaryText
+              }
             />
           </View>
           <View style={styles.dateRow}>
@@ -89,17 +98,24 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
           <View style={styles.progressRingWrapper}>
             <ProgressRing
               progress={dailyProgressFraction}
-              size={48}
-              strokeWidth={3.5}
-              color={theme.colors.primary}
-              trackColor={isDarkMode ? "rgba(255, 255, 255, 0.08)" : "#E2E8F0"}
+              size={54}
+              strokeWidth={4}
+              color={theme.isSpectrumTheme ? theme.colors.accents.sun.fill : theme.colors.primary}
+              gradientColors={
+                theme.isSpectrumTheme
+                  ? dailyProgressFraction >= 1
+                    ? theme.gradients.aurora.colors
+                    : theme.gradients.sunrise.colors
+                  : undefined
+              }
+              trackColor={theme.colors.track}
             >
               <Text style={styles.progressCount}>{todayTasksDone}</Text>
             </ProgressRing>
             <Text style={styles.progressLabel}>
               {totalIntentions > 0
-                ? `${todayTasksDone}/${totalIntentions}`
-                : "0/0"}
+                ? `${todayTasksDone} of ${totalIntentions}`
+                : "0 of 0"}
             </Text>
           </View>
         </View>

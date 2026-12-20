@@ -12,6 +12,7 @@ import {
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { G2View } from "./G2View";
 
 export interface WheelPickerOption {
   label: string;
@@ -105,6 +106,7 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const isUserScrolling = useRef(false);
   const isProgrammaticScroll = useRef(false);
+  const hasInitialScrolled = useRef(false);
   const lastEmittedValue = useRef<string | undefined>(value);
   const webSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nativeDragTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -289,6 +291,17 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
         onScrollBeginDrag={handleScrollBeginDrag}
         onScrollEndDrag={handleScrollEndDrag}
         onMomentumScrollEnd={handleMomentumScrollEnd}
+        contentOffset={
+          Platform.OS === "ios"
+            ? { x: 0, y: baseIndex * ITEM_HEIGHT }
+            : undefined
+        }
+        onContentSizeChange={() => {
+          if (!hasInitialScrolled.current && !isUserScrolling.current && count > 0) {
+            hasInitialScrolled.current = true;
+            scrollToIndex(baseIndex, false);
+          }
+        }}
         contentContainerStyle={{
           paddingVertical: CENTER_OFFSET,
         }}
@@ -333,8 +346,8 @@ export const WheelPickerWrapper: React.FC<WheelPickerWrapperProps> = ({
   const theme = customTheme ?? contextTheme;
 
   return (
-    <View style={styles.wrapper}>
-      <View
+    <G2View style={styles.wrapper}>
+      <G2View
         pointerEvents="none"
         style={[
           styles.highlightBar,
@@ -344,7 +357,7 @@ export const WheelPickerWrapper: React.FC<WheelPickerWrapperProps> = ({
         ]}
       />
       <View style={styles.columnsRow}>{children}</View>
-    </View>
+    </G2View>
   );
 };
 
@@ -353,6 +366,7 @@ const styles = StyleSheet.create({
     position: "relative",
     height: CONTAINER_HEIGHT,
     borderRadius: 20,
+    borderCurve: "continuous",
     paddingHorizontal: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -365,6 +379,7 @@ const styles = StyleSheet.create({
     top: CENTER_OFFSET,
     height: ITEM_HEIGHT,
     borderRadius: 12,
+    borderCurve: "continuous",
   },
   columnsRow: {
     flexDirection: "row",

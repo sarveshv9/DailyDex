@@ -20,9 +20,12 @@ import { SelectedTray } from "./SelectedTray";
 import { CategoryTabs, CATEGORIES } from "./CategoryTabs";
 import { HabitRow } from "./HabitRow";
 import { CustomHabitSheet } from "./CustomHabitSheet";
+import { SetupStepHeader } from "../SetupStepHeader";
+import { SetupBottomBar } from "../SetupBottomBar";
 import { useTheme } from "../../../context/ThemeContext";
 import { themeTokens } from "../../../constants/themeTokens";
 import * as Haptics from "../../../utils/haptics";
+import { G2View, RNAnimatedG2View } from "../../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -240,97 +243,25 @@ export function StepPick({
 
     return (
         <View style={styles.container}>
-            {/* Header Section */}
-            <View style={styles.header}>
-                <View style={styles.headerTop}>
-                    <Text
-                        style={[
-                            styles.stepEyebrow,
-                            {
-                                color: theme.colors.primary,
-                                fontFamily: theme.fonts.bold,
-                            },
-                        ]}
-                    >
-                        {phase === "refine"
-                            ? "Step 4 of 5 · Habits"
-                            : "Step 3 of 5 · Focus Areas"}
-                    </Text>
-
-                    <Pressable
-                        onPress={() => {
-                            Haptics.softAsync();
-                            onSkip();
-                        }}
-                        style={styles.skipBtn}
-                        hitSlop={10}
-                    >
-                        <Text
-                            style={[
-                                styles.skipText,
-                                {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.medium,
-                                },
-                            ]}
-                        >
-                            Skip All
-                        </Text>
-                    </Pressable>
-                </View>
-
-                {phase === "start" ? (
-                    <>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: theme.colors.text,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            What would you like to focus on?
-                        </Text>
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.regular,
-                                },
-                            ]}
-                        >
-                            {"Pick the routine areas that matter to you. Peek inside to choose or drop habits."}
-                        </Text>
-                    </>
-                ) : (
-                    <>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: theme.colors.text,
-                                    fontFamily: theme.fonts.bold,
-                                },
-                            ]}
-                        >
-                            Curate your habits
-                        </Text>
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.regular,
-                                },
-                            ]}
-                        >
-                            Choose habits to build your daily momentum. Start with as few as you like.
-                        </Text>
-                    </>
-                )}
-            </View>
+            {/* Unified Companion Header */}
+            <SetupStepHeader
+                icon={phase === "refine" ? "leaf-outline" : "sparkles"}
+                title={
+                    phase === "refine"
+                        ? "Curate your habits"
+                        : "What would you like to focus on?"
+                }
+                subtitle={
+                    phase === "refine"
+                        ? "Choose habits to build your daily momentum. Start with as few as you like."
+                        : "Pick the routine areas that matter to you. Peek inside to choose or drop habits."
+                }
+                onSkip={() => {
+                    Haptics.softAsync();
+                    onSkip();
+                }}
+                skipLabel="Skip All"
+            />
 
             {/* PHASE 1: START (Outcome Packs) */}
             {phase === "start" && (
@@ -340,13 +271,14 @@ export function StepPick({
                         contentContainerStyle={styles.phase1Scroll}
                         showsVerticalScrollIndicator={false}
                     >
-                        {OUTCOME_PACKS.map((pack) => {
+                        {OUTCOME_PACKS.map((pack, packIdx) => {
                             const isExpanded = expandedPackId === pack.id;
                             const checked = packSelections[pack.id] || [];
                             return (
                                 <OutcomeCard
                                     key={pack.id}
                                     pack={pack}
+                                    index={packIdx}
                                     templates={allTemplates}
                                     isExpanded={isExpanded}
                                     checkedHabits={checked}
@@ -387,84 +319,22 @@ export function StepPick({
                         </Pressable>
                     </ScrollView>
 
-                    {/* Phase 1 Sticky Bottom CTA */}
-                    <View
-                        style={[
-                            styles.bottomBar,
-                            {
-                                backgroundColor: theme.colors.surface,
-                                borderTopColor: theme.colors.divider,
-                            },
-                        ]}
-                    >
-                        <Pressable
-                            style={[
-                                styles.backAnchorBtn,
-                                {
-                                    borderColor: theme.colors.border,
-                                    backgroundColor: theme.colors.surface,
-                                },
-                            ]}
-                            onPress={() => {
-                                Haptics.impactAsync(
-                                    Haptics.ImpactFeedbackStyle.Light
-                                );
-                                onBack();
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel="Back to previous step"
-                        >
-                            <Ionicons
-                                name="arrow-back"
-                                size={18}
-                                color={theme.colors.text}
-                            />
-                            <Text
-                                style={[
-                                    styles.backBtnText,
-                                    {
-                                        color: theme.colors.text,
-                                        fontFamily: theme.fonts.bold,
-                                    },
-                                ]}
-                            >
-                                Back
-                            </Text>
-                        </Pressable>
-
-                        <Pressable
-                            style={[
-                                styles.continueBtn,
-                                {
-                                    backgroundColor: theme.colors.primary,
-                                    shadowColor: theme.colors.primary,
-                                },
-                            ]}
-                            onPress={() => {
-                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                                onNext();
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel="Next Step"
-                        >
-                            <Text
-                                style={[
-                                    styles.continueBtnText,
-                                    {
-                                        color: theme.colors.onPrimary,
-                                        fontFamily: theme.fonts.bold,
-                                    },
-                                ]}
-                            >
-                                Next Step
-                            </Text>
-                            <Ionicons
-                                name="arrow-forward"
-                                size={18}
-                                color={theme.colors.onPrimary}
-                            />
-                        </Pressable>
-                    </View>
+                    {/* Phase 1 Unified Bottom CTA */}
+                    <SetupBottomBar
+                        onBack={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            onBack();
+                        }}
+                        onNext={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                            onNext();
+                        }}
+                        nextLabel={
+                            selected.length > 0
+                                ? `Continue (${selected.length} selected)`
+                                : "Continue"
+                        }
+                    />
                 </View>
             )}
 
@@ -498,7 +368,7 @@ export function StepPick({
 
                     {/* Collapsible Search Input */}
                     {isSearchOpen && (
-                        <View
+                        <G2View
                             style={[
                                 styles.searchBox,
                                 {
@@ -540,7 +410,7 @@ export function StepPick({
                                     />
                                 </Pressable>
                             )}
-                        </View>
+                        </G2View>
                     )}
 
                     {/* Main Habits List */}
@@ -593,7 +463,7 @@ export function StepPick({
                                 </Pressable>
                             </View>
                         ) : (
-                            displayedTemplates.map((template) => {
+                            displayedTemplates.map((template, idx) => {
                                 const isSelected = selected.includes(
                                     template.task
                                 );
@@ -601,6 +471,7 @@ export function StepPick({
                                     <HabitRow
                                         key={template.task}
                                         template={template}
+                                        index={idx}
                                         isSelected={isSelected}
                                         onToggle={handleToggleHabitWithFeedback}
                                     />
@@ -687,86 +558,22 @@ export function StepPick({
                         </Pressable>
                     </ScrollView>
 
-                    {/* Phase 2 Sticky Bottom CTA */}
-                    <View
-                        style={[
-                            styles.bottomBar,
-                            {
-                                backgroundColor: theme.colors.surface,
-                                borderTopColor: theme.colors.divider,
-                            },
-                        ]}
-                    >
-                        <Pressable
-                            style={[
-                                styles.backAnchorBtn,
-                                {
-                                    borderColor: theme.colors.border,
-                                    backgroundColor: theme.colors.surface,
-                                },
-                            ]}
-                            onPress={() => {
-                                Haptics.impactAsync(
-                                    Haptics.ImpactFeedbackStyle.Light
-                                );
-                                onBack();
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel="Back to previous step"
-                        >
-                            <Ionicons
-                                name="arrow-back"
-                                size={18}
-                                color={theme.colors.text}
-                            />
-                            <Text
-                                style={[
-                                    styles.backBtnText,
-                                    {
-                                        color: theme.colors.text,
-                                        fontFamily: theme.fonts.bold,
-                                    },
-                                ]}
-                            >
-                                Back
-                            </Text>
-                        </Pressable>
-
-                        <Pressable
-                            style={[
-                                styles.continueBtn,
-                                {
-                                    backgroundColor: theme.colors.primary,
-                                    shadowColor: theme.colors.primary,
-                                },
-                            ]}
-                            onPress={() => {
-                                Haptics.impactAsync(
-                                    Haptics.ImpactFeedbackStyle.Light
-                                );
-                                onNext();
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel="Next Step"
-                        >
-                            <Text
-                                style={[
-                                    styles.continueBtnText,
-                                    {
-                                        color: theme.colors.onPrimary,
-                                        fontFamily: theme.fonts.bold,
-                                    },
-                                ]}
-                            >
-                                Next Step
-                            </Text>
-                            <Ionicons
-                                name="arrow-forward"
-                                size={18}
-                                color={theme.colors.onPrimary}
-                            />
-                        </Pressable>
-                    </View>
+                    {/* Phase 2 Unified Bottom CTA */}
+                    <SetupBottomBar
+                        onBack={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            onBack();
+                        }}
+                        onNext={() => {
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            onNext();
+                        }}
+                        nextLabel={
+                            selected.length > 0
+                                ? `Continue (${selected.length} selected)`
+                                : "Continue"
+                        }
+                    />
                 </View>
             )}
 
@@ -783,7 +590,7 @@ export function StepPick({
 
             {/* Floating Toast Alert */}
             {toast && (
-                <Animated.View
+                <RNAnimatedG2View
                     style={[
                         styles.toastContainer,
                         {
@@ -838,7 +645,7 @@ export function StepPick({
                             </Text>
                         </Pressable>
                     )}
-                </Animated.View>
+                </RNAnimatedG2View>
             )}
         </View>
     );
@@ -912,6 +719,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         height: 48,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
     },
     searchInput: {
@@ -946,6 +754,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingVertical: 12,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         marginVertical: 8,
         minHeight: 46,
@@ -960,6 +769,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingVertical: 14,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderStyle: "dashed",
         marginTop: 8,
@@ -977,7 +787,7 @@ const styles = StyleSheet.create({
         paddingBottom: 14,
         borderTopWidth: StyleSheet.hairlineWidth,
         gap: 12,
-        shadowColor: "#000",
+        shadowColor: themeTokens.colors.shadow,
         shadowOffset: { width: 0, height: -2 },
         shadowOpacity: 0.05,
         shadowRadius: 6,
@@ -987,6 +797,7 @@ const styles = StyleSheet.create({
         height: 56,
         paddingHorizontal: 24,
         borderRadius: 22,
+        borderCurve: "continuous",
         borderWidth: 1,
         flexDirection: "row",
         alignItems: "center",
@@ -1000,6 +811,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 56,
         borderRadius: 22,
+        borderCurve: "continuous",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -1023,8 +835,9 @@ const styles = StyleSheet.create({
         paddingVertical: 13,
         paddingHorizontal: 18,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 1,
-        shadowColor: "#000",
+        shadowColor: themeTokens.colors.shadow,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.18,
         shadowRadius: 10,

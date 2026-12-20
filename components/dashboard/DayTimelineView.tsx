@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
     Animated,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
@@ -35,11 +36,24 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
     selectedDate,
     onSelectDate,
     routineItems,
+    listAnim,
     isTaskModalOpen = false,
     onPressTask,
 }) => {
     const { theme } = useTheme();
     const styles = useMemo(() => getCachedStyles(theme), [theme]);
+
+    const agendaOpacity = useMemo(
+        () =>
+            listAnim
+                ? listAnim.interpolate({
+                      inputRange: [0, 0.35, 1],
+                      outputRange: [1, 0, 0],
+                      extrapolate: 'clamp',
+                  })
+                : 1,
+        [listAnim]
+    );
 
     const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
     const [agendaScrollToken, setAgendaScrollToken] = useState(0);
@@ -130,7 +144,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                             <Ionicons
                                 name={isHeaderExpanded ? 'chevron-up' : 'chevron-down'}
                                 size={16}
-                                color={theme.colors.primary}
+                                color={theme.colors.primaryText}
                                 style={{ marginLeft: 4 }}
                             />
                         </View>
@@ -146,6 +160,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                                 paddingHorizontal: 10,
                                 paddingVertical: 6,
                                 borderRadius: 14,
+                                borderCurve: "continuous",
                                 backgroundColor: theme.colors.primarySoft,
                             },
                             pressed && { opacity: 0.7 },
@@ -174,7 +189,12 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
             />
 
             {/* ── Teams-Style Synced Agenda View ── */}
-            <View style={styles.viewModeContainer}>
+            <Animated.View
+                style={[styles.viewModeContainer, { opacity: agendaOpacity }]}
+                testID="agenda-timeline-container"
+                onTouchEnd={isHeaderExpanded ? handleCollapseHeader : undefined}
+                {...(Platform.OS === 'web' && isHeaderExpanded ? { onClick: handleCollapseHeader } : {})}
+            >
                 <AgendaView
                     selectedDate={selectedDate}
                     today={today}
@@ -185,7 +205,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                     onCollapseHeader={handleCollapseHeader}
                     theme={theme}
                 />
-            </View>
+            </Animated.View>
         </View>
     );
 };

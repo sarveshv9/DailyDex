@@ -6,22 +6,40 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Animated, {
+    FadeInDown,
+    useReducedMotion,
+    ZoomIn,
+} from "react-native-reanimated";
+import { MOTION } from "../../../constants/motion";
 import { ActivityTemplate } from "./types";
 import { useTheme } from "../../../context/ThemeContext";
 import { getRoutineIcon } from "../../../utils/utils";
 import * as Haptics from "../../../utils/haptics";
+import { G2View } from "../../ui/G2View";
 
 interface HabitRowProps {
     template: ActivityTemplate;
     isSelected: boolean;
     onToggle: (task: string) => void;
+    index?: number;
 }
 
-export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
+export function HabitRow({ template, isSelected, onToggle, index = 0 }: HabitRowProps) {
     const { theme } = useTheme();
+    const reduceMotion = useReducedMotion();
     const iconName = getRoutineIcon(template.imageKey);
 
     return (
+        <Animated.View
+            entering={
+                reduceMotion
+                    ? undefined
+                    : FadeInDown.duration(MOTION.duration.normal).delay(
+                          Math.min(index, 8) * 35
+                      )
+            }
+        >
         <Pressable
             onPress={() => {
                 Haptics.selectionAsync();
@@ -41,7 +59,7 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
             ]}
         >
             {/* Left: Icon bubble */}
-            <View
+            <G2View
                 style={[
                     styles.iconBox,
                     {
@@ -58,7 +76,7 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
                         isSelected ? theme.colors.onPrimary : theme.colors.primary
                     }
                 />
-            </View>
+            </G2View>
 
             {/* Center: Info */}
             <View style={styles.contentWrap}>
@@ -104,7 +122,7 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
             </View>
 
             {/* Right: Check indicator */}
-            <View
+            <G2View
                 style={[
                     styles.checkIndicator,
                     {
@@ -118,14 +136,25 @@ export function HabitRow({ template, isSelected, onToggle }: HabitRowProps) {
                 ]}
             >
                 {isSelected && (
-                    <Ionicons
-                        name="checkmark"
-                        size={13}
-                        color={theme.colors.onPrimary}
-                    />
+                    <Animated.View
+                        entering={
+                            reduceMotion
+                                ? undefined
+                                : ZoomIn.springify()
+                                      .damping(MOTION.spring.tactile.damping)
+                                      .stiffness(MOTION.spring.tactile.stiffness)
+                        }
+                    >
+                        <Ionicons
+                            name="checkmark"
+                            size={13}
+                            color={theme.colors.onPrimary}
+                        />
+                    </Animated.View>
                 )}
-            </View>
+            </G2View>
         </Pressable>
+        </Animated.View>
     );
 }
 
@@ -137,6 +166,7 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         paddingHorizontal: 14,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         minHeight: 56,
         marginBottom: 8,
@@ -149,6 +179,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 12,
+        borderCurve: "continuous",
         borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",
@@ -169,6 +200,7 @@ const styles = StyleSheet.create({
         width: 22,
         height: 22,
         borderRadius: 7,
+        borderCurve: "continuous",
         borderWidth: 2,
         alignItems: "center",
         justifyContent: "center",

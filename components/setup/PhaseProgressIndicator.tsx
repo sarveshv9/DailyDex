@@ -9,6 +9,7 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
+import { themeTokens } from "../../constants/themeTokens";
 import { SKY_THEME_FROM, SKY_THEME_TO } from "../SetupTimeSteps";
 
 export type SetupPhase = "Your day" | "Your routine" | "Review";
@@ -83,7 +84,9 @@ function PhaseSegment({
             color: interpolateColor(
                 skyProgress.value,
                 [SKY_THEME_FROM, SKY_THEME_TO],
-                isCurrent ? ["#111827", "#FFFFFF"] : ["#6B7280", "#9CA3AF"]
+                isCurrent
+                    ? [themeTokens.colors.ink, themeTokens.colors.white]
+                    : [themeTokens.colors.gray[600], themeTokens.colors.gray[400]]
             ),
         };
     }, [isSkyStep, skyProgress, isCurrent, theme.colors.text, theme.colors.textSecondary]);

@@ -16,6 +16,7 @@ import { getRoutineIcon } from "../../../utils/utils";
 import * as Haptics from "../../../utils/haptics";
 import { Button } from "../../ui/Button";
 import { ModalSheet } from "../../ui/ModalSheet";
+import { G2View } from "../../ui/G2View";
 
 const ICON_CHOICES = [
     "star",
@@ -109,7 +110,7 @@ function CustomHabitContent({
         <View style={styles.contentWrap}>
             {/* Name Input */}
             <Text style={shared.inputLabel}>HABIT NAME</Text>
-            <View style={shared.inputWrapper}>
+            <G2View style={shared.inputWrapper}>
                 <TextInput
                     style={shared.textInput}
                     placeholder="e.g. Cold Plunge, Read 1 chapter..."
@@ -120,7 +121,7 @@ function CustomHabitContent({
                     autoFocus
                     accessibilityLabel="Habit name"
                 />
-            </View>
+            </G2View>
 
             {/* Category Selector */}
             <Text style={[shared.inputLabel, { marginTop: 14 }]}>CATEGORY</Text>
@@ -304,6 +305,7 @@ const styles = StyleSheet.create({
         width: 38,
         height: 38,
         borderRadius: 12,
+        borderCurve: "continuous",
         borderWidth: 0,
         alignItems: "center",
         justifyContent: "center",

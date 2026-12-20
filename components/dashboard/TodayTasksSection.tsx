@@ -9,10 +9,14 @@ import {
   TextInput,
   View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme, getSharedStyles } from "../../styles/shared";
+import { hexToRgba } from "../../utils/color";
 import { Task } from "../../app/(tabs)/todo";
+import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
+import { G2View } from "../ui/G2View";
 
 export interface TodayTasksSectionProps {
   tasks: Task[];
@@ -34,6 +38,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
   isDarkMode,
 }) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
   const [newText, setNewText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
 
@@ -65,18 +70,22 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(600).delay(180)}
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInDown.duration(MOTION.duration.slow).delay(180)
+      }
       style={styles.sectionContainer}
     >
       <View style={styles.sectionHeaderRow}>
         <View style={styles.headerTitleGroup}>
-          <Text style={styles.sectionLabel}>TODAY'S INTENTIONS</Text>
+          <Text style={styles.sectionLabel}>Today&apos;s intentions</Text>
           {todayTasks.length > 0 && (
-            <View style={styles.counterBadge}>
+            <G2View style={styles.counterBadge}>
               <Text style={styles.counterBadgeText}>
                 {completedCount}/{todayTasks.length}
               </Text>
-            </View>
+            </G2View>
           )}
         </View>
 
@@ -91,7 +100,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
         </Pressable>
       </View>
 
-      <View style={styles.contentContainer}>
+      <G2View style={styles.contentContainer}>
         {displayedTasks.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>
@@ -105,28 +114,29 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
               return (
                 <View key={task.id}>
                   <View style={styles.taskRow}>
-                    <Pressable
+                    <AnimatedCheckbox
                       testID={`task-checkbox-${task.id}`}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      onPress={() => onToggleTask(task.id)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: task.completed }}
+                      checked={task.completed}
+                      onToggle={() => onToggleTask(task.id)}
+                      color={
+                        theme.isSpectrumTheme
+                          ? theme.colors.accents.violet.fill
+                          : theme.colors.primary
+                      }
+                      ringColor={
+                        theme.isSpectrumTheme
+                          ? theme.colors.accents.violet.fill
+                          : undefined
+                      }
+                      checkColor={
+                        theme.isSpectrumTheme
+                          ? theme.colors.accents.violet.onFill
+                          : theme.colors.onPrimary
+                      }
                       accessibilityLabel={
                         task.completed ? "Mark incomplete" : "Mark complete"
                       }
-                      style={[
-                        styles.checkCircle,
-                        task.completed && styles.checkCircleCompleted,
-                      ]}
-                    >
-                      {task.completed && (
-                        <Ionicons
-                          name="checkmark"
-                          size={13}
-                          color={theme.colors.onPrimary}
-                        />
-                      )}
-                    </Pressable>
+                    />
 
                     <Text
                       style={[
@@ -153,7 +163,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
                         <Ionicons
                           name="timer-outline"
                           size={18}
-                          color={theme.colors.primary}
+                          color={theme.colors.primaryText}
                         />
                       </Pressable>
                     )}
@@ -185,12 +195,12 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
         )}
 
         {/* Quick Add Bar */}
-        <View style={styles.quickAddRow}>
+        <View style={[styles.quickAddRow, isFocused && styles.quickAddRowFocused]}>
           {(isFocused || newText.length > 0) && (
             <Ionicons
               name="add"
               size={18}
-              color={theme.colors.primary}
+              color={theme.colors.primaryText}
               style={{ marginRight: 6 }}
             />
           )}
@@ -203,7 +213,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             placeholder={
               isFocused ? "Type an intention..." : "+ Add an intention for today..."
             }
-            placeholderTextColor={theme.colors.textSecondary}
+            placeholderTextColor={theme.colors.primaryText}
             value={newText}
             onChangeText={setNewText}
             onFocus={() => setIsFocused(true)}
@@ -230,7 +240,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             </Pressable>
           )}
         </View>
-      </View>
+      </G2View>
     </Animated.View>
   );
 };
@@ -263,12 +273,17 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 12,
-      backgroundColor: theme.colors.primarySoft,
+      borderCurve: "continuous",
+      backgroundColor: theme.isSpectrumTheme
+        ? theme.colors.accents.sky.soft
+        : theme.colors.primarySoft,
     },
     counterBadgeText: {
       fontSize: 12,
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
+      color: theme.isSpectrumTheme
+        ? theme.colors.accents.sky.text
+        : theme.colors.primaryText,
       fontVariant: ["tabular-nums"],
     },
     viewAllButton: {
@@ -279,10 +294,31 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
     viewAllText: {
       fontSize: 13,
       fontFamily: theme.fonts.bold,
-      color: theme.colors.primary,
+      color: theme.colors.primaryText,
     },
     contentContainer: {
       gap: 0,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 24,
+      borderCurve: "continuous",
+      padding: 14,
+      ...Platform.select({
+        ios: {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isDarkMode ? 0.35 : 0.08,
+          shadowRadius: 12,
+        },
+        android: {
+          elevation: isDarkMode ? 5 : 3,
+          shadowColor: theme.colors.shadow,
+        },
+        web: {
+          boxShadow: isDarkMode
+            ? `0 4px 16px ${hexToRgba(theme.colors.shadow, 0.35)}`
+            : `0 4px 14px ${hexToRgba(theme.colors.shadow, 0.08)}`,
+        },
+      }),
     },
     tasksList: {
       paddingHorizontal: 0,
@@ -299,7 +335,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 22,
       borderRadius: 11,
       borderWidth: 1.5,
-      borderColor: isDarkMode ? "rgba(255, 255, 255, 0.25)" : "#CBD5E1",
+      borderColor: theme.colors.border,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "transparent",
@@ -326,7 +362,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       borderRadius: 18,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.1)" : "#E0F0FE",
+      backgroundColor: theme.colors.primarySoft,
     },
     divider: {
       height: 1,
@@ -359,10 +395,15 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       justifyContent: "center",
       height: 48,
       borderRadius: 24,
-      backgroundColor: isDarkMode ? theme.colors.surfaceMuted : "#E8EFF9",
+      backgroundColor: theme.colors.surfaceMuted,
       paddingHorizontal: 16,
       marginTop: 8,
-      borderWidth: 0,
+      borderWidth: 1.5,
+      borderColor: "transparent",
+    },
+    quickAddRowFocused: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.surfaceElevated,
     },
     quickAddInput: {
       flex: 1,

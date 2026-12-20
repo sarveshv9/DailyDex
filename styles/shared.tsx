@@ -19,14 +19,18 @@ export type Theme = GeneratedTheme;
 export const lightThemes: Record<string, Theme> = Object.fromEntries(
   Object.entries(THEME_ACCENTS).map(([key, config]) => [
     key,
-    createTheme(config.lightAccent || config.accent, "light"),
+    createTheme(config.lightAccent || config.accent, "light", config.palette?.light, {
+      exact: config.exact,
+    }),
   ])
 );
 
 export const darkThemes: Record<string, Theme> = Object.fromEntries(
   Object.entries(THEME_ACCENTS).map(([key, config]) => [
     key,
-    createTheme(config.accent, "dark"),
+    createTheme(config.accent, "dark", config.palette?.dark, {
+      exact: config.exact,
+    }),
   ])
 );
 
@@ -94,16 +98,18 @@ export const getSharedStyles = (theme: Theme) => {
     },
     glassCard: {
       backgroundColor: theme.colors.surface,
-      borderWidth: 0,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.isDarkMode ? theme.colors.rimHighlight : theme.colors.border,
       borderRadius: 24,
+      borderCurve: "continuous",
       ...Platform.select({
         ios: {
-          shadowColor: "#000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.04,
           shadowRadius: 8,
         },
-        android: { elevation: 2 },
+        android: { elevation: 0 },
         web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
       }),
     },
@@ -121,13 +127,15 @@ export const getSharedStyles = (theme: Theme) => {
     modalContent: {
       width: "100%",
       maxWidth: 480,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.lg + 8,
-      borderWidth: 0,
+      borderCurve: "continuous",
+      borderWidth: theme.isDarkMode ? 1 : 0,
+      borderColor: theme.colors.rimHighlight,
       padding: theme.spacing.xl,
       ...Platform.select({
         ios: {
-          shadowColor: "#000000",
+          shadowColor: theme.colors.shadow,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.15,
           shadowRadius: 20,
@@ -179,18 +187,16 @@ export const getSharedStyles = (theme: Theme) => {
       width: "100%",
     },
     inputLabel: {
-      fontSize: 12,
-      fontFamily: theme.fonts.bold,
+      ...theme.typography.eyebrow,
       color: theme.colors.textSecondary,
       marginBottom: 8,
-      textTransform: "uppercase",
-      letterSpacing: 0.8,
     },
     inputWrapper: {
       flexDirection: "row",
       alignItems: "center",
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 18,
+      borderCurve: "continuous",
       borderWidth: 0,
       paddingHorizontal: 16,
     },
@@ -202,11 +208,8 @@ export const getSharedStyles = (theme: Theme) => {
       color: theme.colors.text,
     },
     sectionLabel: {
-      fontSize: 12,
-      fontFamily: theme.fonts.bold,
+      ...theme.typography.eyebrow,
       color: theme.colors.textSecondary,
-      textTransform: "uppercase",
-      letterSpacing: 1.2,
     },
     sectionTitle: {
       fontSize: 18,
@@ -235,6 +238,7 @@ export const getSharedStyles = (theme: Theme) => {
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
     },
     badgeText: {
@@ -254,6 +258,7 @@ export const getSharedStyles = (theme: Theme) => {
       width: 40,
       height: 40,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       alignItems: "center",
       justifyContent: "center",

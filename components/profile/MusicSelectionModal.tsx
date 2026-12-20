@@ -13,6 +13,7 @@ import { Theme, getSharedStyles } from "../../styles/shared";
 import { ModalSheet } from "../ui/ModalSheet";
 import * as Haptics from "../../utils/haptics";
 import { useAudio } from "../../context/AudioContext";
+import { G2View } from "../ui/G2View";
 
 type MusicSelectionModalProps = {
   visible: boolean;
@@ -60,7 +61,7 @@ export function MusicSelectionModal({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.listContainer}>
+        <G2View style={styles.listContainer}>
           {/* None Option */}
           <Pressable
             onPress={() => handleSelect(0)}
@@ -71,7 +72,7 @@ export function MusicSelectionModal({
               pressed && { opacity: 0.7 },
             ]}
           >
-            <View
+            <G2View
               style={[
                 styles.iconBox,
                 { backgroundColor: currentTheme.colors.surfaceMuted },
@@ -86,7 +87,7 @@ export function MusicSelectionModal({
                     : currentTheme.colors.textSecondary
                 }
               />
-            </View>
+            </G2View>
             <Text
               style={[
                 styles.songLabel,
@@ -123,7 +124,7 @@ export function MusicSelectionModal({
                     pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <View
+                  <G2View
                     style={[
                       styles.iconBox,
                       {
@@ -146,7 +147,7 @@ export function MusicSelectionModal({
                           : currentTheme.colors.textSecondary
                       }
                     />
-                  </View>
+                  </G2View>
 
                   <Text
                     style={[
@@ -174,7 +175,7 @@ export function MusicSelectionModal({
               </View>
             );
           })}
-        </View>
+        </G2View>
       </ScrollView>
     </ModalSheet>
   );
@@ -191,6 +192,7 @@ const getStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: theme.colors.border,
       borderRadius: theme.borderRadius.lg,
+      borderCurve: "continuous",
       paddingHorizontal: theme.spacing.md,
     },
     songRow: {
@@ -204,6 +206,7 @@ const getStyles = (theme: Theme) => {
       width: 40,
       height: 40,
       borderRadius: 12,
+      borderCurve: "continuous",
     },
     songLabel: {
       flex: 1,

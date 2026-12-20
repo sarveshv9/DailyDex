@@ -69,19 +69,41 @@ const createAnimMock = () => {
   return obj;
 };
 
+jest.mock("react-native-gesture-handler", () => {
+  const { View } = require("react-native");
+  const createGestureChain = () => {
+    const chain: any = {};
+    chain.activeOffsetY = () => chain;
+    chain.onUpdate = () => chain;
+    chain.onEnd = () => chain;
+    return chain;
+  };
+  return {
+    GestureHandlerRootView: View,
+    GestureDetector: ({ children }: any) => children,
+    Gesture: { Pan: createGestureChain },
+    PanGestureHandler: View,
+    State: { END: 5 },
+  };
+});
+
 jest.mock("react-native-worklets", () => ({}));
 jest.mock("react-native-reanimated", () => {
-  const { View, Text } = require("react-native");
+  const { View, Text, ScrollView } = require("react-native");
   return {
     __esModule: true,
     default: {
       View,
       Text,
+      ScrollView,
       createAnimatedComponent: (c: any) => c,
     },
     useSharedValue: (init: any) => ({ value: init }),
     useAnimatedStyle: () => ({}),
     useAnimatedProps: () => ({}),
+    useAnimatedScrollHandler: () => () => {},
+    useReducedMotion: () => false,
+    cancelAnimation: () => {},
     withTiming: (toVal: any) => toVal,
     withSpring: (toVal: any) => toVal,
     withRepeat: (anim: any) => anim,
@@ -102,6 +124,8 @@ jest.mock("react-native-reanimated", () => {
     FadeOut: createAnimMock(),
     FadeInDown: createAnimMock(),
     FadeInUp: createAnimMock(),
+    FadeOutDown: createAnimMock(),
+    ZoomIn: createAnimMock(),
     SlideInRight: createAnimMock(),
     SlideInLeft: createAnimMock(),
     SlideInDown: createAnimMock(),
@@ -109,6 +133,7 @@ jest.mock("react-native-reanimated", () => {
     SlideOutLeft: createAnimMock(),
     SlideOutRight: createAnimMock(),
     LinearTransition: createAnimMock(),
+    Extrapolation: { CLAMP: "clamp" },
     interpolate: () => 0,
     interpolateColor: () => "transparent",
     runOnJS: (fn: any) => fn,

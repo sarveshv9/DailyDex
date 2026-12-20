@@ -18,7 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../../constants/categoryColors";
+import { getTaskAccent } from "../../../constants/categoryColors";
 import { themeTokens } from "../../../constants/themeTokens";
 import { useSpeechToText } from "../../../hooks/useSpeechToText";
 import * as Haptics from "../../../utils/haptics";
@@ -26,6 +26,7 @@ import { ParsedDayBlock, parseRoutineDescription } from "../../../utils/routineP
 import { getRoutineIcon } from "../../../utils/utils";
 import { ModalSheet } from "../../ui/ModalSheet";
 import { computeEndTime, formatLongDuration } from "../dayCanvasUtils";
+import { G2View } from "../../ui/G2View";
 
 interface NaturalLanguageSheetProps {
     visible: boolean;
@@ -118,6 +119,8 @@ export function NaturalLanguageSheet({
     const handleExtract = (overrideText?: string) => {
         if (isListening) {
             stopDictation();
+        } else if (isPreparing) {
+            cancelDictation();
         }
         const sourceText = overrideText !== undefined ? overrideText : text;
         if (!sourceText.trim()) return;
@@ -180,7 +183,7 @@ export function NaturalLanguageSheet({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.content}
             >
-                <View
+                <G2View
                     style={[
                         styles.inputContainer,
                         {
@@ -344,10 +347,10 @@ export function NaturalLanguageSheet({
                             </Text>
                         </Pressable>
                     </View>
-                </View>
+                </G2View>
 
                 {speechError && (
-                    <View
+                    <G2View
                         style={[
                             styles.noticeBox,
                             styles.speechErrorBox,
@@ -386,7 +389,7 @@ export function NaturalLanguageSheet({
                                 color={theme.colors.textSecondary}
                             />
                         </Pressable>
-                    </View>
+                    </G2View>
                 )}
 
                 {/* Try example button */}
@@ -459,7 +462,7 @@ export function NaturalLanguageSheet({
                 </Pressable>
 
                 {parseNotice && (
-                    <View
+                    <G2View
                         style={[
                             styles.noticeBox,
                             {
@@ -476,7 +479,7 @@ export function NaturalLanguageSheet({
                         >
                             {parseNotice}
                         </Text>
-                    </View>
+                    </G2View>
                 )}
 
                 {/* Editable Confirmation Preview */}
@@ -515,10 +518,9 @@ export function NaturalLanguageSheet({
                         <View style={styles.previewList}>
                             {previewBlocks.map((block) => {
                                 const endTime = computeEndTime(block.time, block.duration);
-                                const accentColor =
-                                    getCategoryColor(block.imageKey, theme.isDarkMode) ??
-                                    theme.colors.primary;
-                                const softTint = getSoftTint(accentColor, mode);
+                                const taskAccent = getTaskAccent(theme, block.imageKey || block.task);
+                                const accentColor = taskAccent.text;
+                                const softTint = taskAccent.soft;
                                 const iconName = getRoutineIcon(block.imageKey);
                                 const isSuggested = block.timeSuggested || block.durationSuggested;
 
@@ -550,14 +552,14 @@ export function NaturalLanguageSheet({
                                             },
                                         ]}
                                     >
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.previewIcon,
                                                 { backgroundColor: softTint },
                                             ]}
                                         >
                                             <Ionicons name={iconName} size={16} color={accentColor} />
-                                        </View>
+                                        </G2View>
 
                                         <View style={{ flex: 1 }}>
                                             <View style={styles.previewCardTop}>
@@ -659,6 +661,7 @@ const styles = StyleSheet.create({
     },
     inputContainer: {
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
         overflow: "hidden",
     },
@@ -748,6 +751,7 @@ const styles = StyleSheet.create({
         gap: 6,
         height: 44,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
     },
     extractBtnText: {
         fontSize: 14,
@@ -755,6 +759,7 @@ const styles = StyleSheet.create({
     noticeBox: {
         padding: 12,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
     },
     noticeText: {
@@ -790,12 +795,14 @@ const styles = StyleSheet.create({
         gap: 10,
         padding: 10,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderWidth: 1,
     },
     previewIcon: {
         width: 32,
         height: 32,
         borderRadius: 9,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -827,6 +834,7 @@ const styles = StyleSheet.create({
         gap: 6,
         height: 48,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         marginTop: 4,
     },
     confirmBtnText: {

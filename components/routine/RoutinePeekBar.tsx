@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import {
   Animated,
   GestureResponderHandlers,
-  Pressable,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -11,10 +11,34 @@ import {
 import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { Theme } from "../../styles/shared";
-import * as Haptics from "../../utils/haptics";
-import { RoutineItem } from "../../utils/utils";
-
 import { blendOpaque, scaleChroma } from "../../utils/color";
+import { RoutineItem, timeToMinutes } from "../../utils/utils";
+import { GlassSurface } from "../ui/GlassSurface";
+import { PressableScale } from "../ui/PressableScale";
+import { G2View } from "../ui/G2View";
+
+function getTaskTimingBadge(task: RoutineItem): { label: string; isNow: boolean } {
+  const now = new Date();
+  const currentMins = now.getHours() * 60 + now.getMinutes();
+  const startMins = timeToMinutes(task.time);
+  const dur = task.duration || 30;
+
+  if (currentMins >= startMins && currentMins < startMins + dur) {
+    return { label: "NOW", isNow: true };
+  }
+
+  const diff = startMins - currentMins;
+  if (diff > 0 && diff <= 240) {
+    if (diff < 60) {
+      return { label: `in ${diff}m`, isNow: false };
+    }
+    const hrs = Math.floor(diff / 60);
+    const rem = diff % 60;
+    return { label: rem > 0 ? `in ${hrs}h ${rem}m` : `in ${hrs}h`, isNow: false };
+  }
+
+  return { label: task.daysOfWeek?.length ? "Daily" : "Once", isNow: false };
+}
 
 export interface RoutinePeekBarProps {
   bottomOffset: number;
@@ -44,14 +68,19 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
   const { theme } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme), [theme]);
 
-  const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onOpenList();
-  };
-
   const isDark = theme.isDarkMode;
-  const badgeTint = blendOpaque(nextTaskBadgeColor, theme.colors.surface, isDark ? 0.20 : 0.14);
+  const badgeTint = blendOpaque(nextTaskBadgeColor, theme.colors.surface, isDark ? 0.2 : 0.14);
   const badgeDot = isDark ? scaleChroma(nextTaskBadgeColor, 0.9) : nextTaskBadgeColor;
+
+  const floatingShadow =
+    Platform.OS === "android"
+      ? { elevation: 6 }
+      : {
+        shadowColor: theme.colors.shadow,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: isDark ? 0.32 : 0.1,
+        shadowRadius: 14,
+      };
 
   return (
     <Animated.View
@@ -64,108 +93,118 @@ const RoutinePeekBarComponent: React.FC<RoutinePeekBarProps> = ({
         },
       ]}
       pointerEvents={listOpen ? "none" : "auto"}
+      {...(panHandlers ?? {})}
     >
-      <Pressable
-        style={({ pressed }) => [
-          styles.tabBar,
-          { width: tabBarWidth },
-          pressed && { opacity: 0.85 },
-        ]}
-        onPress={handlePress}
+      <PressableScale
+        onPress={onOpenList}
+        haptic="light"
         accessibilityRole="button"
         accessibilityLabel="Open daily routine detail panel"
-        {...(panHandlers ?? {})}
+        style={[floatingShadow, styles.pressableWrap, { width: tabBarWidth }]}
+        contentStyle={styles.pressableContent}
       >
-        <View
+        <GlassSurface
+          variant="elevated"
           style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.surface },
+            styles.tabBar,
+            {
+              width: tabBarWidth,
+              borderWidth: 1,
+              borderColor: isDark ? theme.colors.rimHighlight : theme.colors.border,
+            },
           ]}
-          pointerEvents="none"
-        />
+        >
 
-        <View style={styles.collapsedPillContent}>
-          <View
-            style={[
-              styles.collapsedIconCircle,
-              {
-                backgroundColor: badgeTint,
-                borderColor: theme.colors.border,
-              },
-            ]}
-          >
-            <Ionicons
-              name={nextTaskIcon as any}
-              size={20}
-              color={badgeDot}
-            />
-          </View>
-
-          <View style={styles.collapsedTextWrapper}>
-            <View style={styles.collapsedTimeRow}>
+          <View style={styles.collapsedPillContent}>
+            <View
+              style={[
+                styles.collapsedIconCircle,
+                {
+                  backgroundColor: badgeTint,
+                  borderColor: theme.colors.border,
+                },
+              ]}
+            >
               <Ionicons
-                name="time-outline"
-                size={12}
-                color={theme.colors.textSecondary}
-                style={{ marginRight: 3 }}
+                name={nextTaskIcon as any}
+                size={20}
+                color={badgeDot}
               />
-              <Text style={styles.collapsedTime}>
-                {nextTask ? nextTask.time : "Today"}
-              </Text>
-              {nextTask && (
-                <View
-                  style={[
-                    styles.collapsedBadge,
-                    {
-                      backgroundColor: badgeTint,
-                      borderWidth: 0,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 4,
-                    },
-                  ]}
-                >
-                  <View
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: badgeDot,
-                    }}
-                  />
-                  {nextTask.daysOfWeek?.length ? (
-                    <Ionicons
-                      name="repeat"
-                      size={10}
-                      color={theme.colors.textSecondary}
-                      style={{ marginRight: 1 }}
-                    />
-                  ) : null}
-                  <Text
-                    style={[
-                      styles.collapsedBadgeText,
-                      { color: theme.colors.textSecondary },
-                    ]}
-                  >
-                    {nextTask.daysOfWeek?.length ? "Daily" : "Once"}
-                  </Text>
-                </View>
-              )}
             </View>
-            <Text style={styles.collapsedTitle} numberOfLines={1}>
-              {nextTask ? nextTask.task : "Daily Routine"}
-            </Text>
-          </View>
 
-          <View style={styles.collapsedChevronCircle}>
-            <Ionicons
-              name="chevron-up"
-              size={18}
-              color={theme.colors.textSecondary}
-            />
+            <View style={styles.collapsedTextWrapper}>
+              <View style={styles.collapsedTimeRow}>
+                <Ionicons
+                  name="time-outline"
+                  size={12}
+                  color={theme.colors.textSecondary}
+                  style={{ marginRight: 3 }}
+                />
+                <Text style={styles.collapsedTime}>
+                  {nextTask ? nextTask.time : "Today"}
+                </Text>
+                {nextTask && (() => {
+                  const timing = getTaskTimingBadge(nextTask);
+                  return (
+                    <G2View
+                      style={[
+                        styles.collapsedBadge,
+                        {
+                          backgroundColor: timing.isNow ? theme.colors.primarySoft : badgeTint,
+                          borderWidth: 0,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 4,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: timing.isNow ? theme.colors.primary : badgeDot,
+                        }}
+                      />
+                      {!timing.isNow && nextTask.daysOfWeek?.length ? (
+                        <Ionicons
+                          name="repeat"
+                          size={10}
+                          color={theme.colors.textSecondary}
+                          style={{ marginRight: 1 }}
+                        />
+                      ) : null}
+                      <Text
+                        style={[
+                          styles.collapsedBadgeText,
+                          {
+                            color: timing.isNow
+                              ? theme.colors.primaryText
+                              : theme.colors.textSecondary,
+                          },
+                        ]}
+                      >
+                        {timing.label}
+                      </Text>
+                    </G2View>
+                  );
+                })()}
+              </View>
+              <Text style={styles.collapsedTitle} numberOfLines={1}>
+                {nextTask ? nextTask.task : "Daily Routine"}
+              </Text>
+            </View>
+
+            <View style={styles.collapsedChevronCircle}>
+              <Ionicons
+                name="chevron-up"
+                size={18}
+                color={theme.colors.textSecondary}
+              />
+            </View>
           </View>
-        </View>
-      </Pressable>
+        </GlassSurface>
+      </PressableScale>
     </Animated.View>
   );
 };
@@ -194,14 +233,19 @@ const getStyles = (theme: Theme) =>
       justifyContent: "center",
       zIndex: 50,
     },
+    pressableWrap: {
+      height: 68,
+      borderRadius: themeTokens.borderRadius.full,
+    },
+    pressableContent: {
+      height: 68,
+      borderRadius: themeTokens.borderRadius.full,
+    },
     tabBar: {
       flexDirection: "row",
       height: 68,
       borderRadius: themeTokens.borderRadius.full,
-      borderWidth: 0,
-      backgroundColor: theme.colors.surface,
       overflow: "hidden",
-      elevation: 0,
       alignItems: "center",
       paddingHorizontal: themeTokens.spacing.md,
     },
@@ -240,6 +284,7 @@ const getStyles = (theme: Theme) =>
       paddingHorizontal: 6,
       paddingVertical: 1.5,
       borderRadius: themeTokens.borderRadius.sm,
+      borderCurve: "continuous",
       marginLeft: 5,
     },
     collapsedBadgeText: {

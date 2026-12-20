@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
@@ -15,6 +15,11 @@ export interface SetupBottomBarProps {
     hideBack?: boolean;
     /** Optional right-side icon on the primary CTA (defaults to arrow-forward). Pass null to hide. */
     nextIcon?: React.ReactNode | null;
+    /** Optional numeric count rendered inside a circle at the left of the primary CTA pill. */
+    nextBadgeCount?: number;
+    /** Optional task-specific accent fill & text color for the primary CTA. */
+    accentColor?: string;
+    accentTextColor?: string;
 }
 
 /**
@@ -31,9 +36,13 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
     nextLoading = false,
     hideBack = false,
     nextIcon,
+    nextBadgeCount,
+    accentColor,
+    accentTextColor,
 }) => {
     const { theme } = useTheme();
     const insets = useSafeAreaInsets();
+    const ctaTextColor = accentTextColor ?? theme.colors.onPrimary;
 
     const resolvedNextIcon =
         nextIcon === null ? undefined : (
@@ -41,7 +50,7 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
                 <Ionicons
                     name="arrow-forward"
                     size={17}
-                    color={theme.colors.onPrimary}
+                    color={ctaTextColor}
                 />
             )
         );
@@ -83,9 +92,36 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
                     loading={nextLoading}
                     icon={resolvedNextIcon}
                     iconPosition="right"
-                    style={styles.pillBtn}
-                    textStyle={styles.nextText}
+                    style={[
+                        styles.pillBtn,
+                        accentColor ? { backgroundColor: accentColor } : undefined,
+                    ]}
+                    textStyle={[
+                        styles.nextText,
+                        accentTextColor ? { color: accentTextColor } : undefined,
+                    ]}
                 />
+                {typeof nextBadgeCount === "number" && nextBadgeCount > 0 ? (
+                    <View
+                        pointerEvents="none"
+                        style={[
+                            styles.leftCountCircle,
+                            { backgroundColor: "#FFFFFF" },
+                        ]}
+                    >
+                        <Text
+                            style={[
+                                styles.leftCountText,
+                                {
+                                    color: "#111827",
+                                    fontFamily: theme.fonts.bold,
+                                },
+                            ]}
+                        >
+                            {nextBadgeCount}
+                        </Text>
+                    </View>
+                ) : null}
             </View>
         </View>
     );
@@ -105,6 +141,22 @@ const styles = StyleSheet.create({
     },
     nextWrap: {
         flex: 1,
+        position: "relative",
+        justifyContent: "center",
+    },
+    leftCountCircle: {
+        position: "absolute",
+        left: 13,
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2,
+    },
+    leftCountText: {
+        fontSize: 13,
+        fontVariant: ["tabular-nums"],
     },
     pillBtn: {
         minHeight: 50,

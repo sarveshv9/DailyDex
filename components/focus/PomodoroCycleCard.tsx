@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
+import { G2View } from "../ui/G2View";
 
 export interface PomodoroCycleCardProps {
   pomodoroSession: number;
@@ -35,7 +36,7 @@ const PomodoroCycleCardComponent: React.FC<PomodoroCycleCardProps> = ({
       : "15m";
 
   return (
-    <View style={styles.pomoCycleCard}>
+    <G2View style={styles.pomoCycleCard}>
       <View style={styles.pomoCycleHeader}>
         <Animated.View
           key={`header-${pomodoroSession}-${pomodoroPhase}`}
@@ -68,7 +69,7 @@ const PomodoroCycleCardComponent: React.FC<PomodoroCycleCardProps> = ({
             s === pomodoroSession && pomodoroPhase === "work";
 
           return (
-            <View
+            <G2View
               key={s}
               style={[
                 styles.pomoDotPill,
@@ -93,11 +94,11 @@ const PomodoroCycleCardComponent: React.FC<PomodoroCycleCardProps> = ({
               ) : (
                 <Text style={styles.pomoDotText}>{s}</Text>
               )}
-            </View>
+            </G2View>
           );
         })}
       </View>
-    </View>
+    </G2View>
   );
 };
 
@@ -108,6 +109,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
     pomoCycleCard: {
       width: "100%",
       borderRadius: themeTokens.borderRadius.lg,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surface,
       overflow: "hidden",
@@ -138,6 +140,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
       paddingHorizontal: themeTokens.spacing.sm,
       paddingVertical: 2,
       borderRadius: themeTokens.borderRadius.sm,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     pomoDotsRow: {
@@ -149,6 +152,7 @@ const getStyles = (theme: Theme, isDarkMode: boolean) =>
       flex: 1,
       height: 32,
       borderRadius: themeTokens.borderRadius.md,
+      borderCurve: "continuous",
       borderWidth: 0,
       backgroundColor: theme.colors.surfaceMuted,
       alignItems: "center",

@@ -1,11 +1,24 @@
-import React, { useEffect, useMemo } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, {
+    Easing,
+    FadeInDown,
+    useAnimatedStyle,
+    useReducedMotion,
+    useSharedValue,
+    withRepeat,
+    withSequence,
+    withTiming,
+} from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
+import { THEME_ACCENTS } from "../../constants/themeRegistry";
 import { useTheme } from "../../context/ThemeContext";
+import { hexToRgba } from "../../utils/color";
 import * as Haptics from "../../utils/haptics";
 import { Button } from "../ui/Button";
+import { AnimatedG2View, G2View } from "../ui/G2View";
+import { getSetupCardShadow } from "./setupStyles";
 
 interface StepDoneProps {
     routineCount: number;
@@ -22,7 +35,11 @@ export function StepDone({
     onEnterApp,
     onBack,
 }: StepDoneProps) {
-    const { theme, isDarkMode } = useTheme();
+    const { theme, isDarkMode, themeName, customThemes } = useTheme();
+    const reduceMotion = useReducedMotion();
+    const [imgFailed, setImgFailed] = useState(false);
+
+    const floatY = useSharedValue(0);
 
     useEffect(() => {
         if (status === "saved") {
@@ -30,211 +47,242 @@ export function StepDone({
         }
     }, [status]);
 
-    const gradientColors: [string, string] = useMemo(
-        () => [
-            status === "error" ? theme.colors.dangerSoft : theme.colors.primarySoft,
-            theme.colors.surface,
-        ],
-        [status, theme.colors.dangerSoft, theme.colors.primarySoft, theme.colors.surface]
-    );
+    useEffect(() => {
+        if (reduceMotion) return;
+        floatY.value = withRepeat(
+            withSequence(
+                withTiming(-7, { duration: 1600, easing: Easing.inOut(Easing.ease) }),
+                withTiming(0, { duration: 1600, easing: Easing.inOut(Easing.ease) })
+            ),
+            -1,
+            true
+        );
+    }, [floatY, reduceMotion]);
 
-    const iconContainerBg = isDarkMode
-        ? "rgba(255, 255, 255, 0.12)"
-        : "rgba(255, 255, 255, 0.85)";
+    const floatStyle = useAnimatedStyle(() => ({
+        transform: [{ translateY: floatY.value }],
+    }));
+
+    const themeMeta = useMemo(() => {
+        const preset = THEME_ACCENTS[themeName];
+        const custom = customThemes?.[themeName];
+        const label = preset?.label ?? custom?.name ?? "Zen";
+        const spriteUrl =
+            preset?.spriteUrl ??
+            (preset?.pokemonId
+                ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${preset.pokemonId}.png`
+                : custom?.pokemonId
+                ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${custom.pokemonId}.png`
+                : null);
+        return { label, spriteUrl };
+    }, [themeName, customThemes]);
+
+    const cardShadow = getSetupCardShadow(isDarkMode, theme.colors.shadow, "md");
+    const glowColor =
+        status === "error" ? theme.colors.danger : theme.colors.primary;
 
     return (
         <View style={styles.container}>
             <View style={styles.center}>
-                <Animated.View
-                    entering={FadeInDown.duration(300)}
+                <AnimatedG2View
+                    entering={FadeInDown.duration(360)}
                     style={[
                         styles.heroCard,
-                        {
-                            backgroundColor: theme.colors.surface,
-                            borderColor:
-                                status === "error"
-                                    ? theme.colors.danger
-                                    : theme.colors.primary,
-                            shadowOpacity: isDarkMode ? 0.3 : 0.05,
-                        },
+                        { backgroundColor: theme.colors.surface },
+                        cardShadow,
                     ]}
                 >
                     <LinearGradient
-                        colors={gradientColors}
-                        start={{ x: 0.1, y: 0 }}
-                        end={{ x: 0.2, y: 0.95 }}
-                        style={styles.heroCardInner}
+                        colors={
+                            status === "error"
+                                ? [theme.colors.dangerSoft, theme.colors.surface]
+                                : [
+                                      hexToRgba(theme.colors.primary, isDarkMode ? 0.22 : 0.16),
+                                      hexToRgba(theme.colors.primary, isDarkMode ? 0.06 : 0.04),
+                                      theme.colors.surface,
+                                  ]
+                        }
+                        locations={status === "error" ? [0, 1] : [0, 0.52, 1]}
+                        start={{ x: 0.5, y: 0 }}
+                        end={{ x: 0.5, y: 1 }}
+                        style={styles.heroGradient}
                     >
+                        {/* Top companion tag */}
                         <View
                             style={[
-                                styles.badge,
+                                styles.themePill,
                                 {
-                                    backgroundColor: iconContainerBg,
-                                    borderColor:
-                                        status === "error"
-                                            ? theme.colors.danger
-                                            : theme.colors.primary,
-                                    shadowColor:
-                                        status === "error"
-                                            ? theme.colors.danger
-                                            : theme.colors.primary,
+                                    backgroundColor: isDarkMode
+                                        ? "rgba(255,255,255,0.08)"
+                                        : "rgba(255,255,255,0.82)",
                                 },
                             ]}
                         >
-                            {status === "saving" ? (
-                                <ActivityIndicator size="large" color={theme.colors.primary} />
-                            ) : (
-                                <Ionicons
-                                    name={
-                                        status === "error"
-                                            ? "alert-circle-outline"
-                                            : "sparkles"
-                                    }
-                                    size={40}
-                                    color={
-                                        status === "error"
-                                            ? theme.colors.dangerText
-                                            : theme.colors.primary
-                                    }
-                                />
-                            )}
+                            <Ionicons
+                                name={status === "error" ? "alert-circle" : "sparkles"}
+                                size={13}
+                                color={
+                                    status === "error"
+                                        ? theme.colors.dangerText
+                                        : theme.colors.primaryText
+                                }
+                            />
+                            <Text
+                                style={[
+                                    styles.themePillText,
+                                    {
+                                        color:
+                                            status === "error"
+                                                ? theme.colors.dangerText
+                                                : theme.colors.text,
+                                        fontFamily: theme.fonts.bold,
+                                    },
+                                ]}
+                            >
+                                {themeMeta.label}
+                            </Text>
                         </View>
 
-                        <Text
-                            style={[
-                                styles.title,
-                                { color: theme.colors.text, fontFamily: theme.fonts.bold },
-                            ]}
-                        >
-                            {status === "saving"
-                                ? "Saving your rhythm…"
-                                : status === "error"
-                                ? "Couldn't save just yet"
-                                : "You're all set!"}
-                        </Text>
+                        {/* Floating Mascot / Pokéball Stage */}
+                        <Animated.View style={[styles.mascotStage, floatStyle]}>
+                            <View
+                                style={[
+                                    styles.mascotHalo,
+                                    {
+                                        backgroundColor: hexToRgba(
+                                            glowColor,
+                                            isDarkMode ? 0.18 : 0.12
+                                        ),
+                                    },
+                                ]}
+                            />
+                            <G2View
+                                style={[
+                                    styles.mascotInnerRing,
+                                    {
+                                        backgroundColor: isDarkMode
+                                            ? theme.colors.surfaceElevated
+                                            : "rgba(255,255,255,0.92)",
+                                    },
+                                    getSetupCardShadow(isDarkMode, glowColor, "sm"),
+                                ]}
+                            >
+                                {status === "saving" ? (
+                                    <ActivityIndicator size="large" color={theme.colors.primary} />
+                                ) : status === "error" || !themeMeta.spriteUrl || imgFailed ? (
+                                    <Ionicons
+                                        name={status === "error" ? "alert-circle-outline" : "sparkles"}
+                                        size={48}
+                                        color={
+                                            status === "error"
+                                                ? theme.colors.dangerText
+                                                : theme.colors.primaryText
+                                        }
+                                    />
+                                ) : (
+                                    <Image
+                                        source={{ uri: themeMeta.spriteUrl }}
+                                        style={styles.mascotImage}
+                                        resizeMode="contain"
+                                        onError={() => setImgFailed(true)}
+                                    />
+                                )}
+                            </G2View>
 
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: theme.colors.textSecondary,
-                                    fontFamily: theme.fonts.regular,
-                                },
-                            ]}
-                        >
-                            {status === "saving"
-                                ? "Putting your daily schedule in place."
-                                : status === "error"
-                                ? "Something went wrong while saving your routine. Please try again."
-                                : `Your day is ready: ${routineCount} routine${routineCount === 1 ? "" : "s"} scheduled.`}
-                        </Text>
+                            {status === "saved" ? (
+                                <View
+                                    style={[
+                                        styles.checkCornerBadge,
+                                        {
+                                            backgroundColor: theme.colors.success,
+                                            borderColor: theme.colors.surface,
+                                        },
+                                    ]}
+                                >
+                                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                                </View>
+                            ) : null}
+                        </Animated.View>
+
+                        {/* Editorial celebration copy */}
+                        <View style={styles.copyBlock}>
+                            <Text
+                                style={[
+                                    styles.title,
+                                    { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                ]}
+                            >
+                                {status === "saving"
+                                    ? "Saving your rhythm…"
+                                    : status === "error"
+                                    ? "Couldn't save just yet"
+                                    : "You're all set!"}
+                            </Text>
+
+                            <Text
+                                style={[
+                                    styles.subtitle,
+                                    {
+                                        color: theme.colors.textSecondary,
+                                        fontFamily: theme.fonts.regular,
+                                    },
+                                ]}
+                            >
+                                {status === "saving"
+                                    ? "Putting your daily schedule in place."
+                                    : status === "error"
+                                    ? "Something went wrong while saving your routine. Please try again."
+                                    : "Your daily rhythm is ready for the journey ahead."}
+                            </Text>
+                        </View>
+
+                        {/* Minimal stat pills */}
+                        {status === "saved" ? (
+                            <View style={styles.statsRow}>
+                                <View
+                                    style={[
+                                        styles.statPill,
+                                        { backgroundColor: theme.colors.surfaceMuted },
+                                    ]}
+                                >
+                                    <Ionicons
+                                        name="calendar-outline"
+                                        size={14}
+                                        color={theme.colors.textSecondary}
+                                    />
+                                    <Text
+                                        style={[
+                                            styles.statPillText,
+                                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        {routineCount} {routineCount === 1 ? "routine" : "routines"}
+                                    </Text>
+                                </View>
+                                <View
+                                    style={[
+                                        styles.statPill,
+                                        { backgroundColor: theme.colors.surfaceMuted },
+                                    ]}
+                                >
+                                    <Ionicons
+                                        name="flash-outline"
+                                        size={14}
+                                        color={theme.colors.textSecondary}
+                                    />
+                                    <Text
+                                        style={[
+                                            styles.statPillText,
+                                            { color: theme.colors.text, fontFamily: theme.fonts.bold },
+                                        ]}
+                                    >
+                                        Focus ready
+                                    </Text>
+                                </View>
+                            </View>
+                        ) : null}
                     </LinearGradient>
-                </Animated.View>
-
-                {status === "saved" ? (
-                    <Animated.View
-                        entering={FadeInDown.duration(320).delay(90)}
-                        style={styles.bentoRow}
-                    >
-                        <View
-                            style={[
-                                styles.bentoCard,
-                                {
-                                    backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.divider,
-                                    shadowOpacity: isDarkMode ? 0.24 : 0.04,
-                                },
-                            ]}
-                        >
-                            <View
-                                style={[
-                                    styles.bentoIcon,
-                                    { backgroundColor: theme.colors.primarySoft },
-                                ]}
-                            >
-                                <Ionicons
-                                    name="calendar-outline"
-                                    size={20}
-                                    color={theme.colors.primaryText}
-                                />
-                            </View>
-                            <View style={styles.bentoTextCol}>
-                                <Text
-                                    style={[
-                                        styles.bentoMetric,
-                                        {
-                                            color: theme.colors.text,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    {routineCount}
-                                </Text>
-                                <Text
-                                    style={[
-                                        styles.bentoLabel,
-                                        {
-                                            color: theme.colors.textSecondary,
-                                            fontFamily: theme.fonts.medium,
-                                        },
-                                    ]}
-                                >
-                                    {routineCount === 1
-                                        ? "Routine Scheduled"
-                                        : "Routines Scheduled"}
-                                </Text>
-                            </View>
-                        </View>
-
-                        <View
-                            style={[
-                                styles.bentoCard,
-                                {
-                                    backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.divider,
-                                    shadowOpacity: isDarkMode ? 0.24 : 0.04,
-                                },
-                            ]}
-                        >
-                            <View
-                                style={[
-                                    styles.bentoIcon,
-                                    { backgroundColor: theme.colors.primarySoft },
-                                ]}
-                            >
-                                <Ionicons
-                                    name="timer-outline"
-                                    size={20}
-                                    color={theme.colors.primaryText}
-                                />
-                            </View>
-                            <View style={styles.bentoTextCol}>
-                                <Text
-                                    style={[
-                                        styles.bentoMetric,
-                                        {
-                                            color: theme.colors.text,
-                                            fontFamily: theme.fonts.bold,
-                                        },
-                                    ]}
-                                >
-                                    Ready
-                                </Text>
-                                <Text
-                                    style={[
-                                        styles.bentoLabel,
-                                        {
-                                            color: theme.colors.textSecondary,
-                                            fontFamily: theme.fonts.medium,
-                                        },
-                                    ]}
-                                >
-                                    Daily Focus & Timers
-                                </Text>
-                            </View>
-                        </View>
-                    </Animated.View>
-                ) : null}
+                </AnimatedG2View>
             </View>
 
             <View style={styles.footer}>
@@ -282,120 +330,110 @@ export function StepDone({
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingHorizontal: 24,
+        paddingHorizontal: 22,
         justifyContent: "space-between",
         paddingBottom: 24,
     },
     center: {
         flex: 1,
         justifyContent: "center",
-        gap: 16,
     },
     heroCard: {
         width: "100%",
-        borderRadius: 28,
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
-        overflow: "hidden",
-        ...Platform.select({
-            ios: {
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowRadius: 12,
-            },
-            android: {
-                elevation: 2,
-            },
-            web: {
-                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.04)",
-            },
-        }),
+        borderRadius: 32,
+        borderCurve: "continuous",
     },
-    heroCardInner: {
+    heroGradient: {
         alignItems: "center",
         paddingHorizontal: 24,
-        paddingVertical: 32,
+        paddingTop: 24,
+        paddingBottom: 28,
+        borderRadius: 32,
+        borderCurve: "continuous",
+        overflow: "hidden",
+        gap: 20,
     },
-    badge: {
-        width: 78,
-        height: 78,
-        borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 3,
+    themePill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
+    },
+    themePillText: {
+        fontSize: 12,
+        letterSpacing: 0.2,
+    },
+    mascotStage: {
+        width: 140,
+        height: 140,
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: 20,
-        ...Platform.select({
-            ios: {
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.12,
-                shadowRadius: 6,
-            },
-            android: {
-                elevation: 1,
-            },
-            web: {
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
-            },
-        }),
+        position: "relative",
+    },
+    mascotHalo: {
+        position: "absolute",
+        width: 136,
+        height: 136,
+        borderRadius: 68,
+    },
+    mascotInnerRing: {
+        width: 108,
+        height: 108,
+        borderRadius: 54,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    mascotImage: {
+        width: 78,
+        height: 78,
+    },
+    checkCornerBadge: {
+        position: "absolute",
+        bottom: 14,
+        right: 14,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        borderWidth: 2.5,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    copyBlock: {
+        alignItems: "center",
+        gap: 8,
     },
     title: {
-        fontSize: 28,
-        lineHeight: 34,
+        fontSize: 30,
+        lineHeight: 36,
         textAlign: "center",
-        marginBottom: 10,
-        letterSpacing: -0.3,
+        letterSpacing: -0.6,
     },
     subtitle: {
         fontSize: 15,
         lineHeight: 22,
         textAlign: "center",
-        maxWidth: 300,
+        maxWidth: 280,
     },
-    bentoRow: {
-        width: "100%",
+    statsRow: {
         flexDirection: "row",
-        gap: 12,
-    },
-    bentoCard: {
-        flex: 1,
-        borderRadius: 22,
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
-        padding: 16,
-        gap: 12,
-        ...Platform.select({
-            ios: {
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 2 },
-                shadowRadius: 8,
-            },
-            android: {
-                elevation: 1,
-            },
-            web: {
-                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.03)",
-            },
-        }),
-    },
-    bentoIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
+        gap: 10,
+        marginTop: 2,
     },
-    bentoTextCol: {
-        gap: 3,
+    statPill: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 13,
+        paddingVertical: 8,
+        borderRadius: 999,
     },
-    bentoMetric: {
-        fontSize: 22,
-        lineHeight: 26,
-        fontVariant: ["tabular-nums"],
-    },
-    bentoLabel: {
+    statPillText: {
         fontSize: 12.5,
-        lineHeight: 17,
+        fontVariant: ["tabular-nums"],
     },
     footer: {
         gap: 10,

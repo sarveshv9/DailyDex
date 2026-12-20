@@ -21,6 +21,9 @@ import { TimePicker } from "../ui/TimePicker";
 import { AppSwitch } from "../ui/AppSwitch";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
+import { G2View, AnimatedG2View } from "../ui/G2View";
+import { getRoutineIcon } from "../../utils/utils";
 
 const DAY_LABELS: Record<DayIndex, string> = {
     0: "Sun",
@@ -174,16 +177,11 @@ export function StepActivityVariation({
         });
     };
 
-    const cardElevation = Platform.select({
-        ios: {
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
-    });
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const actColor = taskAccent.text;
+    const actSoftBg = taskAccent.soft;
+    const actIcon = getRoutineIcon(activity.imageKey || "options-outline");
+    const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -201,7 +199,9 @@ export function StepActivityVariation({
                             ? `Set each day for ${activity.title}`
                             : "Which day(s) are different?"
                     }
-                    icon="options-outline"
+                    icon={actIcon}
+                    accentColor={actColor}
+                    accentSoftColor={actSoftBg}
                     gradientHero={true}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -213,17 +213,18 @@ export function StepActivityVariation({
                 {mode === "ask" && (
                     <View style={styles.askStack}>
                         {/* Current Schedule Summary Card */}
-                        <View
+                        <G2View
                             style={[
                                 styles.summaryCard,
-                                { borderColor: theme.colors.divider },
+                                { backgroundColor: theme.colors.surface },
                                 cardElevation,
                             ]}
                         >
                             <LinearGradient
-                                colors={[theme.colors.primarySoft, theme.colors.surface]}
-                                start={{ x: 0.1, y: 0 }}
-                                end={{ x: 0.2, y: 0.95 }}
+                                colors={[actSoftBg, theme.colors.surface]}
+                                locations={[0, 1]}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
                                 style={styles.summaryGradient}
                             >
                                 <View style={styles.summaryTopRow}>
@@ -241,14 +242,13 @@ export function StepActivityVariation({
                                             styles.summaryTimePill,
                                             {
                                                 backgroundColor: theme.colors.surface,
-                                                borderColor: theme.colors.divider,
                                             },
                                         ]}
                                     >
                                         <Ionicons
                                             name="time-outline"
                                             size={13}
-                                            color={theme.colors.primaryText}
+                                            color={actColor}
                                         />
                                         <Text
                                             numberOfLines={1}
@@ -268,13 +268,13 @@ export function StepActivityVariation({
                                     {ORDER.map((day) => {
                                         const active = mainDays.includes(day);
                                         return (
-                                            <View
+                                            <G2View
                                                 key={day}
                                                 style={[
                                                     styles.summaryDot,
                                                     {
                                                         backgroundColor: active
-                                                            ? theme.colors.primary
+                                                            ? actColor
                                                             : theme.colors.surfaceMuted,
                                                     },
                                                 ]}
@@ -284,7 +284,7 @@ export function StepActivityVariation({
                                                         styles.summaryDotText,
                                                         {
                                                             color: active
-                                                                ? theme.colors.onPrimary
+                                                                ? "#FFFFFF"
                                                                 : theme.colors.textSecondary,
                                                             fontFamily: active
                                                                 ? theme.fonts.bold
@@ -294,12 +294,12 @@ export function StepActivityVariation({
                                                 >
                                                     {DAY_LABELS[day].slice(0, 1)}
                                                 </Text>
-                                            </View>
+                                            </G2View>
                                         );
                                     })}
                                 </View>
                             </LinearGradient>
-                        </View>
+                        </G2View>
 
                         {/* Full-width Tactile Option Cards */}
                         <Pressable
@@ -318,15 +318,22 @@ export function StepActivityVariation({
                             style={({ pressed }) => [
                                 styles.optionCard,
                                 {
-                                    backgroundColor: theme.colors.primarySoft,
-                                    borderColor: theme.colors.primary,
+                                    backgroundColor: theme.colors.surface,
                                 },
-                                pressed && { transform: [{ translateY: 2 }] },
+                                cardElevation,
+                                pressed && { transform: [{ scale: 0.98 }] },
                             ]}
                         >
-                            <View style={[styles.optionIconSquircle, { backgroundColor: theme.colors.primary }]}>
-                                <Ionicons name="checkmark" size={22} color={theme.colors.onPrimary} />
-                            </View>
+                            <G2View style={[styles.optionIconSquircle, { backgroundColor: actSoftBg }]}>
+                                <View style={styles.patternBarsRow}>
+                                    {[14, 14, 14, 14].map((h, i) => (
+                                        <View
+                                            key={i}
+                                            style={[styles.patternBar, { height: h, backgroundColor: actColor }]}
+                                        />
+                                    ))}
+                                </View>
+                            </G2View>
                             <View style={styles.optionTextWrap}>
                                 <Text
                                     style={[
@@ -350,7 +357,7 @@ export function StepActivityVariation({
                                     {mainTimeRange}
                                 </Text>
                             </View>
-                            <Ionicons name="chevron-forward" size={18} color={theme.colors.primaryText} />
+                            <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                         </Pressable>
 
                         <Pressable
@@ -362,20 +369,29 @@ export function StepActivityVariation({
                                 styles.optionCard,
                                 {
                                     backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.divider,
                                 },
                                 cardElevation,
-                                pressed && { transform: [{ translateY: 2 }] },
+                                pressed && { transform: [{ scale: 0.98 }] },
                             ]}
                         >
-                            <View
+                            <G2View
                                 style={[
                                     styles.optionIconSquircle,
-                                    { backgroundColor: theme.colors.primarySoft },
+                                    { backgroundColor: theme.colors.surfaceMuted },
                                 ]}
                             >
-                                <Ionicons name="options-outline" size={22} color={theme.colors.primaryText} />
-                            </View>
+                                <View style={styles.patternBarsRow}>
+                                    {[16, 10, 16, 8].map((h, i) => (
+                                        <View
+                                            key={i}
+                                            style={[
+                                                styles.patternBar,
+                                                { height: h, backgroundColor: theme.colors.textSecondary },
+                                            ]}
+                                        />
+                                    ))}
+                                </View>
+                            </G2View>
                             <View style={styles.optionTextWrap}>
                                 <Text
                                     style={[
@@ -401,7 +417,7 @@ export function StepActivityVariation({
 
                 {mode === "pick-diff" && (
                     <View style={{ gap: 14 }}>
-                        <View
+                        <G2View
                             style={[
                                 styles.sectionCard,
                                 {
@@ -429,13 +445,10 @@ export function StepActivityVariation({
                                                 styles.dayTile,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primarySoft
-                                                        : theme.colors.surface,
-                                                    borderColor: active
-                                                        ? theme.colors.primary
-                                                        : theme.colors.divider,
+                                                        ? actSoftBg
+                                                        : theme.colors.surfaceMuted,
                                                 },
-                                                pressed && { transform: [{ translateY: 2 }] },
+                                                pressed && { transform: [{ scale: 0.94 }] },
                                             ]}
                                             accessibilityRole="checkbox"
                                             accessibilityState={{ checked: active }}
@@ -444,7 +457,7 @@ export function StepActivityVariation({
                                             <Text
                                                 style={{
                                                     color: active
-                                                        ? theme.colors.primaryText
+                                                        ? actColor
                                                         : theme.colors.textSecondary,
                                                     fontFamily: theme.fonts.bold,
                                                     fontSize: 13,
@@ -454,28 +467,21 @@ export function StepActivityVariation({
                                             </Text>
                                             <View
                                                 style={[
-                                                    styles.dayTileIndicator,
+                                                    styles.dayTileBar,
                                                     {
+                                                        height: active ? 18 : 6,
                                                         backgroundColor: active
-                                                            ? theme.colors.primary
-                                                            : theme.colors.surfaceMuted,
+                                                            ? actColor
+                                                            : theme.colors.divider,
                                                     },
                                                 ]}
-                                            >
-                                                {active ? (
-                                                    <Ionicons
-                                                        name="checkmark"
-                                                        size={10}
-                                                        color={theme.colors.onPrimary}
-                                                    />
-                                                ) : null}
-                                            </View>
+                                            />
                                         </Pressable>
                                     );
                                 })}
                             </View>
 
-                            <View
+                            <G2View
                                 style={[
                                     styles.toggleRow,
                                     {
@@ -493,22 +499,22 @@ export function StepActivityVariation({
                                     Not on this day
                                 </Text>
                                 <AppSwitch value={notOnDay} onValueChange={setNotOnDay} />
-                            </View>
+                            </G2View>
 
                             {!notOnDay && (
                                 <>
-                                    <View
+                                    <G2View
                                         style={[styles.timeTabRow, { backgroundColor: theme.colors.surfaceMuted }]}
                                         onLayout={(e) => setToggleWidth(e.nativeEvent.layout.width)}
                                     >
                                         {pillWidth > 0 && (
-                                            <Animated.View
+                                            <AnimatedG2View
                                                 pointerEvents="none"
                                                 style={[
                                                     styles.slidingPill,
                                                     {
                                                         width: pillWidth,
-                                                        backgroundColor: theme.colors.primary,
+                                                        backgroundColor: taskAccent.fill,
                                                     },
                                                     slidingPillStyle,
                                                 ]}
@@ -529,7 +535,7 @@ export function StepActivityVariation({
                                                     fontSize: 11,
                                                     color:
                                                         timeTab === "start"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                     fontFamily: theme.fonts.medium,
                                                 }}
@@ -541,7 +547,7 @@ export function StepActivityVariation({
                                                     fontSize: 16,
                                                     color:
                                                         timeTab === "start"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontVariant: ["tabular-nums"],
@@ -566,7 +572,7 @@ export function StepActivityVariation({
                                                     fontSize: 11,
                                                     color:
                                                         timeTab === "end"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                     fontFamily: theme.fonts.medium,
                                                 }}
@@ -578,7 +584,7 @@ export function StepActivityVariation({
                                                     fontSize: 16,
                                                     color:
                                                         timeTab === "end"
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontVariant: ["tabular-nums"],
@@ -587,9 +593,9 @@ export function StepActivityVariation({
                                                 {minutesToTime12h((diffStart + diffDur) % 1440)}
                                             </Text>
                                         </Pressable>
-                                    </View>
+                                    </G2View>
 
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.pickerWrap,
                                             { backgroundColor: theme.colors.surfaceMuted },
@@ -613,16 +619,16 @@ export function StepActivityVariation({
                                             showQuickChips={false}
                                             showPreviewBadge={false}
                                         />
-                                    </View>
+                                    </G2View>
                                 </>
                             )}
-                        </View>
+                        </G2View>
 
                         <View style={styles.linkPair}>
                             <Pressable onPress={() => applySplit(false)} style={{ paddingVertical: 6 }}>
                                 <Text
                                     style={{
-                                        color: theme.colors.primaryText,
+                                        color: actColor,
                                         fontFamily: theme.fonts.bold,
                                         fontSize: 13,
                                     }}
@@ -647,7 +653,7 @@ export function StepActivityVariation({
                 )}
 
                 {mode === "per-day" && (
-                    <View
+                    <G2View
                         style={[
                             styles.groupedList,
                             {
@@ -676,22 +682,22 @@ export function StepActivityVariation({
                                         },
                                     ]}
                                 >
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.perDayBadge,
-                                            { backgroundColor: theme.colors.primarySoft },
+                                            { backgroundColor: taskAccent.soft },
                                         ]}
                                     >
                                         <Text
                                             style={{
-                                                color: theme.colors.primaryText,
+                                                color: taskAccent.text,
                                                 fontFamily: theme.fonts.bold,
                                                 fontSize: 12,
                                             }}
                                         >
                                             {DAY_LABELS[day]}
                                         </Text>
-                                    </View>
+                                    </G2View>
 
                                     <View style={{ flex: 1 }}>
                                         <Text
@@ -721,7 +727,7 @@ export function StepActivityVariation({
                                         >
                                             <Text
                                                 style={{
-                                                    color: theme.colors.primaryText,
+                                                    color: taskAccent.text,
                                                     fontFamily: theme.fonts.medium,
                                                     fontSize: 12,
                                                 }}
@@ -733,7 +739,7 @@ export function StepActivityVariation({
                                 </View>
                             );
                         })}
-                    </View>
+                    </G2View>
                 )}
             </ScrollView>
 
@@ -759,6 +765,8 @@ export function StepActivityVariation({
                     }
                 }}
                 nextLabel={mode === "ask" ? "Same every day" : "Looks good"}
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
         </View>
     );
@@ -769,8 +777,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24 },
     sectionCard: {
         borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         padding: 18,
         gap: 14,
     },
@@ -779,8 +786,7 @@ const styles = StyleSheet.create({
     },
     summaryCard: {
         borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     summaryGradient: {
@@ -805,7 +811,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 6,
         borderRadius: 999,
-        borderWidth: 1,
         flexShrink: 0,
     },
     summaryTimeText: {
@@ -822,6 +827,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 28,
         borderRadius: 9,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -832,8 +838,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         borderRadius: 20,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         padding: 16,
         gap: 14,
     },
@@ -841,9 +846,20 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
+    },
+    patternBarsRow: {
+        flexDirection: "row",
+        alignItems: "flex-end",
+        gap: 3,
+        height: 18,
+    },
+    patternBar: {
+        width: 3.5,
+        borderRadius: 999,
     },
     optionTextWrap: {
         flex: 1,
@@ -856,18 +872,14 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 66,
         borderRadius: 18,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
     },
-    dayTileIndicator: {
-        width: 16,
-        height: 16,
+    dayTileBar: {
+        width: 14,
         borderRadius: 999,
-        alignItems: "center",
-        justifyContent: "center",
     },
     toggleRow: {
         flexDirection: "row",
@@ -876,6 +888,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: themeTokens.borderRadius.lg,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     timeTabRow: {
@@ -884,6 +897,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         padding: 4,
         borderRadius: themeTokens.borderRadius.lg,
+        borderCurve: "continuous",
     },
     slidingPill: {
         position: "absolute",
@@ -891,21 +905,22 @@ const styles = StyleSheet.create({
         bottom: 4,
         left: 4,
         borderRadius: themeTokens.borderRadius.lg,
+        borderCurve: "continuous",
     },
     timeTab: {
         flex: 1,
         paddingHorizontal: 12,
         paddingVertical: 8,
         borderRadius: themeTokens.borderRadius.lg,
+        borderCurve: "continuous",
         borderWidth: 0,
         zIndex: 1,
     },
-    pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, paddingVertical: 8 },
+    pickerWrap: { alignItems: "center", borderRadius: themeTokens.borderRadius.lg, borderCurve: "continuous", paddingVertical: 8 },
     linkPair: { alignItems: "center", gap: 6 },
     groupedList: {
         borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     perDayRow: {
@@ -919,6 +934,7 @@ const styles = StyleSheet.create({
         width: 40,
         height: 36,
         borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },

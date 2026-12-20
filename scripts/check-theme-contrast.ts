@@ -124,6 +124,14 @@ function evaluateTheme(source: string, accent: string, mode: "light" | "dark"): 
       passed: false,
     },
     {
+      name: "text vs surfaceElevated",
+      colorA: colors.text,
+      colorB: colors.surfaceElevated,
+      minRequired: 4.5,
+      ratio: contrastRatio(colors.text, colors.surfaceElevated),
+      passed: false,
+    },
+    {
       name: "textSecondary vs background",
       colorA: colors.textSecondary,
       colorB: colors.background,
@@ -137,6 +145,22 @@ function evaluateTheme(source: string, accent: string, mode: "light" | "dark"): 
       colorB: colors.surface,
       minRequired: 4.5,
       ratio: contrastRatio(colors.textSecondary, colors.surface),
+      passed: false,
+    },
+    {
+      name: "textSecondary vs surfaceElevated",
+      colorA: colors.textSecondary,
+      colorB: colors.surfaceElevated,
+      minRequired: 4.5,
+      ratio: contrastRatio(colors.textSecondary, colors.surfaceElevated),
+      passed: false,
+    },
+    {
+      name: "textSecondary vs primarySoft",
+      colorA: colors.textSecondary,
+      colorB: colors.primarySoft,
+      minRequired: 4.5,
+      ratio: contrastRatio(colors.textSecondary, colors.primarySoft),
       passed: false,
     },
     {

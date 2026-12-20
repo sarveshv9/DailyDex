@@ -1,14 +1,16 @@
 import React from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import { useTheme } from "../../context/ThemeContext";
+import { hexToRgba } from "../../utils/color";
 
 export interface SetupStepHeaderProps {
     eyebrow?: string;
     title: string;
     subtitle?: string;
     icon?: keyof typeof Ionicons.glyphMap;
+    accentColor?: string;
+    accentSoftColor?: string;
     onSkip?: () => void;
     skipLabel?: string;
     gradientHero?: boolean;
@@ -20,41 +22,45 @@ export interface SetupStepHeaderProps {
  * speech-bubble prompt always gets full width without awkward gaps.
  */
 export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
+    eyebrow,
     title,
     subtitle,
     icon = "sparkles",
+    accentColor,
+    accentSoftColor,
     onSkip,
     skipLabel = "Skip",
 }) => {
     const { theme } = useTheme();
+    const badgeColor = accentColor ?? theme.colors.textSecondary;
+    const badgeSoftBg = accentSoftColor
+        ?? (accentColor
+            ? hexToRgba(accentColor, theme.isDarkMode ? 0.13 : 0.08)
+            : theme.colors.surfaceMuted);
 
     return (
-        <Animated.View entering={FadeInDown.duration(260)} style={styles.wrapper}>
+        <View style={styles.wrapper}>
             <View style={styles.topRow}>
                 <View
                     style={[
-                        styles.companionBubble,
-                        {
-                            backgroundColor: theme.colors.primarySoft,
-                            borderColor: theme.colors.primary,
-                        },
-                        Platform.select({
-                            ios: {
-                                shadowColor: theme.colors.primary,
-                                shadowOffset: { width: 0, height: 3 },
-                                shadowOpacity: 0.16,
-                                shadowRadius: 6,
-                            },
-                            android: { elevation: 2 },
-                            web: { boxShadow: "0 3px 10px rgba(0,0,0,0.06)" },
-                        }),
+                        styles.contextPill,
+                        { backgroundColor: badgeSoftBg },
                     ]}
                 >
                     <Ionicons
                         name={icon}
-                        size={20}
-                        color={theme.colors.primaryText}
+                        size={15}
+                        color={badgeColor}
                     />
+                    <Text
+                        style={[
+                            styles.eyebrowText,
+                            { color: badgeColor, fontFamily: theme.fonts.bold },
+                        ]}
+                        numberOfLines={1}
+                    >
+                        {eyebrow || "Your routine"}
+                    </Text>
                 </View>
 
                 {onSkip ? (
@@ -86,25 +92,7 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                 ) : null}
             </View>
 
-            <View
-                style={[
-                    styles.speechBubble,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderColor: theme.colors.border,
-                    },
-                    Platform.select({
-                        ios: {
-                            shadowColor: "#000",
-                            shadowOffset: { width: 0, height: 2 },
-                            shadowOpacity: theme.isDarkMode ? 0.2 : 0.04,
-                            shadowRadius: 6,
-                        },
-                        android: { elevation: 1 },
-                        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
-                    }),
-                ]}
-            >
+            <View style={styles.titleBlock}>
                 <Text
                     style={[
                         styles.title,
@@ -130,49 +118,50 @@ export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
                     </Text>
                 ) : null}
             </View>
-        </Animated.View>
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
     wrapper: {
-        marginBottom: 16,
-        gap: 8,
+        marginBottom: 18,
+        gap: 12,
     },
     topRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: 10,
     },
-    companionBubble: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        borderWidth: 2,
+    contextPill: {
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
+        gap: 7,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 999,
+        flexShrink: 1,
     },
-    speechBubble: {
-        width: "100%",
-        borderRadius: 20,
-        borderTopLeftRadius: 6,
-        borderWidth: 1,
-        paddingHorizontal: 16,
-        paddingVertical: 13,
-        gap: 4,
+    eyebrowText: {
+        fontSize: 12,
+        letterSpacing: 0.2,
+    },
+    titleBlock: {
+        gap: 6,
+        paddingHorizontal: 2,
     },
     title: {
-        fontSize: 20,
-        lineHeight: 25,
-        letterSpacing: -0.3,
+        fontSize: 26,
+        lineHeight: 32,
+        letterSpacing: -0.6,
     },
     subtitle: {
-        fontSize: 13,
-        lineHeight: 18,
+        fontSize: 14,
+        lineHeight: 20,
     },
     skipBtn: {
         paddingHorizontal: 12,
-        paddingVertical: 7,
+        paddingVertical: 6,
         borderRadius: 999,
     },
     skipText: {

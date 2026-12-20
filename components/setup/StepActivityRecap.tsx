@@ -3,7 +3,6 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
@@ -20,6 +19,8 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { TimePicker } from "../ui/TimePicker";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow, getSetupTaskAccent } from "./setupStyles";
+import { G2View } from "../ui/G2View";
 
 const DAY_SHORT: Record<DayIndex, string> = {
     0: "Sun",
@@ -86,13 +87,15 @@ export function StepActivityRecap({
 
     const primarySlot = activity.slots[0];
     const allDays = Array.from(new Set(activity.slots.flatMap((s) => s.days)));
-    const primaryDaysLabel = allDays.length > 0 ? formatDaysList(allDays) : "—";
+    const primaryDaysLabel = allDays.length > 0 ? formatDaysList(allDays) : "Not set";
     const primaryStart = primarySlot?.start ?? 9 * 60;
     const primaryDuration = primarySlot?.duration ?? 60;
     const primaryEnd = (primaryStart + primaryDuration) % 1440;
     const primaryTimeLabel = `${minutesToTime12h(primaryStart)} → ${minutesToTime12h(primaryEnd)}`;
-    const accentColor = getCategoryColor(activity.imageKey, theme.isDarkMode) ?? theme.colors.primary;
-    const softTint = getSoftTint(accentColor, theme.isDarkMode ? "dark" : "light");
+    const taskAccent = getSetupTaskAccent(theme, activity.imageKey, activity.title);
+    const accentColor = taskAccent.text;
+    const softTint = taskAccent.soft;
+    const actColor = taskAccent.text;
     const iconName = getRoutineIcon(activity.imageKey);
     const WEEK_PILLS: { day: DayIndex; label: string }[] = [
         { day: 1, label: "M" },
@@ -125,16 +128,8 @@ export function StepActivityRecap({
         onConfirm(confirmed);
     };
 
-    const cardElevation = Platform.select({
-        ios: {
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 10px rgba(0,0,0,0.04)" },
-    });
+    const actIcon = getRoutineIcon(activity.imageKey || "checkmark-circle-outline");
+    const cardElevation = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <View style={styles.container}>
@@ -146,7 +141,9 @@ export function StepActivityRecap({
                 <SetupStepHeader
                     eyebrow={`${activity.title} · ${activityIndex + 1} of ${totalActivities}`}
                     title="Does this look right?"
-                    icon="checkmark-circle-outline"
+                    icon={actIcon}
+                    accentColor={actColor}
+                    accentSoftColor={softTint}
                     gradientHero={false}
                     onSkip={() => {
                         Haptics.softAsync();
@@ -155,7 +152,7 @@ export function StepActivityRecap({
                     skipLabel="Skip All"
                 />
 
-                <View
+                <G2View
                     style={[
                         styles.recapCard,
                         {
@@ -166,16 +163,17 @@ export function StepActivityRecap({
                     ]}
                 >
                     <LinearGradient
-                        colors={[theme.colors.primarySoft, theme.colors.surface]}
-                        start={{ x: 0.1, y: 0 }}
-                        end={{ x: 0.2, y: 0.95 }}
+                        colors={[softTint, theme.colors.surface]}
+                        locations={[0, 1]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
                         style={styles.recapGradient}
                     >
                         <View style={styles.recapHeader}>
                             <View style={styles.recapTitleRow}>
-                                <View style={[styles.recapIconSquircle, { backgroundColor: softTint }]}>
+                                <G2View style={[styles.recapIconSquircle, { backgroundColor: softTint }]}>
                                     <Ionicons name={iconName} size={22} color={accentColor} />
-                                </View>
+                                </G2View>
                                 <View style={{ flex: 1, gap: 2 }}>
                                     <Text
                                         style={[
@@ -202,14 +200,14 @@ export function StepActivityRecap({
                                     styles.durationBadge,
                                     {
                                         backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.primary,
+                                        borderColor: taskAccent.text,
                                     },
                                 ]}
                             >
                                 <Text
                                     style={[
                                         styles.durationBadgeText,
-                                        { color: theme.colors.primaryText, fontFamily: theme.fonts.bold },
+                                        { color: taskAccent.text, fontFamily: theme.fonts.bold },
                                     ]}
                                 >
                                     {formatDuration(primaryDuration)}
@@ -224,10 +222,10 @@ export function StepActivityRecap({
                                     { backgroundColor: theme.colors.surface, alignSelf: "flex-start" },
                                 ]}
                             >
-                                <Ionicons name="mic-outline" size={12} color={theme.colors.primaryText} />
+                                <Ionicons name="mic-outline" size={12} color={taskAccent.text} />
                                 <Text
                                     style={{
-                                        color: theme.colors.primaryText,
+                                        color: taskAccent.text,
                                         fontFamily: theme.fonts.bold,
                                         fontSize: 11,
                                     }}
@@ -238,7 +236,7 @@ export function StepActivityRecap({
                         )}
 
                         {/* Single-line Time Bar(s) + 7-Day Strip */}
-                        <View
+                        <G2View
                             style={[
                                 styles.recapInfoCard,
                                 {
@@ -261,18 +259,18 @@ export function StepActivityRecap({
                                             />
                                         )}
                                         <View style={styles.timeLineRow}>
-                                            <View
+                                            <G2View
                                                 style={[
                                                     styles.metaIconBadge,
-                                                    { backgroundColor: theme.colors.primarySoft },
+                                                    { backgroundColor: taskAccent.soft },
                                                 ]}
                                             >
                                                 <Ionicons
                                                     name="time-outline"
                                                     size={14}
-                                                    color={theme.colors.primaryText}
+                                                    color={taskAccent.text}
                                                 />
-                                            </View>
+                                            </G2View>
                                             <View style={styles.timeLineContent}>
                                                 <Text
                                                     numberOfLines={1}
@@ -314,13 +312,13 @@ export function StepActivityRecap({
                                 {WEEK_PILLS.map((d) => {
                                     const active = allDays.includes(d.day);
                                     return (
-                                        <View
+                                        <G2View
                                             key={d.day}
                                             style={[
                                                 styles.weekDot,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.fill
                                                         : theme.colors.surfaceMuted,
                                                 },
                                             ]}
@@ -330,7 +328,7 @@ export function StepActivityRecap({
                                                     styles.weekDotText,
                                                     {
                                                         color: active
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                         fontFamily: active
                                                             ? theme.fonts.bold
@@ -340,14 +338,14 @@ export function StepActivityRecap({
                                             >
                                                 {d.label}
                                             </Text>
-                                        </View>
+                                        </G2View>
                                     );
                                 })}
                             </View>
-                        </View>
+                        </G2View>
 
                         {uncertainFields.length > 0 && (
-                            <View
+                            <G2View
                                 style={[
                                     styles.uncertainBox,
                                     {
@@ -371,13 +369,13 @@ export function StepActivityRecap({
                                 >
                                     Please check {uncertainFields.join(" & ")} before confirming.
                                 </Text>
-                            </View>
+                            </G2View>
                         )}
                     </LinearGradient>
-                </View>
+                </G2View>
 
                 {/* Grouped Settings-Style Card: Flexibility + Edit Links */}
-                <View
+                <G2View
                     style={[
                         styles.groupedCard,
                         {
@@ -396,18 +394,18 @@ export function StepActivityRecap({
                             },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="swap-horizontal-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
-                        </View>
+                        </G2View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text
                                 numberOfLines={1}
@@ -434,6 +432,10 @@ export function StepActivityRecap({
                         </View>
                         <AppSwitch
                             value={isFlexible}
+                            trackColor={{
+                                false: theme.colors.switchTrackOff,
+                                true: taskAccent.fill,
+                            }}
                             onValueChange={(val) => {
                                 onUpdateActivity({
                                     ...activity,
@@ -458,18 +460,18 @@ export function StepActivityRecap({
                             },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="calendar-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             numberOfLines={1}
                             style={[
@@ -513,18 +515,18 @@ export function StepActivityRecap({
                             },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="time-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             numberOfLines={1}
                             style={[
@@ -568,18 +570,18 @@ export function StepActivityRecap({
                             { opacity: pressed ? 0.7 : 1 },
                         ]}
                     >
-                        <View
+                        <G2View
                             style={[
                                 styles.iconTile,
-                                { backgroundColor: theme.colors.primarySoft },
+                                { backgroundColor: theme.colors.surfaceMuted },
                             ]}
                         >
                             <Ionicons
                                 name="options-outline"
                                 size={18}
-                                color={theme.colors.primaryText}
+                                color={theme.colors.textSecondary}
                             />
-                        </View>
+                        </G2View>
                         <Text
                             numberOfLines={1}
                             style={[
@@ -595,14 +597,16 @@ export function StepActivityRecap({
                             color={theme.colors.textSecondary}
                         />
                     </Pressable>
-                </View>
+                </G2View>
             </ScrollView>
 
             <SetupBottomBar
                 onBack={onBack}
                 onNext={handleConfirm}
                 nextLabel="Looks right"
-                nextIcon={<Ionicons name="checkmark" size={18} color={theme.colors.onPrimary} />}
+                nextIcon={<Ionicons name="checkmark" size={18} color={taskAccent.onFill} />}
+                accentColor={taskAccent.fill}
+                accentTextColor={taskAccent.onFill}
             />
 
             {/* Inline Edit Days Sheet */}
@@ -632,7 +636,7 @@ export function StepActivityRecap({
                                                     styles.sheetSlotPill,
                                                     {
                                                         backgroundColor: selected
-                                                            ? theme.colors.primary
+                                                            ? taskAccent.fill
                                                             : theme.colors.surfaceMuted,
                                                     },
                                                 ]}
@@ -640,7 +644,7 @@ export function StepActivityRecap({
                                                 <Text
                                                     style={{
                                                         color: selected
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                         fontFamily: theme.fonts.bold,
                                                         fontSize: 12,
@@ -677,10 +681,10 @@ export function StepActivityRecap({
                                                 styles.sheetDayTile,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primarySoft
+                                                        ? taskAccent.soft
                                                         : theme.colors.surface,
                                                     borderColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.text
                                                         : theme.colors.divider,
                                                 },
                                                 pressed && { transform: [{ translateY: 2 }] },
@@ -689,7 +693,7 @@ export function StepActivityRecap({
                                             <Text
                                                 style={{
                                                     color: active
-                                                        ? theme.colors.primaryText
+                                                        ? taskAccent.text
                                                         : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontSize: 14,
@@ -707,6 +711,8 @@ export function StepActivityRecap({
                                 variant="primary"
                                 size="lg"
                                 fullWidth
+                                style={{ backgroundColor: taskAccent.fill }}
+                                textStyle={{ color: taskAccent.onFill }}
                                 onPress={() => setEditSheet(null)}
                             />
                         </View>
@@ -742,7 +748,7 @@ export function StepActivityRecap({
                                                     styles.sheetSlotPill,
                                                     {
                                                         backgroundColor: selected
-                                                            ? theme.colors.primary
+                                                            ? taskAccent.fill
                                                             : theme.colors.surfaceMuted,
                                                     },
                                                 ]}
@@ -750,7 +756,7 @@ export function StepActivityRecap({
                                                 <Text
                                                     style={{
                                                         color: selected
-                                                            ? theme.colors.onPrimary
+                                                            ? taskAccent.onFill
                                                             : theme.colors.textSecondary,
                                                         fontFamily: theme.fonts.bold,
                                                         fontSize: 12,
@@ -772,14 +778,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "start" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "start" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "start"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -795,14 +801,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "end" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "end" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "end"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -813,7 +819,7 @@ export function StepActivityRecap({
                                 </Pressable>
                             </View>
 
-                            <View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                            <G2View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
                                 <TimePicker
                                     value={minutesToTime12h(
                                         sheetTimeTab === "start" ? activeSlot.start : slotEnd
@@ -830,7 +836,7 @@ export function StepActivityRecap({
                                         } else {
                                             let nextDur = pickedMin - activeSlot.start;
                                             if (nextDur <= 0) nextDur += 1440;
-                                            nextDur = Math.max(15, Math.min(23 * 60 + 45, nextDur));
+                                            nextDur = Math.max(5, Math.min(23 * 60 + 45, nextDur));
                                             onUpdateActivity({
                                                 ...activity,
                                                 slots: activity.slots.map((s, idx) =>
@@ -842,13 +848,15 @@ export function StepActivityRecap({
                                     showQuickChips={false}
                                     showPreviewBadge={false}
                                 />
-                            </View>
+                            </G2View>
 
                             <Button
                                 title="Done"
                                 variant="primary"
                                 size="lg"
                                 fullWidth
+                                style={{ backgroundColor: taskAccent.fill }}
+                                textStyle={{ color: taskAccent.onFill }}
                                 onPress={() => setEditSheet(null)}
                             />
                         </View>
@@ -924,12 +932,12 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetSlotPill,
-                                        { backgroundColor: theme.colors.primarySoft },
+                                        { backgroundColor: taskAccent.soft },
                                     ]}
                                 >
                                     <Text
                                         style={{
-                                            color: theme.colors.primaryText,
+                                            color: taskAccent.text,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 12,
                                         }}
@@ -962,10 +970,10 @@ export function StepActivityRecap({
                                                 styles.sheetDayTile,
                                                 {
                                                     backgroundColor: active
-                                                        ? theme.colors.primarySoft
+                                                        ? taskAccent.soft
                                                         : theme.colors.surface,
                                                     borderColor: active
-                                                        ? theme.colors.primary
+                                                        ? taskAccent.text
                                                         : theme.colors.divider,
                                                 },
                                                 pressed && { transform: [{ translateY: 2 }] },
@@ -974,7 +982,7 @@ export function StepActivityRecap({
                                             <Text
                                                 style={{
                                                     color: active
-                                                        ? theme.colors.primaryText
+                                                        ? taskAccent.text
                                                         : theme.colors.text,
                                                     fontFamily: theme.fonts.bold,
                                                     fontSize: 14,
@@ -995,14 +1003,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "start" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "start" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "start"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -1018,14 +1026,14 @@ export function StepActivityRecap({
                                     }}
                                     style={[
                                         styles.sheetTab,
-                                        sheetTimeTab === "end" && { backgroundColor: theme.colors.primary },
+                                        sheetTimeTab === "end" && { backgroundColor: taskAccent.fill },
                                     ]}
                                 >
                                     <Text
                                         style={{
                                             color:
                                                 sheetTimeTab === "end"
-                                                    ? theme.colors.onPrimary
+                                                    ? taskAccent.onFill
                                                     : theme.colors.textSecondary,
                                             fontFamily: theme.fonts.bold,
                                             fontSize: 13,
@@ -1036,7 +1044,7 @@ export function StepActivityRecap({
                                 </Pressable>
                             </View>
 
-                            <View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+                            <G2View style={[styles.sheetPickerWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
                                 <TimePicker
                                     value={minutesToTime12h(
                                         sheetTimeTab === "start" ? activeSlot.start : slotEnd
@@ -1053,7 +1061,7 @@ export function StepActivityRecap({
                                         } else {
                                             let nextDur = pickedMin - activeSlot.start;
                                             if (nextDur <= 0) nextDur += 1440;
-                                            nextDur = Math.max(15, Math.min(23 * 60 + 45, nextDur));
+                                            nextDur = Math.max(5, Math.min(23 * 60 + 45, nextDur));
                                             onUpdateActivity({
                                                 ...activity,
                                                 slots: activity.slots.map((s, idx) =>
@@ -1065,7 +1073,7 @@ export function StepActivityRecap({
                                     showQuickChips={false}
                                     showPreviewBadge={false}
                                 />
-                            </View>
+                            </G2View>
 
                             {activity.slots.length > 1 && (
                                 <Button
@@ -1086,6 +1094,8 @@ export function StepActivityRecap({
                                 variant="primary"
                                 size="lg"
                                 fullWidth
+                                style={{ backgroundColor: taskAccent.fill }}
+                                textStyle={{ color: taskAccent.onFill }}
                                 onPress={() => setEditSheet(null)}
                             />
                         </View>
@@ -1101,8 +1111,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 24, gap: 14 },
     recapCard: {
         borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     recapGradient: {
@@ -1125,6 +1134,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1134,7 +1144,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 11,
         paddingVertical: 5,
         borderRadius: 999,
-        borderWidth: 1.5,
     },
     durationBadgeText: {
         fontSize: 12,
@@ -1150,7 +1159,7 @@ const styles = StyleSheet.create({
     },
     recapInfoCard: {
         borderRadius: 18,
-        borderWidth: 1.5,
+        borderCurve: "continuous",
         padding: 14,
         gap: 12,
     },
@@ -1195,6 +1204,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1205,6 +1215,7 @@ const styles = StyleSheet.create({
         width: 26,
         height: 26,
         borderRadius: 8,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1214,12 +1225,12 @@ const styles = StyleSheet.create({
         gap: 8,
         padding: 10,
         borderRadius: themeTokens.borderRadius.md,
+        borderCurve: "continuous",
         borderLeftWidth: 3,
     },
     groupedCard: {
         borderRadius: 24,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     settingsRow: {
@@ -1233,6 +1244,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1267,8 +1279,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 52,
         borderRadius: 14,
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1287,6 +1298,7 @@ const styles = StyleSheet.create({
     },
     sheetPickerWrap: {
         borderRadius: 18,
+        borderCurve: "continuous",
         paddingVertical: 8,
         alignItems: "center",
     },

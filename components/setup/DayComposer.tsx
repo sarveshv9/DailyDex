@@ -31,6 +31,7 @@ import {
     WEEKDAYS,
     WEEKENDS,
 } from "../../utils/setupDraft";
+import { G2View } from "../ui/G2View";
 
 interface DayComposerProps {
     wakeTime: string;
@@ -229,6 +230,7 @@ export function DayComposer({
         lastSubmitRef.current = now;
 
         if (isListening) stopDictation();
+        else if (isPreparing) cancelDictation();
         const trimmed = text.trim();
         if (!trimmed) return;
         Keyboard.dismiss();
@@ -252,7 +254,7 @@ export function DayComposer({
         <>
             <View style={[styles.headerRow, { borderBottomColor: theme.colors.divider }]}>
                 <View style={styles.headerLeft}>
-                    <View
+                    <G2View
                         style={[
                             styles.headerIconSquircle,
                             { backgroundColor: theme.colors.primarySoft },
@@ -263,7 +265,7 @@ export function DayComposer({
                             size={15}
                             color={theme.colors.primaryText}
                         />
-                    </View>
+                    </G2View>
                     <Text
                         style={[
                             styles.headerLabel,
@@ -385,7 +387,7 @@ export function DayComposer({
 
     return (
         <View style={styles.wrapper}>
-            <View
+            <G2View
                 style={[
                     styles.box,
                     {
@@ -395,7 +397,7 @@ export function DayComposer({
                     },
                     Platform.select({
                         ios: {
-                            shadowColor: "#000",
+                            shadowColor: themeTokens.colors.shadow,
                             shadowOffset: { width: 0, height: 2 },
                             shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                             shadowRadius: 8,
@@ -407,16 +409,17 @@ export function DayComposer({
             >
                 {gradientSurface ? (
                     <LinearGradient
-                        colors={[theme.colors.primarySoft, theme.colors.surface]}
-                        start={{ x: 0.1, y: 0 }}
-                        end={{ x: 0.2, y: 0.95 }}
+                        colors={theme.gradients.hero}
+                        locations={theme.gradients.heroLocations}
+                        start={theme.gradients.direction.start}
+                        end={theme.gradients.direction.end}
                     >
                         {boxContent}
                     </LinearGradient>
                 ) : (
                     boxContent
                 )}
-            </View>
+            </G2View>
 
             {speechError && (
                 <Text
@@ -447,6 +450,7 @@ const styles = StyleSheet.create({
     wrapper: { gap: 6 },
     box: {
         borderRadius: 20,
+        borderCurve: "continuous",
         borderWidth: 0,
         overflow: "hidden",
     },
@@ -468,6 +472,7 @@ const styles = StyleSheet.create({
         width: 28,
         height: 28,
         borderRadius: 9,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },

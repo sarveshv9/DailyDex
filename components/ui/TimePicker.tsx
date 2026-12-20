@@ -9,6 +9,7 @@ import {
   WheelPickerOption,
   WheelPickerWrapper,
 } from "./WheelPicker";
+import { G2View } from "./G2View";
 
 export interface TimePickerProps {
   value: string;
@@ -91,7 +92,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   return (
     <View style={styles.container}>
       {showPreviewBadge ? (
-        <View
+        <G2View
           style={[
             shared.badge,
             styles.previewBadge,
@@ -102,7 +103,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           <Text style={[shared.badgeText, styles.previewText]}>
             {value || "8:00 AM"}
           </Text>
-        </View>
+        </G2View>
       ) : null}
 
       <WheelPickerWrapper theme={theme}>
@@ -205,6 +206,7 @@ const getStyles = (theme: Theme) => {
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 16,
+      borderCurve: "continuous",
       borderWidth: 1,
       marginBottom: theme.spacing.sm,
     },

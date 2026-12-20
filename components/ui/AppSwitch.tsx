@@ -1,11 +1,21 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import {
-  Animated,
   Pressable,
   StyleProp,
   StyleSheet,
   ViewStyle,
 } from "react-native";
+import Animated, {
+  interpolate,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
+import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 
@@ -26,23 +36,22 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
   value,
   onValueChange,
   trackColor,
-  thumbColor = "#FFFFFF",
+  thumbColor = themeTokens.colors.white,
   disabled = false,
   style,
   accessibilityLabel,
 }) => {
   const { theme } = useTheme();
   const { selection } = useAppHaptics();
-  const [animatedValue] = useState(() => new Animated.Value(value ? 1 : 0));
+  const reducedMotion = useReducedMotion();
+  const progress = useSharedValue(value ? 1 : 0);
 
   useEffect(() => {
-    Animated.spring(animatedValue, {
-      toValue: value ? 1 : 0,
-      useNativeDriver: false,
-      friction: 8,
-      tension: 60,
-    }).start();
-  }, [value, animatedValue]);
+    const target = value ? 1 : 0;
+    progress.value = reducedMotion
+      ? withTiming(target, { duration: MOTION.duration.instant })
+      : withSpring(target, MOTION.spring.snappy);
+  }, [value, progress, reducedMotion]);
 
   const handlePress = () => {
     if (disabled) return;
@@ -50,19 +59,16 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
     onValueChange(!value);
   };
 
-  const offTrack =
-    trackColor?.false ?? (theme.isDarkMode ? "#3F3F46" : "#D4D4D8");
+  const offTrack = trackColor?.false ?? theme.colors.switchTrackOff;
   const onTrack = trackColor?.true ?? theme.colors.primary;
 
-  const backgroundColor = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [offTrack, onTrack],
-  });
+  const trackAnimatedStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(progress.value, [0, 1], [offTrack, onTrack]),
+  }));
 
-  const translateX = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [2, 22],
-  });
+  const thumbAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(progress.value, [0, 1], [2, 22]) }],
+  }));
 
   return (
     <Pressable
@@ -78,14 +84,12 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
         style,
       ]}
     >
-      <Animated.View style={[styles.trackBackground, { backgroundColor }]}>
+      <Animated.View style={[styles.trackBackground, trackAnimatedStyle]}>
         <Animated.View
           style={[
             styles.thumb,
-            {
-              backgroundColor: thumbColor,
-              transform: [{ translateX }],
-            },
+            { backgroundColor: thumbColor },
+            thumbAnimatedStyle,
           ]}
         />
       </Animated.View>
@@ -112,7 +116,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    shadowColor: "#000000",
+    shadowColor: themeTokens.colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.22,
     shadowRadius: 2.5,

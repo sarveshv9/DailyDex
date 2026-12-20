@@ -31,6 +31,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button } from "../ui/Button";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { G2View } from "../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -343,7 +344,7 @@ export function StepTimelineReview({
                 />
 
                 {/* Mon - Sun Day Tabs + Tools Frame */}
-                <View
+                <G2View
                     style={[
                         styles.dayControlsCard,
                         {
@@ -352,7 +353,7 @@ export function StepTimelineReview({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                 shadowRadius: 8,
@@ -446,7 +447,7 @@ export function StepTimelineReview({
                             </Text>
                         </Pressable>
                     </View>
-                </View>
+                </G2View>
             </View>
 
             <ScrollView
@@ -454,7 +455,7 @@ export function StepTimelineReview({
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                <View
+                <G2View
                     style={[
                         styles.timelineFrame,
                         {
@@ -463,7 +464,7 @@ export function StepTimelineReview({
                         },
                         Platform.select({
                             ios: {
-                                shadowColor: "#000",
+                                shadowColor: themeTokens.colors.shadow,
                                 shadowOffset: { width: 0, height: 3 },
                                 shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
                                 shadowRadius: 8,
@@ -517,7 +518,7 @@ export function StepTimelineReview({
                             onAddCustom={openAddCustom}
                         />
                     )}
-                </View>
+                </G2View>
             </ScrollView>
 
             <SetupBottomBar onBack={onBack} onNext={onContinue} />
@@ -610,6 +611,7 @@ const styles = StyleSheet.create({
     header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
     dayControlsCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         padding: 12,
@@ -621,6 +623,7 @@ const styles = StyleSheet.create({
         minHeight: 50,
         paddingVertical: 7,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         alignItems: "center",
@@ -646,6 +649,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
     timelineFrame: {
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3.5,
         padding: 12,
@@ -653,6 +657,7 @@ const styles = StyleSheet.create({
     textAltRow: {
         padding: 14,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 2,
     },

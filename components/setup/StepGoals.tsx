@@ -13,7 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
@@ -35,6 +35,8 @@ import { Button } from "../ui/Button";
 import { ModalSheet } from "../ui/ModalSheet";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow } from "./setupStyles";
+import { G2View } from "../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -241,7 +243,7 @@ export function StepGoals({
 
     const cardShadow = Platform.select({
         ios: {
-            shadowColor: "#000",
+            shadowColor: themeTokens.colors.shadow,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
             shadowRadius: 8,
@@ -291,23 +293,18 @@ export function StepGoals({
                             }}
                             style={({ pressed }) => [
                                 styles.heroEntryOuter,
+                                getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md"),
                                 {
-                                    backgroundColor: theme.colors.primarySoft,
-                                    borderColor: theme.colors.primary,
-                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                    backgroundColor: theme.colors.surface,
+                                    transform: pressed ? [{ scale: 0.98 }] : [],
                                 },
                             ]}
                         >
-                            <LinearGradient
-                                colors={[theme.colors.primarySoft, theme.colors.surface]}
-                                start={{ x: 0.1, y: 0 }}
-                                end={{ x: 0.2, y: 0.95 }}
-                                style={styles.heroEntryGradient}
-                            >
+                            <View style={styles.heroEntryGradient}>
                                 <View style={styles.entryRow}>
-                                    <View style={[styles.iconSquircle, { backgroundColor: theme.colors.primary }]}>
-                                        <Ionicons name="sparkles-outline" size={20} color={theme.colors.onPrimary} />
-                                    </View>
+                                    <G2View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                        <Ionicons name="sparkles-outline" size={20} color={theme.colors.text} />
+                                    </G2View>
                                     <View style={styles.entryTextCol}>
                                         <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
                                             Yes, pick goals
@@ -318,9 +315,7 @@ export function StepGoals({
                                             Find open slots for what matters
                                         </Text>
                                     </View>
-                                    <View style={[styles.chevronPill, { backgroundColor: theme.colors.primary }]}>
-                                        <Ionicons name="chevron-forward" size={16} color={theme.colors.onPrimary} />
-                                    </View>
+                                    <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
                                 </View>
 
                                 <View style={[styles.entryDivider, { backgroundColor: theme.colors.divider }]} />
@@ -332,16 +327,14 @@ export function StepGoals({
                                             style={[
                                                 styles.previewChip,
                                                 {
-                                                    backgroundColor: theme.isDarkMode
-                                                        ? "rgba(255,255,255,0.08)"
-                                                        : "rgba(255,255,255,0.85)",
+                                                    backgroundColor: theme.colors.surfaceMuted,
                                                 },
                                             ]}
                                         >
                                             <Text
                                                 style={[
                                                     styles.previewChipText,
-                                                    { color: theme.colors.text, fontFamily: theme.fonts.medium },
+                                                    { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium },
                                                 ]}
                                             >
                                                 {label}
@@ -349,7 +342,7 @@ export function StepGoals({
                                         </View>
                                     ))}
                                 </View>
-                            </LinearGradient>
+                            </View>
                         </Pressable>
 
                         <Pressable
@@ -359,17 +352,17 @@ export function StepGoals({
                             }}
                             style={({ pressed }) => [
                                 styles.secondaryEntryCard,
+                                getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md"),
                                 {
                                     backgroundColor: theme.colors.surface,
-                                    borderColor: theme.colors.border,
-                                    transform: pressed ? [{ translateY: 2 }] : [],
+                                    transform: pressed ? [{ scale: 0.98 }] : [],
                                 },
                             ]}
                         >
                             <View style={styles.entryRow}>
-                                <View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <G2View style={[styles.iconSquircle, { backgroundColor: theme.colors.surfaceMuted }]}>
                                     <Ionicons name="arrow-forward" size={20} color={theme.colors.text} />
-                                </View>
+                                </G2View>
                                 <View style={styles.entryTextCol}>
                                     <Text style={[styles.choiceTitle, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
                                         Not right now
@@ -387,7 +380,7 @@ export function StepGoals({
                 )}
 
                 {subStep === "pick" && (
-                    <View
+                    <G2View
                         style={[
                             styles.sectionCard,
                             cardShadow,
@@ -409,10 +402,9 @@ export function StepGoals({
                                         normalizeActivityTitle(g.title) ===
                                         normalizeActivityTitle(preset.title)
                                 );
-                                const accentColor =
-                                    getCategoryColor(preset.imageKey, theme.isDarkMode) ??
-                                    theme.colors.primary;
-                                const softTint = getSoftTint(accentColor, mode);
+                                const taskAccent = getTaskAccent(theme, preset.imageKey || preset.title);
+                                const accentColor = taskAccent.text;
+                                const softTint = taskAccent.soft;
                                 const iconName = getRoutineIcon(preset.imageKey);
 
                                 return (
@@ -433,7 +425,7 @@ export function StepGoals({
                                         ]}
                                     >
                                         <View style={styles.goalPickTop}>
-                                            <View
+                                            <G2View
                                                 style={[
                                                     styles.goalPickIcon,
                                                     {
@@ -448,7 +440,7 @@ export function StepGoals({
                                                     size={16}
                                                     color={selected ? theme.colors.onPrimary : accentColor}
                                                 />
-                                            </View>
+                                            </G2View>
                                             <View
                                                 style={[
                                                     styles.durationPill,
@@ -518,7 +510,7 @@ export function StepGoals({
                                 ]}
                             >
                                 <View style={styles.goalPickTop}>
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.goalPickIcon,
                                             {
@@ -533,7 +525,7 @@ export function StepGoals({
                                             size={18}
                                             color={customOpen ? theme.colors.onPrimary : theme.colors.primary}
                                         />
-                                    </View>
+                                    </G2View>
                                     <View
                                         style={[
                                             styles.durationPill,
@@ -585,7 +577,7 @@ export function StepGoals({
                         </View>
 
                         {customOpen && (
-                            <View
+                            <G2View
                                 style={[
                                     styles.customRow,
                                     { backgroundColor: theme.colors.surfaceMuted },
@@ -624,11 +616,11 @@ export function StepGoals({
                                         Add
                                     </Text>
                                 </Pressable>
-                            </View>
+                            </G2View>
                         )}
 
                         {dupWarning && (
-                            <View
+                            <G2View
                                 style={[
                                     styles.dupCard,
                                     { backgroundColor: theme.colors.surfaceMuted },
@@ -654,13 +646,13 @@ export function StepGoals({
                                         </Text>
                                     </Pressable>
                                 </View>
-                            </View>
+                            </G2View>
                         )}
-                    </View>
+                    </G2View>
                 )}
 
                 {subStep === "freq" && currentGoal && (
-                    <View
+                    <G2View
                         style={[
                             styles.goalCard,
                             cardShadow,
@@ -775,7 +767,7 @@ export function StepGoals({
                                 );
                             })}
                         </View>
-                    </View>
+                    </G2View>
                 )}
 
                 {subStep === "window" && currentGoal && (
@@ -817,7 +809,7 @@ export function StepGoals({
                                     ]}
                                 >
                                     <View style={styles.bentoTopRow}>
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.goalPickIcon,
                                                 {
@@ -832,7 +824,7 @@ export function StepGoals({
                                                 size={18}
                                                 color={active ? theme.colors.onPrimary : theme.colors.textSecondary}
                                             />
-                                        </View>
+                                        </G2View>
                                         {active && (
                                             <Ionicons name="checkmark-circle" size={18} color={theme.colors.primary} />
                                         )}
@@ -854,7 +846,7 @@ export function StepGoals({
 
                 {subStep === "suggest" && (
                     <View style={{ gap: 14 }}>
-                        <View
+                        <G2View
                             style={[
                                 styles.sectionCard,
                                 cardShadow,
@@ -920,7 +912,7 @@ export function StepGoals({
                             </View>
 
                             {/* Ghost preview for selected day */}
-                            <View
+                            <G2View
                                 style={[
                                     styles.dayPreviewBox,
                                     { backgroundColor: theme.colors.surfaceMuted },
@@ -936,7 +928,7 @@ export function StepGoals({
                                     </Text>
                                 ))}
                                 {ghostPlacementsForDay.map(({ goal, placement }) => (
-                                    <View
+                                    <G2View
                                         key={placement.id}
                                         style={[
                                             styles.ghostBlock,
@@ -958,7 +950,7 @@ export function StepGoals({
                                             {placement.accepted ? "✓ Accepted: " : "Suggested: "}
                                             {goal.title} · {minutesToTime12h(placement.start)} ({placement.duration}m)
                                         </Text>
-                                    </View>
+                                    </G2View>
                                 ))}
                                 {expandedSelectedDay.blocks.length === 0 &&
                                     ghostPlacementsForDay.length === 0 && (
@@ -967,19 +959,18 @@ export function StepGoals({
                                             {minutesToTime12h(expandedSelectedDay.sleep)})
                                         </Text>
                                     )}
-                            </View>
-                        </View>
+                            </G2View>
+                        </G2View>
 
                         {/* Per-goal suggestion list */}
                         {draft.goals.map((goal) => {
-                            const accentColor =
-                                getCategoryColor(goal.imageKey, theme.isDarkMode) ??
-                                theme.colors.primary;
-                            const softTint = getSoftTint(accentColor, mode);
+                            const taskAccent = getTaskAccent(theme, goal.imageKey || goal.title);
+                            const accentColor = taskAccent.text;
+                            const softTint = taskAccent.soft;
                             const iconName = getRoutineIcon(goal.imageKey);
 
                             return (
-                                <View
+                                <G2View
                                     key={goal.id}
                                     style={[
                                         styles.goalSugCard,
@@ -988,9 +979,9 @@ export function StepGoals({
                                     ]}
                                 >
                                     <View style={styles.goalSugHeader}>
-                                        <View style={[styles.goalPickIcon, { backgroundColor: softTint }]}>
+                                        <G2View style={[styles.goalPickIcon, { backgroundColor: softTint }]}>
                                             <Ionicons name={iconName} size={16} color={accentColor} />
-                                        </View>
+                                        </G2View>
                                         <Text style={{ flex: 1, color: theme.colors.text, fontFamily: theme.fonts.bold, fontSize: 15 }}>
                                             {goal.title}
                                         </Text>
@@ -1094,7 +1085,7 @@ export function StepGoals({
                                             </View>
                                         </React.Fragment>
                                     ))}
-                                </View>
+                                </G2View>
                             );
                         })}
 
@@ -1181,7 +1172,7 @@ export function StepGoals({
             >
                 {moveTarget && (
                     <View style={{ gap: 14, paddingBottom: 8 }}>
-                        <View style={{ alignItems: "center", backgroundColor: theme.colors.surfaceMuted, borderRadius: 14, paddingVertical: 8 }}>
+                        <G2View style={{ alignItems: "center", backgroundColor: theme.colors.surfaceMuted, borderRadius: 14, borderCurve: "continuous", paddingVertical: 8 }}>
                             <TimePicker
                                 value={minutesToTime12h(moveTarget.placement.start)}
                                 onChange={(val: string) => {
@@ -1198,7 +1189,7 @@ export function StepGoals({
                                 showQuickChips={false}
                                 showPreviewBadge={false}
                             />
-                        </View>
+                        </G2View>
                         <Button
                             title="Save & Accept"
                             variant="primary"
@@ -1236,6 +1227,7 @@ const styles = StyleSheet.create({
     scrollContent: { paddingHorizontal: 22, paddingTop: 4, paddingBottom: 24 },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -1246,10 +1238,8 @@ const styles = StyleSheet.create({
         gap: 14,
     },
     heroEntryOuter: {
-        borderRadius: 20,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
-        overflow: "hidden",
+        borderRadius: 24,
+        borderCurve: "continuous",
     },
     heroEntryGradient: {
         padding: 20,
@@ -1289,13 +1279,13 @@ const styles = StyleSheet.create({
         fontSize: 12,
     },
     secondaryEntryCard: {
-        borderRadius: 20,
-        borderWidth: 1.5,
-        borderBottomWidth: 4,
+        borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
     },
     howItWorksCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -1308,6 +1298,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 11,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1331,6 +1322,7 @@ const styles = StyleSheet.create({
         minHeight: 148,
         padding: 18,
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 0,
         justifyContent: "space-between",
         gap: 14,
@@ -1344,6 +1336,7 @@ const styles = StyleSheet.create({
         width: 44,
         height: 44,
         borderRadius: 14,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1361,6 +1354,7 @@ const styles = StyleSheet.create({
     goalPickTile: {
         width: "48%",
         borderRadius: 20,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         padding: 14,
@@ -1377,6 +1371,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 11,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -1396,6 +1391,7 @@ const styles = StyleSheet.create({
         minHeight: 106,
         padding: 16,
         borderRadius: 20,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 4,
         justifyContent: "space-between",
@@ -1409,6 +1405,7 @@ const styles = StyleSheet.create({
         paddingLeft: 16,
         minHeight: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     customInput: { flex: 1, height: 38, fontSize: 15 },
@@ -1422,12 +1419,14 @@ const styles = StyleSheet.create({
     dupCard: {
         padding: 12,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 8,
     },
     goalCard: {
         padding: 18,
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 14,
     },
@@ -1462,6 +1461,7 @@ const styles = StyleSheet.create({
         gap: 12,
         padding: 16,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         minHeight: 58,
     },
@@ -1470,6 +1470,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 50,
         borderRadius: 14,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         borderBottomWidth: 3,
         alignItems: "center",
@@ -1484,6 +1485,7 @@ const styles = StyleSheet.create({
     dayPreviewBox: {
         padding: 12,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 6,
     },
@@ -1491,12 +1493,14 @@ const styles = StyleSheet.create({
         borderWidth: 1.5,
         borderStyle: "dashed",
         borderRadius: 8,
+        borderCurve: "continuous",
         paddingHorizontal: 10,
         paddingVertical: 6,
     },
     goalSugCard: {
         padding: 18,
         borderRadius: 24,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 10,
     },

@@ -15,15 +15,26 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState, useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View, Animated, Platform } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import { MOTION } from '../../constants/motion';
 import { Theme } from '../../styles/shared';
 import { useTheme } from '../../context/ThemeContext';
 import * as Haptics from '../../utils/haptics';
 import { RoutineItem, ICON_MAP, formatDuration, isWakeupOrSleep } from '../../utils/utils';
 import { themeTokens } from '../../constants/themeTokens';
+import { AnimatedCheckbox } from '../ui/AnimatedCheckbox';
 
-import { getCategoryColor, getSoftTint } from '../../constants/categoryColors';
+import { getTaskAccent } from '../../constants/categoryColors';
+import { G2View } from "../ui/G2View";
 
 export interface TimelineEventCardProps {
   item: RoutineItem;
@@ -36,6 +47,7 @@ export interface TimelineEventCardProps {
   breakDurationMinutes?: number;
   /** Overlap chain state */
   chainPosition?: 'none' | 'start' | 'middle' | 'end';
+  isCurrentOrNext?: boolean;
 }
 
 const NODE_SIZE = 44;
@@ -63,6 +75,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   showBreakBefore,
   breakDurationMinutes,
   chainPosition = 'none',
+  isCurrentOrNext = false,
 }) => {
   const { theme, isDarkMode } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme, isDarkMode), [theme, isDarkMode]);
@@ -80,21 +93,17 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   const title = routineData.task;
   const description = routineData.description?.trim();
 
-  // Mode-aware category habit color & soft tint
-  const categoryColor = useMemo(
-    () => getCategoryColor(routineData.imageKey, isDarkMode) || theme.colors.primary,
-    [routineData.imageKey, isDarkMode, theme.colors.primary]
-  );
-  const categoryTint = useMemo(
-    () => getSoftTint(categoryColor, isDarkMode ? 'dark' : 'light'),
-    [categoryColor, isDarkMode]
+  // Mode-aware Pokémon category swatch (or theme primary for non-default themes)
+  const categorySwatch = useMemo(
+    () => getTaskAccent(theme, routineData.imageKey || routineData.task),
+    [theme, routineData.imageKey, routineData.task]
   );
 
   // Icon lookup
   const icon: keyof typeof Ionicons.glyphMap =
     ICON_MAP[routineData.imageKey ?? ''] ?? 'checkmark-circle-outline';
   const primaryColor = theme.colors.primary;
-  const spineColor = theme.colors.border;
+  const spineColor = theme.colors.divider;
 
   // Subtasks progress summary
   const subtasks = routineData.subtasks || [];
@@ -146,6 +155,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           <View
             style={[
               styles.spineSegment,
+              styles.spineSegmentTop,
               {
                 backgroundColor: isFirst
                   ? 'transparent'
@@ -158,41 +168,47 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           />
 
           {/* Node Circle */}
-          <View
-            style={[
-              styles.nodeCircle,
-              isWakeupSleep || effectiveChain !== 'none'
-                ? {
-                    backgroundColor: categoryColor,
-                    borderColor: theme.colors.background,
-                    borderWidth: 2,
-                  }
-                : {
-                    backgroundColor: categoryTint,
-                    borderColor: `${categoryColor}40`,
-                    borderWidth: 1.5,
-                  },
-              routineData.completed && { opacity: 0.4 },
-              (isWakeupSleep || effectiveChain !== 'none') && Platform.select({
-                ios: {
-                  shadowColor: "#000000",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.15,
-                  shadowRadius: 4,
-                },
-                android: { elevation: 2 },
-              }),
-            ]}
-          >
-            <Ionicons
-              name={icon}
-              size={21}
-              color={
+          <View style={styles.nodeHaloWrapper}>
+            <View
+              style={[
+                styles.nodeCircle,
                 isWakeupSleep || effectiveChain !== 'none'
-                  ? theme.colors.onPrimary
-                  : categoryColor
-              }
-            />
+                  ? {
+                      backgroundColor: categorySwatch.fill,
+                      borderColor: theme.colors.background,
+                      borderWidth: isDarkMode ? 0 : 2,
+                    }
+                  : {
+                      backgroundColor: categorySwatch.soft,
+                      borderColor: isDarkMode
+                        ? 'transparent'
+                        : isCurrentOrNext
+                        ? theme.colors.primary
+                        : `${categorySwatch.fill}55`,
+                      borderWidth: isDarkMode ? 0 : 1.5,
+                    },
+                routineData.completed && { opacity: 0.4 },
+                (isWakeupSleep || effectiveChain !== 'none') && Platform.select({
+                  ios: {
+                    shadowColor: theme.colors.shadow,
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.15,
+                    shadowRadius: 4,
+                  },
+                  android: { elevation: 0 },
+                }),
+              ]}
+            >
+              <Ionicons
+                name={icon}
+                size={21}
+                color={
+                  isWakeupSleep || effectiveChain !== 'none'
+                    ? categorySwatch.onFill
+                    : categorySwatch.text
+                }
+              />
+            </View>
           </View>
 
           {/* Bottom spine segment */}
@@ -229,51 +245,47 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           testID="timeline-event-card"
         >
           <View style={styles.contentHeaderRow}>
-            <Text
-              style={[
-                styles.titleText,
-                routineData.completed && styles.titleTextCompleted,
-              ]}
-              numberOfLines={1}
-              testID="event-title"
-            >
-              {title}
-            </Text>
+            <View style={styles.titleGroup}>
+              <Text
+                style={[
+                  styles.titleText,
+                  routineData.completed && styles.titleTextCompleted,
+                ]}
+                numberOfLines={1}
+                testID="event-title"
+              >
+                {title}
+              </Text>
+
+              {isCurrentOrNext && (
+                <View style={styles.upNextPill}>
+                  <Text style={styles.upNextPillText}>Up next</Text>
+                </View>
+              )}
+            </View>
 
             {effectiveChain !== 'none' && (
-              <View style={styles.overlapBadge}>
-                <Ionicons name="link-outline" size={11} color={categoryColor} />
-                <Text style={[styles.overlapBadgeText, { color: categoryColor }]}>
+              <G2View style={styles.overlapBadge}>
+                <Ionicons name="link-outline" size={11} color={categorySwatch.text} />
+                <Text style={[styles.overlapBadgeText, { color: categorySwatch.text }]}>
                   Chained
                 </Text>
-              </View>
+              </G2View>
             )}
 
             {onToggleComplete && (
-              <Pressable
+              <AnimatedCheckbox
                 testID={`toggle-complete-${routineData.id}`}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                onPress={(e) => {
-                  e.stopPropagation();
-                  onToggleComplete(routineData);
-                }}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: !!routineData.completed }}
+                checked={!!routineData.completed}
+                onToggle={() => onToggleComplete(routineData)}
+                color={categorySwatch.fill}
+                ringColor={categorySwatch.fill}
+                checkColor={categorySwatch.onFill}
+                stopPropagation
                 accessibilityLabel={
                   routineData.completed ? "Mark incomplete" : "Mark complete"
                 }
-                style={[
-                  styles.checkCircle,
-                  routineData.completed && {
-                    backgroundColor: categoryColor,
-                    borderColor: categoryColor,
-                  },
-                ]}
-              >
-                {routineData.completed ? (
-                  <Ionicons name="checkmark" size={13} color={theme.colors.onPrimary} />
-                ) : null}
-              </Pressable>
+              />
             )}
           </View>
 
@@ -338,8 +350,8 @@ const getStyles = (theme: Theme) => {
     timeCol: {
       width: TIME_COL_W,
       alignItems: 'flex-end',
+      justifyContent: 'center',
       paddingRight: 8,
-      paddingTop: 14,
     },
     timeValText: {
       fontSize: themeTokens.fonts.size.sm,
@@ -364,11 +376,19 @@ const getStyles = (theme: Theme) => {
     },
     spineSegment: {
       width: SPINE_WIDTH,
-      height: 14,
+    },
+    spineSegmentTop: {
+      flex: 1,
     },
     spineSegmentBottom: {
       flex: 1,
-      height: undefined,
+    },
+    nodeHaloWrapper: {
+      width: NODE_SIZE + 8,
+      height: NODE_SIZE + 8,
+      borderRadius: (NODE_SIZE + 8) / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     nodeCircle: {
       width: NODE_SIZE,
@@ -387,6 +407,18 @@ const getStyles = (theme: Theme) => {
       paddingRight: 20,
       paddingVertical: 12,
     },
+    upNextPill: {
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 999,
+      backgroundColor: theme.colors.primarySoft,
+    },
+    upNextPillText: {
+      fontSize: 10.5,
+      fontFamily: theme.fonts.bold,
+      color: theme.colors.primary,
+      letterSpacing: 0.2,
+    },
     contentCompleted: {
       opacity: 0.7,
     },
@@ -396,8 +428,15 @@ const getStyles = (theme: Theme) => {
       justifyContent: 'space-between',
       gap: 8,
     },
-    titleText: {
+    titleGroup: {
       flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minWidth: 0,
+    },
+    titleText: {
+      flexShrink: 1,
       fontSize: themeTokens.fonts.size.lg,
       fontFamily: theme.fonts.bold,
       color: theme.colors.text,
@@ -415,6 +454,7 @@ const getStyles = (theme: Theme) => {
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 6,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.surfaceMuted,
     },
     overlapBadgeText: {
@@ -444,6 +484,7 @@ const getStyles = (theme: Theme) => {
     skeletonBox: {
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 4,
+      borderCurve: "continuous",
     },
     skeletonCircle: {
       width: NODE_SIZE,
@@ -456,35 +497,43 @@ const getStyles = (theme: Theme) => {
 
 const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?: boolean }> = ({ isFirst, isLast }) => {
   const { theme, isDarkMode } = useTheme();
+  const reduceMotion = useReducedMotion();
   const styles = useMemo(() => getStyles(theme), [theme]);
 
-  const [pulseAnim] = useState(() => new Animated.Value(0.35));
+  const pulseOpacity = useSharedValue(0.62);
 
   useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 0.8,
-          duration: 900,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0.35,
-          duration: 900,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [pulseAnim]);
+    if (reduceMotion) {
+      cancelAnimation(pulseOpacity);
+      pulseOpacity.value = 0.62;
+      return;
+    }
+
+    pulseOpacity.value = 0.4;
+    pulseOpacity.value = withRepeat(
+      withTiming(0.82, {
+        duration: 900,
+        easing: MOTION.easing.easeInOut,
+      }),
+      -1,
+      true
+    );
+
+    return () => cancelAnimation(pulseOpacity);
+  }, [reduceMotion, pulseOpacity]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: pulseOpacity.value,
+  }));
 
   const spineColor = isDarkMode ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.15)';
 
   return (
-    <Animated.View style={[styles.eventRow, { opacity: pulseAnim }]}>
+    <Animated.View style={[styles.eventRow, animatedStyle]}>
       {/* Column A */}
       <View style={styles.timeCol}>
-        <View style={[styles.skeletonBox, { width: 34, height: 12, marginBottom: 4 }]} />
-        <View style={[styles.skeletonBox, { width: 20, height: 10 }]} />
+        <G2View style={[styles.skeletonBox, { width: 34, height: 12, marginBottom: 4 }]} />
+        <G2View style={[styles.skeletonBox, { width: 20, height: 10 }]} />
       </View>
 
       {/* Column B */}
@@ -507,8 +556,8 @@ const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?:
 
       {/* Column C */}
       <View style={styles.contentPressable}>
-        <View style={[styles.skeletonBox, { width: 140, height: 16, marginBottom: 6 }]} />
-        <View style={[styles.skeletonBox, { width: 190, height: 12 }]} />
+        <G2View style={[styles.skeletonBox, { width: 140, height: 16, marginBottom: 6 }]} />
+        <G2View style={[styles.skeletonBox, { width: 190, height: 12 }]} />
       </View>
     </Animated.View>
   );

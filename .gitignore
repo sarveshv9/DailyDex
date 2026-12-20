@@ -41,3 +41,8 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+# Local Figma export & build package (keep out of Git/GitHub)
+figma-package/
+figma-export/
+SCREENS.md

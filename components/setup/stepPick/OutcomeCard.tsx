@@ -9,12 +9,20 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import Animated, {
+    FadeInDown,
+    useReducedMotion,
+    ZoomIn,
+} from "react-native-reanimated";
+import { MOTION } from "../../../constants/motion";
 import { ActivityTemplate, OutcomePack } from "./types";
 import { computePackCommitment } from "./outcomeData";
 import { useTheme } from "../../../context/ThemeContext";
 import { themeTokens } from "../../../constants/themeTokens";
 import { getRoutineIcon } from "../../../utils/utils";
 import * as Haptics from "../../../utils/haptics";
+import { G2View, AnimatedG2View } from "../../ui/G2View";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -33,6 +41,7 @@ interface OutcomeCardProps {
     onToggleExpand: () => void;
     onToggleHabit: (habitName: string) => void;
     onToggleAll: () => void;
+    index?: number;
 }
 
 export function OutcomeCard({
@@ -43,8 +52,10 @@ export function OutcomeCard({
     onToggleExpand,
     onToggleHabit,
     onToggleAll,
+    index = 0,
 }: OutcomeCardProps) {
     const { theme } = useTheme();
+    const reduceMotion = useReducedMotion();
     const isFullySelected = pack.habits.length > 0 && checkedHabits.length === pack.habits.length;
     const isPartiallySelected = checkedHabits.length > 0 && checkedHabits.length < pack.habits.length;
     const isChosen = checkedHabits.length > 0;
@@ -67,7 +78,14 @@ export function OutcomeCard({
     };
 
     return (
-        <View
+        <AnimatedG2View
+            entering={
+                reduceMotion
+                    ? undefined
+                    : FadeInDown.duration(MOTION.duration.normal).delay(
+                          Math.min(index, 6) * 45
+                      )
+            }
             style={[
                 styles.cardContainer,
                 {
@@ -82,6 +100,16 @@ export function OutcomeCard({
                 isChosen && styles.cardChosen,
             ]}
         >
+            {pack.isHero && (
+                <LinearGradient
+                    colors={theme.gradients.hero}
+                    locations={theme.gradients.heroLocations}
+                    start={theme.gradients.direction.start}
+                    end={theme.gradients.direction.end}
+                    style={StyleSheet.absoluteFill}
+                    pointerEvents="none"
+                />
+            )}
             {/* Header Container */}
             <View
                 style={[
@@ -172,7 +200,7 @@ export function OutcomeCard({
                             {commitment}
                         </Text>
                         {isFullySelected ? (
-                            <View
+                            <G2View
                                 style={[
                                     styles.packStateChip,
                                     { backgroundColor: theme.colors.primarySoft },
@@ -191,9 +219,9 @@ export function OutcomeCard({
                                 >
                                     All added
                                 </Text>
-                            </View>
+                            </G2View>
                         ) : isPartiallySelected ? (
-                            <View
+                            <G2View
                                 style={[
                                     styles.packStateChip,
                                     { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.primary, borderWidth: 1 },
@@ -207,7 +235,7 @@ export function OutcomeCard({
                                 >
                                     {checkedHabits.length}/{pack.habits.length} selected
                                 </Text>
-                            </View>
+                            </G2View>
                         ) : null}
                     </View>
 
@@ -298,11 +326,21 @@ export function OutcomeCard({
                         ]}
                     >
                         {isFullySelected ? (
-                            <Ionicons
-                                name="checkmark"
-                                size={14}
-                                color={theme.colors.onPrimary}
-                            />
+                            <Animated.View
+                                entering={
+                                    reduceMotion
+                                        ? undefined
+                                        : ZoomIn.springify()
+                                              .damping(MOTION.spring.tactile.damping)
+                                              .stiffness(MOTION.spring.tactile.stiffness)
+                                }
+                            >
+                                <Ionicons
+                                    name="checkmark"
+                                    size={14}
+                                    color={theme.colors.onPrimary}
+                                />
+                            </Animated.View>
                         ) : isPartiallySelected ? (
                             <Ionicons
                                 name="remove"
@@ -405,7 +443,7 @@ export function OutcomeCard({
                                     ]}
                                 >
                                     <View style={styles.habitRowLeft}>
-                                        <View
+                                        <G2View
                                             style={[
                                                 styles.habitRowIconBubble,
                                                 {
@@ -427,7 +465,7 @@ export function OutcomeCard({
                                                         : theme.colors.primary
                                                 }
                                             />
-                                        </View>
+                                        </G2View>
                                         <View style={{ flex: 1 }}>
                                             <Text
                                                 style={[
@@ -462,7 +500,7 @@ export function OutcomeCard({
                                     </View>
 
                                     {/* Checkbox box */}
-                                    <View
+                                    <G2View
                                         style={[
                                             styles.checkboxBox,
                                             {
@@ -476,34 +514,45 @@ export function OutcomeCard({
                                         ]}
                                     >
                                         {isChecked && (
-                                            <Ionicons
-                                                name="checkmark"
-                                                size={13}
-                                                color={theme.colors.onPrimary}
-                                            />
+                                            <Animated.View
+                                                entering={
+                                                    reduceMotion
+                                                        ? undefined
+                                                        : ZoomIn.springify()
+                                                              .damping(MOTION.spring.tactile.damping)
+                                                              .stiffness(MOTION.spring.tactile.stiffness)
+                                                }
+                                            >
+                                                <Ionicons
+                                                    name="checkmark"
+                                                    size={13}
+                                                    color={theme.colors.onPrimary}
+                                                />
+                                            </Animated.View>
                                         )}
-                                    </View>
+                                    </G2View>
                                 </Pressable>
                             );
                         })}
                     </View>
                 </View>
             )}
-        </View>
+        </AnimatedG2View>
     );
 }
 
 const styles = StyleSheet.create({
     cardContainer: {
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 1.5,
         marginBottom: 14,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: themeTokens.colors.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,
-        elevation: 2,
+        elevation: 0,
     },
     heroContainer: {
         borderWidth: 2,
@@ -577,6 +626,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 12,
+        borderCurve: "continuous",
     },
     packStateChipText: {
         fontSize: 11,
@@ -647,6 +697,7 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         paddingHorizontal: 12,
         borderRadius: 12,
+        borderCurve: "continuous",
         borderWidth: 1,
         minHeight: 48,
     },
@@ -660,6 +711,7 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",
@@ -675,6 +727,7 @@ const styles = StyleSheet.create({
         width: 22,
         height: 22,
         borderRadius: 7,
+        borderCurve: "continuous",
         borderWidth: 2,
         alignItems: "center",
         justifyContent: "center",

@@ -7,6 +7,7 @@ import { useSettings } from "../context/SettingsContext";
 import { useTheme } from "../context/ThemeContext";
 import { Theme } from "../styles/shared";
 import * as Haptics from "../utils/haptics";
+import { G2View } from "../components/ui/G2View";
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -25,22 +26,22 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <View style={styles.container}>
-          <View style={styles.card}>
+          <G2View style={styles.card}>
             {/* Luminous Logo Squircle */}
-            <View style={styles.iconCircle}>
+            <G2View style={styles.iconCircle}>
               <Ionicons
                 name="compass-outline"
                 size={36}
-                color={theme.colors.primary}
+                color={theme.colors.primaryText}
               />
-            </View>
+            </G2View>
 
             <Text style={styles.title}>Page Not Found</Text>
             <Text style={styles.subtitle}>
               The screen you are looking for doesn&apos;t exist or may have been moved.
             </Text>
 
-            {/* Standard Primary CTA Button (height: 56, borderRadius: 22, glowing drop shadow) */}
+            {/* Standard Primary CTA Button (height: 56, borderRadius: 22, borderCurve: "continuous", glowing drop shadow) */}
             <Pressable
               style={({ pressed }) => [
                 styles.primaryCtaButton,
@@ -57,7 +58,7 @@ export default function NotFoundScreen() {
               />
               <Text style={styles.primaryCtaText}>Return Home</Text>
             </Pressable>
-          </View>
+          </G2View>
         </View>
       </SafeAreaView>
     </>
@@ -81,11 +82,12 @@ const makeStyles = (theme: Theme) =>
       maxWidth: 380,
       backgroundColor: theme.colors.surface,
       borderRadius: 28,
+      borderCurve: "continuous",
       padding: 28,
       alignItems: "center",
       borderWidth: 1,
       borderColor: theme.colors.border,
-      shadowColor: "#000",
+      shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.08,
       shadowRadius: 20,
@@ -95,6 +97,7 @@ const makeStyles = (theme: Theme) =>
       width: 72,
       height: 72,
       borderRadius: 22,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primarySoft,
       alignItems: "center",
       justifyContent: "center",
@@ -123,12 +126,13 @@ const makeStyles = (theme: Theme) =>
       width: "100%",
       height: 56,
       borderRadius: 22,
+      borderCurve: "continuous",
       backgroundColor: theme.colors.primary,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 10,
-      shadowColor: "#000",
+      shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.15,
       shadowRadius: 8,

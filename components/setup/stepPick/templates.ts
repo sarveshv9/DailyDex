@@ -176,7 +176,7 @@ export const TEMPLATES: ActivityTemplate[] = [
     },
     {
         task: "Home Workout",
-        description: "No gym needed — just you and your will.",
+        description: "No gym needed, just you and your will.",
         imageKey: "home_workout",
         defaultTime: "06:30 AM",
         category: "fitness",

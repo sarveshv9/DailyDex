@@ -45,22 +45,32 @@ export default function PrivacyScreen() {
                 contentContainerStyle={styles.content}
                 showsVerticalScrollIndicator={false}
             >
-                <Text style={styles.paragraph}>Last Updated: October 2026</Text>
+                <Text style={styles.paragraph}>Last Updated: December 2026</Text>
                 <Text style={styles.paragraph}>
-                    Your privacy is important to us. This Privacy Policy explains how we collect, use, and protect your information when you use the Zen app.
+                    Your privacy is important to us. This Privacy Policy explains how DailyDex collects, stores, and protects your information.
                 </Text>
                 
-                <Text style={styles.heading}>1. Data Collection</Text>
+                <Text style={styles.heading}>1. Local-Only Data Storage</Text>
                 <Text style={styles.paragraph}>
-                    All your routine data, statistics, and preferences are stored locally on your device using AsyncStorage. We do not transmit your personal data to remote servers.
+                    All your routine data, tasks, focus statistics, custom themes, and optional profile details (such as display name or bio) are stored locally in your browser or device storage (AsyncStorage / localStorage). DailyDex does not operate a backend server and does not transmit your personal routines or tasks to remote servers.
                 </Text>
                 
-                <Text style={styles.heading}>2. Notifications</Text>
+                <Text style={styles.heading}>2. Third-Party Services</Text>
                 <Text style={styles.paragraph}>
-                    We request notification permissions solely to remind you of your daily routines locally on your device.
+                    When you search for or apply Pokémon-inspired themes, your browser fetches public Pokémon metadata and sprite images from PokéAPI (pokeapi.co) and GitHub (raw.githubusercontent.com). Those requests send standard web metadata (such as your IP address and browser user-agent) directly to those third-party services.
                 </Text>
 
-                <Text style={styles.heading}>3. Changes</Text>
+                <Text style={styles.heading}>3. Optional Device Permissions</Text>
+                <Text style={styles.paragraph}>
+                    If you enable them, notification permissions are used solely to remind you of your daily routines locally, and microphone/speech-recognition permissions are used only to convert your spoken routine into daily blocks on-device or via your browser&apos;s speech engine.
+                </Text>
+
+                <Text style={styles.heading}>4. Data Export &amp; Deletion</Text>
+                <Text style={styles.paragraph}>
+                    You can export a JSON copy of your data or permanently delete all locally stored app data at any time from the Profile tab using Backup or Reset &amp; Log Out → Full App Reset.
+                </Text>
+
+                <Text style={styles.heading}>5. Changes</Text>
                 <Text style={styles.paragraph}>
                     We may update this Privacy Policy from time to time. Any changes will be reflected in this screen.
                 </Text>
@@ -108,7 +118,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
     heading: { 
         fontSize: 18, 
         fontFamily: theme.fonts.bold,
-        color: theme.colors.primary,
+        color: theme.colors.primaryText,
         marginTop: 32, 
         marginBottom: 12 
     },

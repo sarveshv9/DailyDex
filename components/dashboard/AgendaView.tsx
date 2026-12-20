@@ -4,6 +4,8 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import {
     FlatList,
     LayoutChangeEvent,
+    NativeScrollEvent,
+    NativeSyntheticEvent,
     Platform,
     Pressable,
     StyleSheet,
@@ -33,6 +35,7 @@ import {
     getTaskColor,
     normalizeDay,
 } from './calendarUtils';
+import { G2View } from "../ui/G2View";
 
 const INITIAL_RADIUS = 60;
 const CHUNK_DAYS = 60;
@@ -45,9 +48,6 @@ const ESTIMATED_ROW_HEIGHT = 58;
 const ESTIMATED_EMPTY_HEIGHT = 48;
 const SECTION_HEADER_HEIGHT = 58;
 const SECTION_FOOTER_HEIGHT = 12;
-
-const GRADIENT_START = { x: 0.05, y: 0 };
-const HEADER_GRADIENT_END = { x: 0.78, y: 1 };
 
 const blendCache = new Map<string, string>();
 function cachedBlendOpaque(fg: string, bg: string, alpha: number): string {
@@ -62,6 +62,24 @@ function cachedBlendOpaque(fg: string, bg: string, alpha: number): string {
 }
 
 const keyExtractor = (item: AgendaSection) => item.dateKey;
+
+/** Binary search for the section index whose offset range contains `scrollY`. */
+function findSectionIndexForOffset(offsets: number[], scrollY: number): number {
+    let lo = 0;
+    let hi = offsets.length - 1;
+    let ans = 0;
+    const target = scrollY + 2;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (offsets[mid] <= target) {
+            ans = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return ans;
+}
 
 interface AgendaRowItem {
     kind: 'task' | 'empty';
@@ -85,7 +103,7 @@ interface AgendaSection {
 }
 
 interface AgendaThemePalette {
-    todayHeaderColors: [string, string];
+    todayHeaderColors: readonly [string, string, string];
     defaultHeaderBg: string;
     todayPillBg: string;
     defaultPillBg: string;
@@ -183,12 +201,11 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
 }) => {
     if (row.kind === 'empty' || !row.item) {
         return (
-            <View
+            <G2View
                 style={[
                     styles.emptyRow,
                     {
                         backgroundColor: palette.emptyRowBg,
-                        borderColor: theme.colors.border,
                     },
                 ]}
             >
@@ -198,10 +215,10 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                     color={theme.colors.textSecondary}
                     style={{ opacity: 0.45 }}
                 />
-                <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.medium }]}>
-                    No tasks scheduled
+                <Text style={[styles.emptyText, { color: theme.colors.textSecondary, fontFamily: theme.fonts.lightItalic }]}>
+                    No rituals scheduled
                 </Text>
-            </View>
+            </G2View>
         );
     }
 
@@ -213,13 +230,9 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
         nowMinutes >= row.startMinutes &&
         nowMinutes < row.startMinutes + row.duration;
 
-    const rowBg = cachedBlendOpaque(
-        color,
-        theme.colors.surface,
-        isHappeningNow
-            ? (theme.isDarkMode ? 0.20 : 0.12)
-            : (theme.isDarkMode ? 0.08 : 0.045)
-    );
+    const rowBg = isHappeningNow
+        ? theme.colors.surfaceElevated
+        : theme.colors.surface;
 
     return (
         <Pressable
@@ -231,8 +244,12 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                 styles.eventCard,
                 {
                     backgroundColor: rowBg,
-                    borderColor: isHappeningNow ? `${color}66` : palette.defaultCardBorder,
-                    borderWidth: 1,
+                    borderColor: theme.isDarkMode
+                        ? 'transparent'
+                        : isHappeningNow
+                        ? `${color}66`
+                        : palette.defaultCardBorder,
+                    borderWidth: theme.isDarkMode ? 0 : 1,
                 },
                 pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
             ]}
@@ -247,9 +264,13 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                             style={[
                                 styles.iconPill,
                                 {
-                                    backgroundColor: palette.defaultIconBg,
-                                    borderColor: `${color}35`,
-                                    borderWidth: 1,
+                                    backgroundColor: cachedBlendOpaque(
+                                        color,
+                                        theme.colors.surface,
+                                        theme.isDarkMode ? 0.18 : 0.12
+                                    ),
+                                    borderColor: theme.isDarkMode ? 'transparent' : `${color}45`,
+                                    borderWidth: theme.isDarkMode ? 0 : 1,
                                 },
                             ]}
                         >
@@ -263,8 +284,22 @@ const AgendaEventRowContent = memo<EventRowContentProps>(({
                         </Text>
                     </View>
                     {isHappeningNow && (
-                        <View style={[styles.nowPill, { backgroundColor: color }]}>
-                            <Text style={styles.nowPillText}>NOW</Text>
+                        <View
+                            style={[
+                                styles.nowPill,
+                                {
+                                    backgroundColor: cachedBlendOpaque(
+                                        color,
+                                        theme.colors.surface,
+                                        theme.isDarkMode ? 0.22 : 0.14
+                                    ),
+                                },
+                            ]}
+                        >
+                            <View style={[styles.nowDot, { backgroundColor: color }]} />
+                            <Text style={[styles.nowPillText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                NOW
+                            </Text>
                         </View>
                     )}
                 </View>
@@ -459,17 +494,18 @@ const AgendaSectionHeader = memo<{
     isCollapsed: boolean;
     isAnimating: boolean;
     isClosing: boolean;
+    isSticky?: boolean;
     theme: Theme;
     palette: AgendaThemePalette;
     onToggleCollapse: (dateKey: string, taskCount: number) => void;
-}>(({ section, isToday, isCollapsed, isAnimating, isClosing, theme, palette, onToggleCollapse }) => {
+}>(({ section, isToday, isCollapsed, isAnimating, isClosing, isSticky = false, theme, palette, onToggleCollapse }) => {
     const d = section.date;
     const pillBadgeBg = isToday ? palette.todayPillBg : palette.defaultPillBg;
 
     const headerInner = (
         <>
             <View style={styles.sectionHeaderLeft}>
-                <View
+                <G2View
                     style={[
                         styles.dayNumPill,
                         isToday
@@ -485,14 +521,14 @@ const AgendaSectionHeader = memo<{
                         style={[
                             styles.dayNumPillText,
                             {
-                                color: isToday ? '#FFFFFF' : theme.colors.text,
+                                color: isToday ? theme.colors.onPrimary : theme.colors.text,
                                 fontFamily: theme.fonts.bold,
                             },
                         ]}
                     >
                         {d.getDate()}
                     </Text>
-                </View>
+                </G2View>
                 <View>
                     <Text
                         style={[
@@ -518,7 +554,7 @@ const AgendaSectionHeader = memo<{
                     </Text>
                 </View>
                 {isToday && (
-                    <View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
+                    <G2View style={[styles.todayBadge, { backgroundColor: pillBadgeBg }]}>
                         <Text
                             style={[
                                 styles.todayBadgeText,
@@ -527,12 +563,12 @@ const AgendaSectionHeader = memo<{
                         >
                             TODAY
                         </Text>
-                    </View>
+                    </G2View>
                 )}
             </View>
             <View style={styles.sectionHeaderRight}>
                 {section.taskCount > 0 && (
-                    <View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
+                    <G2View style={[styles.countPill, { backgroundColor: pillBadgeBg }]}>
                         <Text
                             style={[
                                 styles.sectionCount,
@@ -541,13 +577,13 @@ const AgendaSectionHeader = memo<{
                         >
                             {section.taskCount} {section.taskCount === 1 ? 'task' : 'tasks'}
                         </Text>
-                    </View>
+                    </G2View>
                 )}
                 <DayHeaderChevron
                     isCollapsed={isCollapsed}
                     isAnimating={isAnimating}
                     isClosing={isClosing}
-                    color={isToday ? theme.colors.primary : theme.colors.textSecondary}
+                    color={isToday ? theme.colors.primaryText : theme.colors.textSecondary}
                 />
             </View>
         </>
@@ -556,25 +592,21 @@ const AgendaSectionHeader = memo<{
     return (
         <Pressable
             onPress={() => onToggleCollapse(section.dateKey, section.taskCount)}
-            testID={`agenda-day-header-${section.dateKey}`}
+            testID={isSticky ? `agenda-sticky-header-${section.dateKey}` : `agenda-day-header-${section.dateKey}`}
             accessibilityRole="button"
             accessibilityState={{ expanded: !isCollapsed }}
             accessibilityLabel={`${DAY_FULL[d.getDay()]} ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${section.taskCount} tasks`}
             style={({ pressed }) => [
                 styles.sectionHeader,
-                {
-                    borderTopColor: theme.colors.border,
-                    borderBottomColor: isToday ? `${theme.colors.primary}45` : theme.colors.border,
-                    borderBottomWidth: isToday ? 1.5 : 1,
-                },
                 pressed && { opacity: 0.85 },
             ]}
         >
             {isToday ? (
                 <LinearGradient
                     colors={palette.todayHeaderColors}
-                    start={GRADIENT_START}
-                    end={HEADER_GRADIENT_END}
+                    locations={theme.gradients.heroLocations}
+                    start={theme.gradients.direction.start}
+                    end={theme.gradients.direction.end}
                     style={styles.sectionHeaderInner}
                 >
                     {headerInner}
@@ -858,8 +890,17 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         };
     }, []);
 
+    const onCollapseHeaderRef = useRef(onCollapseHeader);
+    onCollapseHeaderRef.current = onCollapseHeader;
+
+    const handlePressTask = useCallback((item: RoutineItem) => {
+        onCollapseHeaderRef.current?.();
+        onPressTask?.(item);
+    }, [onPressTask]);
+
     const toggleDayCollapsed = useCallback((dateKey: string, itemCount: number) => {
         Haptics.selectionAsync();
+        onCollapseHeaderRef.current?.();
         const existingCollapseTimer = collapseTimersRef.current.get(dateKey);
         if (existingCollapseTimer) {
             clearTimeout(existingCollapseTimer);
@@ -1019,17 +1060,14 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const initialSectionIndex = initialSectionIndexRef.current;
 
     const palette: AgendaThemePalette = useMemo(() => ({
-        todayHeaderColors: [
-            cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.24 : 0.14),
-            cachedBlendOpaque(theme.colors.primary, theme.colors.background, theme.isDarkMode ? 0.09 : 0.04),
-        ],
-        defaultHeaderBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.92),
-        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF',
+        todayHeaderColors: theme.gradients.header,
+        defaultHeaderBg: theme.colors.surface,
+        todayPillBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.12)' : theme.colors.surfaceMuted,
         defaultPillBg: theme.colors.surfaceMuted,
-        emptyRowBg: cachedBlendOpaque(theme.colors.surface, theme.colors.background, 0.55),
-        defaultCardBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)',
-        defaultIconBg: theme.isDarkMode ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.9)',
-        defaultIconBorder: theme.isDarkMode ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.06)',
+        emptyRowBg: theme.colors.surfaceMuted,
+        defaultCardBorder: theme.colors.border,
+        defaultIconBg: theme.colors.surfaceMuted,
+        defaultIconBorder: theme.colors.border,
     }), [theme]);
 
     const scheduleReanchor = useCallback(
@@ -1086,6 +1124,8 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             }
             if (!listRef.current) return;
 
+            lastEmittedDateKeyRef.current = targetKey;
+            setStickyState({ index: sectionIndex, pushUp: 0 });
             pendingAnchorKeyRef.current = targetKey;
             isAnimatedScrollRef.current = animated;
             if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
@@ -1121,6 +1161,8 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         if (idx === undefined || !listRef.current) return;
         pendingScrollTargetRef.current = null;
 
+        lastEmittedDateKeyRef.current = pending.key;
+        setStickyState({ index: idx, pushUp: 0 });
         pendingAnchorKeyRef.current = pending.key;
         isAnimatedScrollRef.current = pending.animated;
         if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
@@ -1175,6 +1217,48 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         };
     }, []);
 
+    const [stickyState, setStickyState] = useState<{ index: number; pushUp: number } | null>(null);
+    const lastEmittedDateKeyRef = useRef<string>(fmtDateKey(selectedDateRef.current ?? today));
+    const sectionOffsetsRef = useRef<number[]>(sectionLayouts.offsets);
+    sectionOffsetsRef.current = sectionLayouts.offsets;
+
+    const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const scrollY = e.nativeEvent.contentOffset.y;
+        const offsets = sectionOffsetsRef.current;
+        const list = sectionsRef.current;
+        if (offsets.length === 0 || list.length === 0) return;
+
+        if (scrollY < (offsets[0] ?? 0) - 1) {
+            setStickyState(prev => (prev === null ? prev : null));
+            return;
+        }
+
+        const idx = findSectionIndexForOffset(offsets, scrollY);
+        const sec = list[idx];
+        if (!sec) return;
+
+        const nextOffset = offsets[idx + 1];
+        const pushUp =
+            nextOffset != null && nextOffset - scrollY < SECTION_HEADER_HEIGHT
+                ? Math.min(0, nextOffset - scrollY - SECTION_HEADER_HEIGHT)
+                : 0;
+
+        setStickyState(prev => {
+            if (prev && prev.index === idx && Math.abs(prev.pushUp - pushUp) < 1) {
+                return prev;
+            }
+            return { index: idx, pushUp };
+        });
+
+        if (!isProgrammaticScroll.current) {
+            onCollapseHeaderRef.current?.();
+            if (sec.dateKey !== lastEmittedDateKeyRef.current) {
+                lastEmittedDateKeyRef.current = sec.dateKey;
+                onScrollActiveDateRef.current(sec.date);
+            }
+        }
+    }, []);
+
     const viewabilityConfig = useRef({
         itemVisiblePercentThreshold: 15,
         minimumViewTime: 60,
@@ -1186,10 +1270,6 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const handleViewableItemsChanged = useRef(
         ({ viewableItems }: { viewableItems: { item?: AgendaSection; index?: number | null }[] }) => {
             if (!hasUserScrolled.current || isProgrammaticScroll.current || viewableItems.length === 0) return;
-            const first = viewableItems.find(v => v.item);
-            if (first?.item?.date) {
-                onScrollActiveDateRef.current(first.item.date);
-            }
 
             let firstIndex = Infinity;
             let lastIndex = -1;
@@ -1232,7 +1312,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                     theme={theme}
                     palette={palette}
                     onToggleCollapse={toggleDayCollapsed}
-                    onPressTask={onPressTask}
+                    onPressTask={handlePressTask}
                     onDayLayout={handleDayLayout}
                 />
             );
@@ -1246,16 +1326,15 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
             theme,
             palette,
             toggleDayCollapsed,
-            onPressTask,
+            handlePressTask,
             handleDayLayout,
         ]
     );
 
-    const onCollapseHeaderRef = useRef(onCollapseHeader);
-    onCollapseHeaderRef.current = onCollapseHeader;
-
     const handleScrollBeginDrag = useCallback(() => {
         hasUserScrolled.current = true;
+        isProgrammaticScroll.current = false;
+        if (programmaticTimer.current) clearTimeout(programmaticTimer.current);
         pendingAnchorKeyRef.current = null;
         isAnimatedScrollRef.current = false;
         if (reanchorTimerRef.current) clearTimeout(reanchorTimerRef.current);
@@ -1273,41 +1352,81 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
         }, 80);
     }, []);
 
+    const stickySection = stickyState ? sections[stickyState.index] : undefined;
+    const isStickyToday = stickySection ? stickySection.dateKey === todayKey : false;
+
     return (
-        <FlatList
-            ref={listRef}
-            data={sections}
-            keyExtractor={keyExtractor}
-            renderItem={renderDayBlock}
-            getItemLayout={getItemLayout}
-            initialScrollIndex={initialSectionIndex}
-            maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
-            onEndReached={extendFuture}
-            onEndReachedThreshold={0.5}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            viewabilityConfig={viewabilityConfig}
-            onViewableItemsChanged={handleViewableItemsChanged}
-            onScrollBeginDrag={handleScrollBeginDrag}
-            onScrollToIndexFailed={handleScrollToIndexFailed}
-            initialNumToRender={5}
-            maxToRenderPerBatch={3}
-            updateCellsBatchingPeriod={30}
-            windowSize={5}
-            removeClippedSubviews={Platform.OS === 'android'}
-            testID="agenda-section-list"
-        />
+        <View style={styles.container}>
+            <FlatList
+                ref={listRef}
+                data={sections}
+                keyExtractor={keyExtractor}
+                renderItem={renderDayBlock}
+                getItemLayout={getItemLayout}
+                initialScrollIndex={initialSectionIndex}
+                maintainVisibleContentPosition={MAINTAIN_VISIBLE_CONTENT_POSITION}
+                onEndReached={extendFuture}
+                onEndReachedThreshold={0.5}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.listContent}
+                viewabilityConfig={viewabilityConfig}
+                onViewableItemsChanged={handleViewableItemsChanged}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
+                onScrollBeginDrag={handleScrollBeginDrag}
+                onScrollToIndexFailed={handleScrollToIndexFailed}
+                initialNumToRender={5}
+                maxToRenderPerBatch={3}
+                updateCellsBatchingPeriod={30}
+                windowSize={5}
+                removeClippedSubviews={Platform.OS === 'android'}
+                testID="agenda-section-list"
+            />
+            {stickySection && (
+                <View
+                    style={[
+                        styles.stickyHeaderContainer,
+                        stickyState && stickyState.pushUp !== 0
+                            ? { transform: [{ translateY: stickyState.pushUp }] }
+                            : undefined,
+                    ]}
+                    pointerEvents="box-none"
+                >
+                    <AgendaSectionHeader
+                        section={stickySection}
+                        isToday={isStickyToday}
+                        isCollapsed={Boolean(collapsedDates[stickySection.dateKey])}
+                        isAnimating={Boolean(closingDates[stickySection.dateKey] || expandingDates[stickySection.dateKey])}
+                        isClosing={Boolean(closingDates[stickySection.dateKey])}
+                        isSticky
+                        theme={theme}
+                        palette={palette}
+                        onToggleCollapse={toggleDayCollapsed}
+                    />
+                </View>
+            )}
+        </View>
     );
 }, areAgendaPropsEqual);
 AgendaView.displayName = 'AgendaView';
 
 const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        overflow: 'hidden',
+    },
+    stickyHeaderContainer: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 10,
+    },
     listContent: {
         paddingBottom: 120,
     },
     sectionHeader: {
         marginBottom: 6,
-        borderTopWidth: StyleSheet.hairlineWidth,
         overflow: 'hidden',
     },
     sectionHeaderInner: {
@@ -1331,6 +1450,7 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -1350,6 +1470,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 6,
+        borderCurve: "continuous",
     },
     todayBadgeText: {
         fontSize: 10,
@@ -1359,6 +1480,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 10,
+        borderCurve: "continuous",
     },
     sectionCount: {
         fontSize: 11,
@@ -1372,10 +1494,10 @@ const styles = StyleSheet.create({
         gap: 8,
         marginHorizontal: 16,
         marginTop: 8,
-        paddingHorizontal: 12,
+        paddingHorizontal: 14,
         paddingVertical: 10,
-        borderRadius: 10,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderRadius: 12,
+        borderCurve: "continuous",
     },
     emptyText: {
         fontSize: 12.5,
@@ -1438,14 +1560,20 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     nowPill: {
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingHorizontal: 7,
+        paddingVertical: 2.5,
+        borderRadius: 999,
+    },
+    nowDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
     },
     nowPillText: {
-        color: '#FFFFFF',
         fontSize: 9.5,
-        fontWeight: '700',
         letterSpacing: 0.4,
     },
 });

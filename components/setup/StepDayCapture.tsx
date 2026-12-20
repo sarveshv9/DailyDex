@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
-import { getCategoryColor, getSoftTint } from "../../constants/categoryColors";
+import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { inferImageKeyAndDuration, ParsedDayBlock } from "../../utils/routineParser";
@@ -39,6 +39,9 @@ import { DayComposer } from "./DayComposer";
 import { MiniTimelineStrip } from "./MiniTimelineStrip";
 import { SetupBottomBar } from "./SetupBottomBar";
 import { SetupStepHeader } from "./SetupStepHeader";
+import { getSetupCardShadow } from "./setupStyles";
+import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     const isNewArch =
@@ -73,9 +76,15 @@ export function StepDayCapture({
     const [lastRemoved, setLastRemoved] = useState<DraftActivity | null>(null);
     const [unparsedItems, setUnparsedItems] = useState<string[]>([]);
 
+    const latestWake = Math.max(
+        draft.dayProfile.default.wake,
+        ...draft.dayProfile.overrides.map((o) => o.wake)
+    );
+    const defaultBreakfastStart = Math.max(8 * 60 + 30, (latestWake + 30) % 1440);
+
     const [mealsModalOpen, setMealsModalOpen] = useState(false);
     const [mealChoices, setMealChoices] = useState([
-        { id: "breakfast", title: "Breakfast", imageKey: "breakfast", start: 8 * 60 + 30, duration: 30, enabled: true },
+        { id: "breakfast", title: "Breakfast", imageKey: "breakfast", start: defaultBreakfastStart, duration: 30, enabled: true },
         { id: "lunch", title: "Lunch", imageKey: "lunch", start: 13 * 60, duration: 45, enabled: true },
         { id: "dinner", title: "Dinner", imageKey: "dinner", start: 19 * 60 + 30, duration: 45, enabled: true },
         { id: "snack", title: "Snack", imageKey: "snack", start: 16 * 60 + 30, duration: 15, enabled: false },
@@ -273,16 +282,7 @@ export function StepDayCapture({
         setMealsModalOpen(false);
     };
 
-    const cardShadow = Platform.select({
-        ios: {
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: theme.isDarkMode ? 0.22 : 0.04,
-            shadowRadius: 8,
-        },
-        android: { elevation: 2 },
-        web: { boxShadow: "0 2px 8px rgba(0,0,0,0.04)" },
-    });
+    const cardShadow = getSetupCardShadow(theme.isDarkMode, theme.colors.shadow, "md");
 
     return (
         <KeyboardAvoidingView
@@ -313,12 +313,11 @@ export function StepDayCapture({
                 <DayComposer
                     wakeTime={wakeStr}
                     sleepTime={sleepStr}
-                    gradientSurface={true}
                     onParsed={handleParsed}
                 />
 
                 {unparsedItems.length > 0 && (
-                    <View
+                    <G2View
                         style={[
                             styles.unparsedBox,
                             {
@@ -350,31 +349,42 @@ export function StepDayCapture({
                                 Add manually
                             </Text>
                         </Pressable>
-                    </View>
+                    </G2View>
                 )}
 
-                {/* b. Major Activity Quick-Pick Grid */}
-                <View
-                    style={[
-                        styles.sectionCard,
-                        cardShadow,
-                        { backgroundColor: theme.colors.surface },
-                    ]}
-                >
-                    <Text
-                        style={[
-                            styles.sectionLabel,
-                            { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
-                        ]}
-                    >
-                        Tap to add
-                    </Text>
+                {/* b. Major Activity Quick-Pick Bento Grid (directly on canvas) */}
+                <View style={styles.section}>
+                    <View style={styles.sectionHeaderRow}>
+                        <Text
+                            style={[
+                                styles.sectionLabel,
+                                { color: theme.colors.textSecondary, fontFamily: theme.fonts.bold },
+                            ]}
+                        >
+                            Tap to add
+                        </Text>
+                        {draft.activities.length > 0 ? (
+                            <View style={[styles.liveCountPill, { backgroundColor: theme.colors.surfaceMuted }]}>
+                                <Text style={[styles.liveCountText, { color: theme.colors.text, fontFamily: theme.fonts.bold }]}>
+                                    {(() => {
+                                        const totalMins = draft.activities.reduce(
+                                            (acc, a) => acc + (a.slots[0]?.duration ?? 0),
+                                            0
+                                        );
+                                        const h = Math.floor(totalMins / 60);
+                                        const m = totalMins % 60;
+                                        const timeStr = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+                                        return `${draft.activities.length} added · ${timeStr}`;
+                                    })()}
+                                </Text>
+                            </View>
+                        ) : null}
+                    </View>
                     <View style={styles.quickPickGrid}>
                         {MAJOR_ACTIVITY_SHORTCUTS.map((shortcut) => {
-                            const accentColor =
-                                getCategoryColor(shortcut.imageKey, theme.isDarkMode) ??
-                                theme.colors.primary;
-                            const softTint = getSoftTint(accentColor, mode);
+                            const taskAccent = getTaskAccent(theme, shortcut.imageKey || shortcut.task);
+                            const accentColor = taskAccent.text;
+                            const softTint = taskAccent.soft;
                             const iconName = getRoutineIcon(shortcut.imageKey);
                             const existingAct = !shortcut.isCustom
                                 ? draft.activities.find(
@@ -384,10 +394,26 @@ export function StepDayCapture({
                                   )
                                 : undefined;
                             const alreadyAdded = Boolean(existingAct);
+                            const hrs = shortcut.defaultDuration >= 60
+                                ? `${Math.round((shortcut.defaultDuration / 60) * 10) / 10}h`
+                                : `${shortcut.defaultDuration}m`;
+                            const startHour = shortcut.preferredStartHour24 ?? 9;
+                            const timeOfDay =
+                                startHour < 12
+                                    ? "Morning"
+                                    : startHour < 17
+                                    ? "Afternoon"
+                                    : "Evening";
+                            const metaLine = shortcut.isCustom
+                                ? "Create your own"
+                                : shortcut.id === "meals"
+                                ? "Breakfast · Lunch · Dinner"
+                                : `${hrs} · ${timeOfDay}`;
 
                             return (
-                                <Pressable
+                                <PressableScale
                                     key={shortcut.id}
+                                    scaleTo={0.96}
                                     onPress={() => {
                                         if (shortcut.isCustom) {
                                             Haptics.selectionAsync();
@@ -401,16 +427,22 @@ export function StepDayCapture({
                                             addChipActivity(shortcut);
                                         }
                                     }}
-                                    style={({ pressed }) => [
+                                    style={[
+                                        styles.quickPickTileWrap,
+                                        getSetupCardShadow(
+                                            theme.isDarkMode,
+                                            alreadyAdded ? accentColor : theme.colors.shadow,
+                                            "sm"
+                                        ),
+                                    ]}
+                                    contentStyle={[
                                         styles.quickPickTile,
                                         {
                                             backgroundColor: alreadyAdded
-                                                ? theme.colors.primarySoft
+                                                ? softTint
+                                                : theme.isDarkMode
+                                                ? theme.colors.surfaceElevated
                                                 : theme.colors.surface,
-                                            borderColor: alreadyAdded
-                                                ? theme.colors.primary
-                                                : theme.colors.border,
-                                            transform: pressed ? [{ translateY: 2 }] : [],
                                         },
                                     ]}
                                     accessibilityRole="button"
@@ -418,73 +450,90 @@ export function StepDayCapture({
                                         alreadyAdded ? `Remove ${shortcut.label}` : `Add ${shortcut.label}`
                                     }
                                 >
-                                    <View
-                                        style={[
-                                            styles.quickPickIcon,
-                                            {
-                                                backgroundColor: shortcut.isCustom
-                                                    ? theme.colors.primarySoft
-                                                    : softTint,
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name={shortcut.isCustom ? "add" : iconName}
-                                            size={16}
-                                            color={
-                                                shortcut.isCustom
-                                                    ? theme.colors.primary
-                                                    : accentColor
-                                            }
-                                        />
+                                    <View style={styles.quickPickTopRow}>
+                                        <G2View
+                                            style={[
+                                                styles.quickPickIcon,
+                                                {
+                                                    backgroundColor: alreadyAdded
+                                                        ? accentColor
+                                                        : shortcut.isCustom
+                                                        ? theme.colors.primarySoft
+                                                        : softTint,
+                                                },
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name={shortcut.isCustom ? "add" : iconName}
+                                                size={18}
+                                                color={
+                                                    alreadyAdded
+                                                        ? "#FFFFFF"
+                                                        : shortcut.isCustom
+                                                        ? theme.colors.primary
+                                                        : accentColor
+                                                }
+                                            />
+                                        </G2View>
+                                        <View
+                                            style={[
+                                                styles.plusBadge,
+                                                {
+                                                    backgroundColor: alreadyAdded
+                                                        ? accentColor
+                                                        : theme.colors.surfaceMuted,
+                                                },
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name={alreadyAdded ? "checkmark" : "add"}
+                                                size={13}
+                                                color={
+                                                    alreadyAdded
+                                                        ? "#FFFFFF"
+                                                        : theme.colors.textSecondary
+                                                }
+                                            />
+                                        </View>
                                     </View>
-                                    <Text
-                                        numberOfLines={1}
-                                        style={[
-                                            styles.quickPickLabel,
-                                            {
-                                                color: alreadyAdded
-                                                    ? theme.colors.primaryText
-                                                    : theme.colors.text,
-                                                fontFamily: alreadyAdded
-                                                    ? theme.fonts.bold
-                                                    : theme.fonts.medium,
-                                            },
-                                        ]}
-                                    >
-                                        {shortcut.label}
-                                    </Text>
-                                    <View
-                                        style={[
-                                            styles.plusBadge,
-                                            alreadyAdded
-                                                ? {
-                                                      backgroundColor: theme.colors.surface,
-                                                      borderWidth: 2,
-                                                      borderColor: theme.colors.primary,
-                                                  }
-                                                : {
-                                                      backgroundColor: theme.colors.surfaceMuted,
-                                                  },
-                                        ]}
-                                    >
-                                        <Ionicons
-                                            name={alreadyAdded ? "checkmark" : "add"}
-                                            size={13}
-                                            color={
-                                                alreadyAdded
-                                                    ? theme.colors.primaryText
-                                                    : theme.colors.textSecondary
-                                            }
-                                        />
+                                    <View style={styles.quickPickTextCol}>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.quickPickLabel,
+                                                {
+                                                    color: alreadyAdded
+                                                        ? accentColor
+                                                        : theme.colors.text,
+                                                    fontFamily: theme.fonts.bold,
+                                                },
+                                            ]}
+                                        >
+                                            {shortcut.label}
+                                        </Text>
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.quickPickMeta,
+                                                {
+                                                    color: alreadyAdded
+                                                        ? accentColor
+                                                        : theme.colors.textSecondary,
+                                                    fontFamily: theme.fonts.medium,
+                                                    opacity: alreadyAdded ? 0.85 : 1,
+                                                },
+                                            ]}
+                                        >
+                                            {metaLine}
+                                        </Text>
                                     </View>
-                                </Pressable>
+                                </PressableScale>
                             );
                         })}
                     </View>
 
                     {customOpen && (
-                        <View
+                        <G2View
                             style={[
                                 styles.customRow,
                                 {
@@ -531,7 +580,7 @@ export function StepDayCapture({
                                     Add
                                 </Text>
                             </Pressable>
-                        </View>
+                        </G2View>
                     )}
                 </View>
 
@@ -546,7 +595,7 @@ export function StepDayCapture({
                         >
                             Added so far ({draft.activities.length})
                         </Text>
-                        <View
+                        <G2View
                             style={[
                                 styles.groupedListCard,
                                 cardShadow,
@@ -560,10 +609,9 @@ export function StepDayCapture({
                                     act.fieldStatus.variation === "parsed-uncertain";
                                 const isHighlighted = highlightedId === act.id;
                                 const firstSlot = act.slots[0];
-                                const accentColor =
-                                    getCategoryColor(act.imageKey, theme.isDarkMode) ??
-                                    theme.colors.primary;
-                                const softTint = getSoftTint(accentColor, mode);
+                                const taskAccent = getTaskAccent(theme, act.imageKey || act.title);
+                                const accentColor = taskAccent.text;
+                                const softTint = taskAccent.soft;
                                 const iconName = getRoutineIcon(act.imageKey);
 
                                 return (
@@ -584,7 +632,7 @@ export function StepDayCapture({
                                                 },
                                             ]}
                                         >
-                                            <View
+                                            <G2View
                                                 style={[
                                                     styles.groupedRowIcon,
                                                     { backgroundColor: softTint },
@@ -595,7 +643,7 @@ export function StepDayCapture({
                                                     size={16}
                                                     color={accentColor}
                                                 />
-                                            </View>
+                                            </G2View>
                                             <View style={{ flex: 1, gap: 2 }}>
                                                 <View style={styles.addedTop}>
                                                     <Text
@@ -611,13 +659,11 @@ export function StepDayCapture({
                                                         {act.title}
                                                     </Text>
                                                     {needsCheck && (
-                                                        <View
+                                                        <G2View
                                                             style={[
                                                                 styles.checkBadge,
                                                                 {
-                                                                    backgroundColor: theme.isDarkMode
-                                                                        ? "#2D1E0F"
-                                                                        : "#FEF3C7",
+                                                                    backgroundColor: theme.colors.warningSoft,
                                                                 },
                                                             ]}
                                                         >
@@ -625,16 +671,14 @@ export function StepDayCapture({
                                                                 style={[
                                                                     styles.checkBadgeText,
                                                                     {
-                                                                        color: theme.isDarkMode
-                                                                            ? "#FCD34D"
-                                                                            : "#92400E",
+                                                                        color: theme.colors.warningText,
                                                                         fontFamily: theme.fonts.bold,
                                                                     },
                                                                 ]}
                                                             >
                                                                 Check this
                                                             </Text>
-                                                        </View>
+                                                        </G2View>
                                                     )}
                                                 </View>
                                                 {firstSlot && (
@@ -674,7 +718,7 @@ export function StepDayCapture({
                                     </React.Fragment>
                                 );
                             })}
-                        </View>
+                        </G2View>
                     </View>
                 )}
 
@@ -723,8 +767,9 @@ export function StepDayCapture({
                 nextLabel={
                     draft.activities.length === 0
                         ? "Skip for now"
-                        : `Continue (${draft.activities.length})`
+                        : "Continue"
                 }
+                nextBadgeCount={draft.activities.length > 0 ? draft.activities.length : undefined}
             />
 
             <ModalSheet
@@ -740,10 +785,11 @@ export function StepDayCapture({
                     {mealChoices.map((m) => {
                         const isEditing = editingMealId === m.id;
                         return (
-                            <View
+                            <G2View
                                 key={m.id}
                                 style={{
                                     borderRadius: 18,
+                                    borderCurve: "continuous",
                                     borderWidth: 1.5,
                                     borderBottomWidth: 3.5,
                                     borderColor: m.enabled ? theme.colors.primary : theme.colors.border,
@@ -812,7 +858,7 @@ export function StepDayCapture({
                                         />
                                     </View>
                                 )}
-                            </View>
+                            </G2View>
                         );
                     })}
 
@@ -841,6 +887,7 @@ const styles = StyleSheet.create({
     },
     sectionCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         padding: 18,
         gap: 12,
     },
@@ -850,12 +897,27 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         padding: 12,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
         gap: 8,
     },
     unparsedText: { flex: 1, fontSize: 12 },
     unparsedAction: { fontSize: 12 },
-    section: { gap: 8 },
+    section: { gap: 10 },
+    sectionHeaderRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+    liveCountPill: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+    },
+    liveCountText: {
+        fontSize: 11.5,
+        fontVariant: ["tabular-nums"],
+    },
     sectionLabel: {
         fontSize: 13.5,
     },
@@ -865,28 +927,40 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         rowGap: 10,
     },
-    quickPickTile: {
+    quickPickTileWrap: {
         width: "48%",
+        borderRadius: 20,
+        borderCurve: "continuous",
+    },
+    quickPickTile: {
+        width: "100%",
+        padding: 14,
+        gap: 12,
+        justifyContent: "space-between",
+        borderRadius: 20,
+        borderCurve: "continuous",
+    },
+    quickPickTopRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 10,
-        paddingVertical: 10,
-        minHeight: 54,
-        borderRadius: 18,
-        borderWidth: 1.5,
-        borderBottomWidth: 3.5,
+        justifyContent: "space-between",
     },
     quickPickIcon: {
-        width: 32,
-        height: 32,
-        borderRadius: 10,
+        width: 38,
+        height: 38,
+        borderRadius: 12,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
+    quickPickTextCol: {
+        gap: 2,
+    },
     quickPickLabel: {
-        flex: 1,
-        fontSize: 13.5,
+        fontSize: 15,
+    },
+    quickPickMeta: {
+        fontSize: 11.5,
     },
     plusBadge: {
         width: 24,
@@ -904,6 +978,7 @@ const styles = StyleSheet.create({
         paddingLeft: 16,
         minHeight: 48,
         borderRadius: 18,
+        borderCurve: "continuous",
         borderWidth: 0,
         marginTop: 4,
     },
@@ -918,6 +993,7 @@ const styles = StyleSheet.create({
     customAddText: { fontSize: 13 },
     groupedListCard: {
         borderRadius: 24,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     groupedRow: {
@@ -931,6 +1007,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 10,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -940,7 +1017,7 @@ const styles = StyleSheet.create({
     },
     addedTop: { flexDirection: "row", alignItems: "center", gap: 8 },
     addedTitle: { fontSize: 14 },
-    checkBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+    checkBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 , borderCurve: "continuous",},
     checkBadgeText: { fontSize: 12 },
     addedMeta: { fontSize: 12 },
     removeBtn: {
@@ -956,6 +1033,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 16,
+        borderCurve: "continuous",
         borderWidth: 0,
     },
     undoText: { fontSize: 13 },
