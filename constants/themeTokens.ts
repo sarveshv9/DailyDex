@@ -1,7 +1,3 @@
-/**
- * Zen App Design System Tokens
- * Central repository of colors, spacing, typography, radii, icons, and timing constants.
- */
 
 export const themeTokens = {
   colors: {
@@ -23,7 +19,6 @@ export const themeTokens = {
       900: "#121214",
       950: "#000000",
     },
-    // Semantic status colors
     danger: "#F75588",
     dangerDark: "#B7014D",
     dangerMuted: "#F87171",
@@ -188,9 +183,6 @@ export const themeTokens = {
 
 export type ThemeTokens = typeof themeTokens;
 
-/**
- * 12-stop sunrise-to-night gradient shared by the setup Wake/Sleep anchor cards.
- */
 export const ANCHOR_SKY_GRADIENT = {
   colors: [
     "#FCD34D",

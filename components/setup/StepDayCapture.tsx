@@ -130,7 +130,6 @@ export function StepDayCapture({
             return;
         }
 
-        // Restore from session cache if user previously removed it
         const cached = draft.removedCache[norm];
         if (cached) {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

@@ -62,10 +62,6 @@ export const useDialogStore = create<DialogState>((set) => ({
     })),
 }));
 
-/**
- * Imperative helper to present the custom Zen DecisionModal from anywhere
- * (components, hooks, stores, or async handlers) without native alerts.
- */
 export function showDialog(options: DialogOptions): void {
   useDialogStore.getState().showDialog(options);
 }

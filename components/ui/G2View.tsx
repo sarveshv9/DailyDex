@@ -39,12 +39,6 @@ function toNum(v: unknown, fallback = -1): number {
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
 
-/**
- * Cross-platform G2 curvature-continuous (squircle) container.
- * - iOS: uses native `borderCurve: "continuous"`.
- * - Android: uses native `G2SquircleView` (exact G2 Bezier path, clipping, and outline shadow).
- * - Web / fallback: renders standard `View`.
- */
 export const G2View = React.forwardRef<React.ComponentRef<typeof View>, ViewProps>(
   function G2View({ style, ...rest }, ref) {
   if (Platform.OS === "ios") {

@@ -57,7 +57,6 @@ function extractDaysFromSegment(segment: string): {
 } {
     const lower = segment.toLowerCase();
 
-    // "except <day>"
     const exceptMatch = lower.match(/\bexcept\s+([a-z]+)/i);
     if (exceptMatch) {
         const excluded = DAY_WORD_MAP.find((d) => d.regex.test(exceptMatch[1]));
@@ -100,7 +99,6 @@ export function parseCaptureTextToInputs(
     const parsedBlocks = parseRoutineDescription(rawText, wakeTime, sleepTime);
     const lowerAll = rawText.toLowerCase();
 
-    // Detect "half day saturday" or "till 1 on saturday" for Work
     const satHalfMatch = lowerAll.match(
         /(?:half\s*day|till\s*1(?:\s*pm)?|until\s*1(?:\s*pm)?)\s*(?:on\s*)?(sat|saturday)/i
     );
@@ -136,7 +134,6 @@ export function parseCaptureTextToInputs(
         };
     });
 
-    // Flag any comma-separated clauses that produced zero matches
     const unparsed: string[] = [];
     if (items.length > 0) {
         const clauses = rawText
@@ -241,7 +238,7 @@ export function DayComposer({
             setNotice(
                 "We couldn't find clear activities in that. Try editing your text (e.g. \"Work 9 to 5, gym at 6\")."
             );
-            return; // preserve text!
+            return;
         }
 
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

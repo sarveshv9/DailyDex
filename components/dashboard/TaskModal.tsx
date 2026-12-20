@@ -90,7 +90,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
   const [showIconPicker, setShowIconPicker] = useState(false);
   const reduceMotion = useReducedMotion();
 
-  /* ── Harmonious Theme & Pokémon Category Color ── */
   const taskSwatch = useMemo(
     () => getTaskAccent(theme, editedTask.imageKey || editedTask.task),
     [theme, editedTask.imageKey, editedTask.task]
@@ -99,7 +98,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
   const taskTint = taskSwatch.soft;
   const taskDot = taskSwatch.fill;
 
-  /* ── Time Calculations ── */
   const getDisplayTime = () => {
     const startStr = editedTask.time || "1:00 AM";
     const dur = editedTask.duration || 30;
@@ -611,7 +609,6 @@ const TaskModal: React.FC<TaskModalProps> = ({
     });
   }, [slideAnim, onClose]);
 
-  /* ── Pan Gesture for Smooth Pull-Down Dismiss ── */
   const handlePanResponderMove = useCallback((_: GestureResponderEvent, gestureState: PanResponderGestureState) => {
     if (gestureState.dy > 0) {
       slideAnim.setValue(gestureState.dy);
@@ -635,14 +632,12 @@ const TaskModal: React.FC<TaskModalProps> = ({
     () =>
       Platform.OS === "web"
         ? { panHandlers: {} }
-        // eslint-disable-next-line react-hooks/refs
         : PanResponder.create({
             onStartShouldSetPanResponder: () => true,
             onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dy) > 10,
             onPanResponderMove: handlePanResponderMove,
             onPanResponderRelease: handlePanResponderRelease,
           }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [slideAnim, closeAndSave]
   );
 
@@ -720,7 +715,6 @@ const TaskModal: React.FC<TaskModalProps> = ({
   );
 };
 
-
 export default React.memo(TaskModal);
 
 const stylesCache = new Map<string, ReturnType<typeof getStyles>>();
@@ -766,7 +760,6 @@ const getStyles = (theme: Theme) => {
       marginBottom: 14,
     },
 
-    /* ── Header Area ── */
     headerSection: {
       paddingHorizontal: 20,
       paddingTop: 10,
@@ -804,7 +797,6 @@ const getStyles = (theme: Theme) => {
       letterSpacing: -0.1,
     },
 
-    /* ── Hero Row ── */
     heroRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -850,7 +842,6 @@ const getStyles = (theme: Theme) => {
       marginTop: 3,
     },
 
-    /* ── Pills Row ── */
     pillsRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -892,7 +883,6 @@ const getStyles = (theme: Theme) => {
       flex: 0.9,
     },
 
-    /* ── Accordion Containers ── */
     accordionContainer: {
       paddingTop: 12,
       marginTop: 10,
@@ -943,7 +933,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.textSecondary,
     },
 
-    /* ── Body Scroll ── */
     bodyScroll: {
       flex: 1,
     },
@@ -985,7 +974,6 @@ const getStyles = (theme: Theme) => {
       ...shared.badgeText,
     },
 
-    /* Notes Area */
     notesTextArea: {
       fontSize: 14,
       fontFamily: theme.fonts.regular,
@@ -995,7 +983,6 @@ const getStyles = (theme: Theme) => {
       margin: 0,
     },
 
-    /* ── Bottom Bar ── */
     bottomBar: {
       flexDirection: "row",
       alignItems: "center",

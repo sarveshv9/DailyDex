@@ -1,4 +1,3 @@
-// components/profile/ProfileCard.tsx
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useMemo } from "react";

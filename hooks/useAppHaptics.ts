@@ -5,11 +5,6 @@ import { ImpactFeedbackStyle, NotificationFeedbackType } from "../utils/haptics"
 
 export { ImpactFeedbackStyle, NotificationFeedbackType };
 
-/**
- * App-wide haptic feedback hook that automatically checks user settings
- * before firing haptic impulses. Silently no-ops if the user has disabled
- * haptics in Settings, or when running on the Web.
- */
 export function useAppHaptics() {
   const isEnabled = useSettingsStore((s) => s.settings.hapticsEnabled);
 

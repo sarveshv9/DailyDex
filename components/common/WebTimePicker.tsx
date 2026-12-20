@@ -13,7 +13,7 @@ import * as Haptics from "../../utils/haptics";
 import { G2View } from "../ui/G2View";
 
 interface WebTimePickerProps {
-  value: string; // "1:00 AM" format
+  value: string;
   onChange: (time: string) => void;
   textColor?: string;
 }

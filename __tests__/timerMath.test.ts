@@ -20,16 +20,14 @@ describe("Timer Math & Drift Prevention (calculateRemainingSeconds)", () => {
     const startTime = 1000000;
     jest.setSystemTime(startTime);
 
-    const duration = 25 * 60; // 25 minutes (1500 seconds)
+    const duration = 25 * 60;
     const targetEndTime = startTime + duration * 1000;
 
     expect(calculateRemainingSeconds(targetEndTime)).toBe(1500);
 
-    // Fast-forward 60 seconds (simulating 1 minute background suspension)
     jest.advanceTimersByTime(60 * 1000);
     expect(calculateRemainingSeconds(targetEndTime)).toBe(1440);
 
-    // Fast-forward remaining 1440 seconds
     jest.advanceTimersByTime(1440 * 1000);
     expect(calculateRemainingSeconds(targetEndTime)).toBe(0);
   });
@@ -38,10 +36,9 @@ describe("Timer Math & Drift Prevention (calculateRemainingSeconds)", () => {
     const startTime = 1000000;
     jest.setSystemTime(startTime);
 
-    const duration = 20; // 20 seconds
+    const duration = 20;
     const targetEndTime = startTime + duration * 1000;
 
-    // Fast-forward 30 seconds
     jest.advanceTimersByTime(30 * 1000);
     expect(calculateRemainingSeconds(targetEndTime)).toBe(0);
   });
@@ -74,9 +71,7 @@ describe("Timer Math & Drift Prevention (calculateRemainingSeconds)", () => {
   });
 
   it("converts time string to chronological day minutes with late-night shift", () => {
-    // 8:00 AM = 480
     expect(timeToMinutes("8:00 AM")).toBe(480);
-    // 1:00 AM (late night) shifts by +24h to logically appear at end of day (1500 min)
     expect(timeToMinutes("1:00 AM")).toBe((1 + 24) * 60);
   });
 

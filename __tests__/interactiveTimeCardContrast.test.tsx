@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
 import renderer, { act } from "react-test-renderer";
 
@@ -79,7 +78,6 @@ describe("InteractiveTimeCard Theme Adaptation (UIUX-01)", () => {
     const root = testRenderer!.root;
     const textNodes = root.findAllByType("Text" as any);
 
-    // Find the hour and minute digit text nodes (09 and 00)
     const hourDigitNode = textNodes.find((t) => t.props.children === "09");
     const minuteDigitNode = textNodes.find((t) => t.props.children === "00");
     const colonNode = textNodes.find((t) => t.props.children === ":");
@@ -88,7 +86,6 @@ describe("InteractiveTimeCard Theme Adaptation (UIUX-01)", () => {
     expect(minuteDigitNode).toBeDefined();
     expect(colonNode).toBeDefined();
 
-    // In dark mode, digit style should flatten to active theme text color (not light #1B1917 / #0F172A)
     const { computeTheme } = require("../stores/themeStore");
     const darkText = computeTheme(useThemeStore.getState().themeName, true).colors.text;
     const flattenedHourStyle = Array.isArray(hourDigitNode!.props.style)

@@ -13,10 +13,6 @@ interface MiniTimelineStripProps {
     blocks: ParsedDayBlock[];
 }
 
-/**
- * Compact read-only preview bar showing how selected activities fill the waking window.
- * Used as calm visual feedback across Phase 2 steps without interactive clutter.
- */
 export function MiniTimelineStrip({
     wakeTime,
     sleepTime,
@@ -47,7 +43,6 @@ export function MiniTimelineStrip({
             .filter((seg) => seg.clippedEnd > seg.clippedStart)
             .sort((a, b) => a.clippedStart - b.clippedStart);
 
-        // Compute non-overlapping scheduled minutes
         let cursor = 0;
         let scheduled = 0;
         for (const seg of mapped) {

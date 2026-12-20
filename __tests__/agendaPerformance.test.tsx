@@ -14,12 +14,10 @@ jest.mock('@expo/vector-icons', () => ({
 }));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
 jest.mock('react-native-reanimated', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { View } = require('react-native');
     return {
         __esModule: true,
@@ -64,12 +62,6 @@ function addDays(base: Date, offset: number): Date {
     return d;
 }
 
-/**
- * Generates a realistic workload of 34 RoutineItems spanning:
- * - 12 recurring tasks (daily, weekdays, weekends, MWF, TTh)
- * - 16 one-off tasks across +/-30 days
- * - 6 skipped / overridden recurring occurrences
- */
 function buildRealisticRoutineItems(today: Date): RoutineItem[] {
     const items: RoutineItem[] = [
         {
@@ -195,7 +187,6 @@ function buildRealisticRoutineItems(today: Date): RoutineItem[] {
         });
     });
 
-    // 5 skipped recurring occurrences + 1 modified recurring occurrence
     const skippedOffsets = [-2, -1, 1, 3, 6];
     skippedOffsets.forEach((offset, idx) => {
         items.push({
@@ -257,7 +248,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
         expect(dayTimelineCommits.length).toBeLessThanOrEqual(2);
         expect(mountWallMs).toBeLessThan(3000);
 
-        // Also benchmark AgendaView in isolation
         const agendaCommits: ProfilerCommit[] = [];
         const onAgendaRender: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration) => {
             agendaCommits.push({ id, phase, actualDuration, baseDuration });
@@ -296,8 +286,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             const today = addDays(new Date(), 0);
             const routineItems = buildRealisticRoutineItems(today);
 
-            // A) Verify AgendaView's React.memo comparator short-circuits (0 extra renders)
-            // when selectedDate changes across 5 different days
             const agendaMemoCompare = (
                 AgendaView as unknown as {
                     compare?: (prev: Record<string, unknown>, next: Record<string, unknown>) => boolean;
@@ -325,7 +313,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             }
             expect(bailedOutCount).toBe(5);
 
-            // Also measure Profiler commit cost when parent rerenders AgendaView with 5 new selectedDates
             const directCommits: ProfilerCommit[] = [];
             const onDirectRender: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration) => {
                 directCommits.push({ id, phase, actualDuration, baseDuration });
@@ -352,10 +339,8 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             }
             const updateCommits = directCommits.slice(mountCommits);
             const totalUpdateActualMs = updateCommits.reduce((s, c) => s + c.actualDuration, 0);
-            // Because AgendaView bails out via React.memo, update actualDuration is ~0ms (vs ~50ms mount)
             expect(totalUpdateActualMs).toBeLessThan(10);
 
-            // B) Full DayTimelineView scroll simulation: onScrollBeginDrag -> onViewableItemsChanged
             const timelineCommits: ProfilerCommit[] = [];
             const onTimelineRender: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration) => {
                 timelineCommits.push({ id, phase, actualDuration, baseDuration });
@@ -379,12 +364,10 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             const { getByTestId } = await render(<Harness />);
             const list = getByTestId('agenda-section-list');
 
-            // Allow initial programmatic scroll guard (450ms) to clear
             await act(async () => {
                 jest.advanceTimersByTime(500);
             });
 
-            // Simulate user drag start so hasUserScrolled becomes true
             await act(async () => {
                 list.props.onScrollBeginDrag();
             });
@@ -392,7 +375,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             const commitsBeforeScroll = timelineCommits.length;
             const tScrollStart = performance.now();
 
-            // Simulate scrolling across 5 days (including across month boundary)
             const targetIndices = [61, 62, 65, 75, 92];
             for (const idx of targetIndices) {
                 const section = list.props.data[idx];
@@ -407,8 +389,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             const scrollWallMs = performance.now() - tScrollStart;
             const scrollCommits = timelineCommits.slice(commitsBeforeScroll);
 
-            // DayTimelineView & CollapsibleDateHeader update for the 5 dates,
-            // while AgendaView itself stays memoized with 0 extra commits (verified in A)
             expect(scrollCommits.length).toBeGreaterThanOrEqual(1);
             expect(scrollWallMs).toBeLessThan(1000);
 
@@ -464,7 +444,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             const collapseCommits = agendaCommits.slice(commitsBeforeCollapse);
 
             expect(queryByTestId(firstTaskId)).toBeNull();
-            // Minimal commits (closing state + collapse completion), not rebuilding 121 sections
             expect(collapseCommits.length).toBeLessThanOrEqual(3);
             const collapseActualMs = collapseCommits.reduce((s, c) => s + c.actualDuration, 0);
             expect(collapseActualMs).toBeLessThan(500);
@@ -521,7 +500,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
 
         expect(data).toHaveLength(121);
 
-        // Verify prefix-sum correctness across all 121 sections
         let expectedOffset = 0;
         for (let i = 0; i < data.length; i++) {
             const layout = getItemLayout(data, i);
@@ -531,7 +509,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             expectedOffset += layout.length;
         }
 
-        // Time 121-section single pass without assertion overhead
         let singleChecksum = 0;
         const tSinglePass = performance.now();
         for (let i = 0; i < data.length; i++) {
@@ -539,7 +516,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
         }
         const singlePassMs = performance.now() - tSinglePass;
 
-        // Stress-test 100 full passes (12,100 O(1) lookups)
         const tBulkStart = performance.now();
         let checksum = 0;
         for (let pass = 0; pass < 100; pass++) {
@@ -585,7 +561,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
                 </React.Profiler>
             );
 
-            // Allow initial programmatic scroll guard (450ms) to clear
             await act(async () => {
                 jest.advanceTimersByTime(500);
             });
@@ -595,7 +570,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             expect(list.props.data[0].dateKey).toBe(fmtDateKey(addDays(today, -60)));
             expect(list.props.data[120].dateKey).toBe(fmtDateKey(addDays(today, 60)));
 
-            // 1) Extend future (+60 days) via onEndReached
             const commitsBeforeFuture = extendCommits.length;
             const tFutureStart = performance.now();
             await act(async () => {
@@ -611,7 +585,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
             expect(futureCommits.length).toBeLessThanOrEqual(2);
             expect(futureActualMs).toBeLessThan(500);
 
-            // 2) Extend past (+60 days) via onScrollBeginDrag + onViewableItemsChanged near index <= 15
             await act(async () => {
                 list.props.onScrollBeginDrag();
             });
@@ -652,7 +625,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
         const targetKey = fmtDateKey(targetDate);
         const routineItems = buildRealisticRoutineItems(today);
 
-        // A) AgendaView direct scrollToken jump
         const jumpCommits: ProfilerCommit[] = [];
         const onJumpRender: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration) => {
             jumpCommits.push({ id, phase, actualDuration, baseDuration });
@@ -701,7 +673,6 @@ describe('AgendaView & DayTimelineView performance benchmarks', () => {
         expect(list.props.data[120].dateKey).toBe(fmtDateKey(addDays(today, 460)));
         expect(recenterActualMs).toBeLessThan(500);
 
-        // B) Full DayTimelineView integration: mount at +400 days and jump back to today via today-jump-btn (scrollToken)
         const timelineJumpCommits: ProfilerCommit[] = [];
         const onTimelineJumpRender: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration) => {
             timelineJumpCommits.push({ id, phase, actualDuration, baseDuration });

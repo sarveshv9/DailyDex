@@ -27,7 +27,6 @@ export const loadStats = async (): Promise<UserStats> => {
         const data = await AsyncStorage.getItem(STATS_STORAGE_KEY);
         let finalStats: UserStats = data ? JSON.parse(data) : DEFAULT_STATS;
 
-        // Streak logic check
         const today = getTodayString();
         const yesterday = getYesterdayString();
         if (!finalStats.history[today] && !finalStats.history[yesterday]) {
@@ -75,7 +74,6 @@ export const addFocusSession = async (minutes: number): Promise<UserStats> => {
 
         if (!stats.history[today]) {
             stats.history[today] = { tasks: 0, focusMinutes: 0 };
-            // Only increment streak if this is the first action today
             stats.currentStreak += 1;
             if (stats.currentStreak > stats.bestStreak) {
                 stats.bestStreak = stats.currentStreak;

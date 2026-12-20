@@ -1,11 +1,3 @@
-/**
- * constants/categoryColors.ts
- *
- * Single source of truth for routine and task category colors.
- * Keeps vibrant, distinctive hues while avoiding muddy clusters.
- *
- * CRITICAL: Zero imports from react-native, expo, or stores.
- */
 
 import {
   blendOpaque,
@@ -119,63 +111,34 @@ export function getHueForCategory(categoryKeyOrId?: string | null): HueKey {
   return HUE_KEYS[hashString(lower) % HUE_KEYS.length];
 }
 
-/**
- * Distinct Pokémon-inspired seed colors per task category.
- * Similar tasks (e.g. sleep & prepare_sleep -> Snorlax) share a Pokémon colour;
- * all other distinct tasks get their own unique Pokémon hue.
- */
 export const CATEGORY_POKEMON_SEEDS: Record<
   CategoryKey,
   { pokemon: string; lightFill: string; darkFill: string }
 > = {
-  // Pikachu — electric yellow
   wakeup: { pokemon: "Pikachu", lightFill: "#FFD335", darkFill: "#FFD84A" },
-  // Squirtle — cool azure blue
   water: { pokemon: "Squirtle", lightFill: "#2BB7FF", darkFill: "#5EC2FF" },
-  // Snorlax — calm deep teal (shared by sleep & prepare_sleep)
   sleep: { pokemon: "Snorlax", lightFill: "#46B5BC", darkFill: "#64CBD1" },
   prepare_sleep: { pokemon: "Snorlax", lightFill: "#46B5BC", darkFill: "#64CBD1" },
-  // Bulbasaur — fresh emerald green
   walk: { pokemon: "Bulbasaur", lightFill: "#2FCF8D", darkFill: "#4AD496" },
-  // Charizard — radiant flame orange
   dinner: { pokemon: "Charizard", lightFill: "#F88A3D", darkFill: "#FF9B5A" },
-  // Gengar — mystic violet
   reflect: { pokemon: "Gengar", lightFill: "#B296FF", darkFill: "#BDA7FF" },
-  // Jigglypuff — blossom pink
   shopping: { pokemon: "Jigglypuff", lightFill: "#F47DB9", darkFill: "#FE8DC5" },
-  // Pokéball / Scizor — crimson coral
   gym: { pokemon: "Scizor", lightFill: "#FF7F73", darkFill: "#FF968A" },
-  // Chansey — warm rose
   health: { pokemon: "Chansey", lightFill: "#FF85A1", darkFill: "#FF9BB3" },
-  // Espeon — soft lilac
   yoga: { pokemon: "Espeon", lightFill: "#D496FF", darkFill: "#DDA9FF" },
-  // Lapras — ocean cyan
   breathe: { pokemon: "Lapras", lightFill: "#38C8D4", darkFill: "#5AD6E0" },
-  // Eevee — warm caramel gold
   tea_journal: { pokemon: "Eevee", lightFill: "#E8AE58", darkFill: "#F0BC6C" },
-  // Torchic — bright tangerine
   breakfast: { pokemon: "Torchic", lightFill: "#FFA23A", darkFill: "#FFB257" },
-  // Chikorita — meadow lime
   lunch: { pokemon: "Chikorita", lightFill: "#7ED957", darkFill: "#92E36E" },
-  // Alakazam — scholar gold
   study: { pokemon: "Alakazam", lightFill: "#E6BC2F", darkFill: "#F0CA4A" },
-  // Latios — sky cobalt
   commute: { pokemon: "Latios", lightFill: "#64AEFF", darkFill: "#7DBDFF" },
-  // Poliwag — crisp periwinkle
   cleaning: { pokemon: "Poliwag", lightFill: "#7B9EFF", darkFill: "#94B1FF" },
-  // Growlithe — warm apricot
   pet: { pokemon: "Growlithe", lightFill: "#FF9466", darkFill: "#FFA780" },
-  // Rotom — electric mint-cyan
   coding: { pokemon: "Rotom", lightFill: "#2ED4B5", darkFill: "#4FE0C4" },
-  // Mewtwo — psychic orchid
   gaming: { pokemon: "Mewtwo", lightFill: "#C78DFF", darkFill: "#D3A3FF" },
-  // Meowth — coin brass
   finances: { pokemon: "Meowth", lightFill: "#D9C34A", darkFill: "#E3CF64" },
-  // Vaporeon — powder ice blue
   laundry: { pokemon: "Vaporeon", lightFill: "#54C7E8", darkFill: "#73D4F0" },
-  // Dragonite — sunset coral
   travel: { pokemon: "Dragonite", lightFill: "#FF8A65", darkFill: "#FFA082" },
-  // Gardevoir — sage mint
   podcast: { pokemon: "Gardevoir", lightFill: "#5CD693", darkFill: "#77E0A6" },
 };
 
@@ -188,7 +151,6 @@ function buildCategorySwatch(rawFill: string, mode: ThemeMode): AccentSwatch {
     ? SURFACE_NEUTRALS.dark.baseBackground
     : SURFACE_NEUTRALS.light.baseBackground;
 
-  // Ensure #14141C onFill achieves >= 7:1 on fill
   let fill = rawFill;
   if (contrastRatio("#14141C", fill) < 7.0) {
     fill = clampForContrast(fill, "#14141C", 7.0, "dark").hex;
@@ -242,11 +204,6 @@ export function getAccentFor(
   return accents[getHueForCategory(categoryKeyOrId)];
 }
 
-/**
- * Resolves the accent swatch for a task/category:
- * - On the default spectrum theme: returns the task's unique Pokémon colour.
- * - On any other theme: returns that theme's primary colour tokens.
- */
 export function getTaskAccent(
   theme: Pick<GeneratedTheme, "isSpectrumTheme" | "colors">,
   categoryKeyOrId?: string | null
@@ -262,7 +219,6 @@ export function getTaskAccent(
   };
 }
 
-/** @deprecated Use CATEGORY_HUE + theme.colors.accents instead. */
 export const HABIT_PALETTE = {
   wakeup: { dark: '#F4B342', light: '#FF8000' },
   sleep: { dark: '#818CF8', light: '#584EE6' },
@@ -291,7 +247,6 @@ export const HABIT_PALETTE = {
   podcast: { dark: '#D884E8', light: '#9E25BA' },
 } as const satisfies Record<CategoryKey, DualColorToken>;
 
-/** @deprecated Use CATEGORY_HUE + theme.colors.accents instead. */
 export const CATEGORY_COLORS: Record<CategoryKey, string> = {
   wakeup: HABIT_PALETTE.wakeup.dark,
   sleep: HABIT_PALETTE.sleep.dark,
@@ -320,10 +275,6 @@ export const CATEGORY_COLORS: Record<CategoryKey, string> = {
   podcast: HABIT_PALETTE.podcast.dark,
 };
 
-/**
- * @deprecated Use CATEGORY_HUE + theme.colors.accents instead.
- * Deeper variations for bright colors to achieve >= 4.5:1 WCAG AA contrast on pure white in light mode
- */
 export const CATEGORY_COLORS_LIGHT: Record<CategoryKey, string> = {
   wakeup: HABIT_PALETTE.wakeup.light,
   sleep: HABIT_PALETTE.sleep.light,
@@ -352,18 +303,12 @@ export const CATEGORY_COLORS_LIGHT: Record<CategoryKey, string> = {
   podcast: HABIT_PALETTE.podcast.light,
 };
 
-/**
- * Generates a subtle background tint for habit icon badges and active pills
- * (16% opacity in Dark Mode, 12% opacity in Light Mode)
- */
-/** @deprecated Use theme.colors.accents[hue].soft instead. */
 export const getSoftTint = (hex: string, mode: ThemeMode): string => {
   const baseHex = hex.startsWith('#') ? hex.slice(0, 7) : `#${hex.slice(0, 6)}`;
   const alphaHex = mode === 'dark' ? '29' : '1F';
   return `${baseHex}${alphaHex}`;
 };
 
-/** @deprecated Use getHueForCategory + SPECTRUM instead. */
 export const FALLBACK_CATEGORY_COLORS = [
   "#7B8CDE",
   "#C084FC",

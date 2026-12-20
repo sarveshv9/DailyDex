@@ -23,8 +23,6 @@ const getTaskCountdownModule = (): TaskCountdownNativeModule | undefined =>
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
-// Configure how notifications appear while app is in the foreground
-// Skip on web - expo-notifications doesn't work on web
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -37,7 +35,6 @@ if (Platform.OS !== "web") {
   });
 }
 
-// Normal reminder channel (replaces the older MAX-importance alarm channel).
 export const CHANNEL_ID = "zen-task-reminders";
 export const COUNTDOWN_CHANNEL_ID = "zen-live-countdown";
 const NOTIFICATION_ID_PREFIX = "zen-routine-";
@@ -118,10 +115,6 @@ const getNextTargetTimestamp = (
   return target.getTime();
 };
 
-/**
- * Request user permission for local notifications.
- * Should be called on app startup.
- */
 export const requestNotificationPermissions = async (): Promise<boolean> => {
   if (Platform.OS === "web") return false;
   try {
@@ -171,11 +164,6 @@ export const requestNotificationPermissions = async (): Promise<boolean> => {
   }
 };
 
-/**
- * Schedule normal task-start notifications and 5-minute-before live countdown
- * notifications for each routine item.
- * Cancels any previously scheduled zen-routine / zen-countdown notifications first.
- */
 export const scheduleRoutineNotifications = async (
   routines: RoutineItem[]
 ): Promise<void> => {
@@ -183,7 +171,6 @@ export const scheduleRoutineNotifications = async (
   try {
     await cancelAllRoutineNotifications();
 
-    // Respect user's notification setting
     try {
       const storedSettings = await AsyncStorage.getItem(SETTINGS_STORAGE_KEY);
       if (storedSettings) {
@@ -215,7 +202,6 @@ export const scheduleRoutineNotifications = async (
       const shifted = subtractFiveMinutes(hours, mins);
 
       try {
-        // Case 1: Specific one-off date ("YYYY-MM-DD")
         if (item.date) {
           const targetTimeMs = getNextTargetTimestamp(hours, mins, item.date);
           if (targetTimeMs > Date.now()) {
@@ -262,10 +248,9 @@ export const scheduleRoutineNotifications = async (
           continue;
         }
 
-        // Case 2: Specific days of week (daysOfWeek: 0 = Sun, 1 = Mon ... 6 = Sat)
         if (item.daysOfWeek && item.daysOfWeek.length > 0 && item.daysOfWeek.length < 7) {
           for (const day of item.daysOfWeek) {
-            const weekday = day + 1; // expo-notifications: 1 (Sun) .. 7 (Sat)
+            const weekday = day + 1;
             await Notifications.scheduleNotificationAsync({
               identifier: `${NOTIFICATION_ID_PREFIX}${item.id}_${day}`,
               content: {
@@ -314,7 +299,6 @@ export const scheduleRoutineNotifications = async (
           continue;
         }
 
-        // Case 3: Daily repeating routine
         await Notifications.scheduleNotificationAsync({
           identifier: `${NOTIFICATION_ID_PREFIX}${item.id}`,
           content: {
@@ -365,9 +349,6 @@ export const scheduleRoutineNotifications = async (
   }
 };
 
-/**
- * Cancel all previously scheduled routine and countdown notifications.
- */
 export const cancelAllRoutineNotifications = async (): Promise<void> => {
   if (Platform.OS === "web") return;
   try {
@@ -392,9 +373,6 @@ export const cancelAllRoutineNotifications = async (): Promise<void> => {
   }
 };
 
-/**
- * Schedule a high-priority alarm notification for the end of a focus timer.
- */
 export const scheduleFocusTimerAlarm = async (
   title: string,
   body: string,
@@ -421,9 +399,6 @@ export const scheduleFocusTimerAlarm = async (
   }
 };
 
-/**
- * Cancel any scheduled focus timer alarm notification.
- */
 export const cancelFocusTimerAlarm = async (): Promise<void> => {
   if (Platform.OS === "web") return;
   try {

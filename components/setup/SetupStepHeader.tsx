@@ -16,11 +16,6 @@ export interface SetupStepHeaderProps {
     gradientHero?: boolean;
 }
 
-/**
- * Playful, Duolingo-inspired companion prompt header for setup steps.
- * Places the companion badge & optional Skip pill on the top row so the
- * speech-bubble prompt always gets full width without awkward gaps.
- */
 export const SetupStepHeader: React.FC<SetupStepHeaderProps> = ({
     eyebrow,
     title,

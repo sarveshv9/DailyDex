@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 jest.mock("@react-native-async-storage/async-storage", () =>
     require("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
@@ -54,7 +53,7 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             sleepTime,
         });
 
-        expect(result.length).toBe(4); // Wake Up, Drink water, Stretch, Sleep
+        expect(result.length).toBe(4);
         expect(result[0].task).toBe("Wake Up");
         expect(result[0].time).toBe("07:00 AM");
         expect(result[result.length - 1].task).toBe("Sleep");
@@ -67,7 +66,6 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
     });
 
     it("preserves custom durations, descriptions, and custom times across navigation (FUNC-01)", () => {
-        // User customized Drink water to 45 mins with notes, and changed time
         const existingRoutines: DraftItem[] = [
             { id: "draft-wake-up", task: "Wake Up", time: "07:00 AM", duration: 10 },
             {
@@ -89,7 +87,6 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             { id: "draft-sleep", task: "Sleep", time: "10:30 PM", duration: 30 },
         ];
 
-        // User visits Step 4 and returns to Step 5 without changing selection
         const result = mergeRoutinesWithSelection({
             existingRoutines,
             selectedTasks: ["Drink water", "Stretch"],
@@ -169,7 +166,6 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             { id: "draft-sleep", task: "Sleep", time: "10:30 PM", duration: 30 },
         ];
 
-        // User deselected Stretch in Step 4
         const result = mergeRoutinesWithSelection({
             existingRoutines,
             selectedTasks: ["Drink water"],
@@ -192,7 +188,6 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             { id: "draft-sleep", task: "Sleep", time: "10:30 PM", duration: 30 },
         ];
 
-        // User added "Meditate" in Step 4
         const result = mergeRoutinesWithSelection({
             existingRoutines,
             selectedTasks: ["Drink water", "Meditate"],
@@ -201,13 +196,11 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             sleepTime,
         });
 
-        // Drink water custom duration and description are preserved
         const water = result.find((r) => r.task === "Drink water");
         expect(water?.id).toBe("water-custom");
         expect(water?.duration).toBe(45);
         expect(water?.description).toBe("Hydrate");
 
-        // Meditate is added
         const meditate = result.find((r) => r.task === "Meditate");
         expect(meditate).toBeDefined();
     });
@@ -220,7 +213,6 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             { id: "draft-sleep", task: "Sleep", time: "10:30 PM", duration: 30 },
         ];
 
-        // User navigated back to Step 1 & 2, changed Wake to 08:00 AM and Sleep to 09:30 PM
         const result = mergeRoutinesWithSelection({
             existingRoutines,
             selectedTasks: ["Drink water", "Read 20 pages"],
@@ -229,24 +221,19 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
             sleepTime: "09:30 PM",
         });
 
-        // Wake and sleep anchors updated
         expect(result[0].time).toBe("08:00 AM");
         expect(result[result.length - 1].time).toBe("09:30 PM");
 
-        // Drink water was at 07:15 AM (before new wake), now re-anchored after 08:00 AM
         const water = result.find((r) => r.task === "Drink water")!;
         expect(water.id).toBe("water-id");
         expect(water.duration).toBe(25);
         expect(water.description).toBe("Hydrate");
-        // Time must be >= 08:00 AM
         expect(water.time).toBe("08:15 AM");
 
-        // Read 20 pages was at 09:30 PM (overlaps new bedtime), now relaxed before 09:30 PM
         const read = result.find((r) => r.task === "Read 20 pages")!;
         expect(read.id).toBe("read-id");
         expect(read.duration).toBe(30);
         expect(read.description).toBe("Fiction book");
-        // Must end before or at bedtime 09:30 PM
         expect(read.time).toBe("08:55 PM");
     });
 
@@ -274,16 +261,12 @@ describe("mergeRoutinesWithSelection (FUNC-01 & multi-instance preservation)", (
                 }
             };
 
-            // Remove first instance of "Drink water"
             removeItemSim("water-1");
             expect(routines.map((r) => r.id)).toEqual(["water-2", "read-1"]);
-            // "Drink water" must still be in selectedTasks!
             expect(selectedTasks).toContain("Drink water");
 
-            // Remove second (last) instance of "Drink water"
             removeItemSim("water-2");
             expect(routines.map((r) => r.id)).toEqual(["read-1"]);
-            // Now "Drink water" is removed from selectedTasks
             expect(selectedTasks).not.toContain("Drink water");
             expect(selectedTasks).toEqual(["Read 20 pages"]);
         });

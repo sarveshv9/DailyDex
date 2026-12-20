@@ -211,8 +211,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
 };
 DayTimelineView.displayName = "DayTimelineView";
 
-/* ─────────────────────────────── Styles ─────────────────────────────── */
-
 const stylesCache = new Map<string, ReturnType<typeof getStyles>>();
 const getCachedStyles = (theme: Theme) => {
     const key = `${theme.colors.background}-${theme.colors.primary}-${theme.colors.surface}`;

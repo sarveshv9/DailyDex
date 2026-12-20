@@ -1,9 +1,3 @@
-/**
- * scripts/verifyKantoSpectrum.ts
- *
- * Verifies WCAG contrast ratios, exact Kanto Spectrum tokens,
- * category->hue mapping, and preset isolation in plain Node/tsx.
- */
 
 import {
   CATEGORY_HUE,
@@ -74,23 +68,19 @@ for (const mode of ["light", "dark"] as const) {
   );
   const { colors, gradients } = theme;
 
-  // Primary checks
   assertRatio(`[${mode}] onPrimary on primary`, colors.onPrimary, colors.primary, 4.5);
   assertRatio(`[${mode}] primaryText on surface`, colors.primaryText, colors.surface, 4.5);
   assertRatio(`[${mode}] primaryText on primarySoft`, colors.primaryText, colors.primarySoft, 4.5);
 
-  // Neutrals checks
   assertRatio(`[${mode}] text on surface`, colors.text, colors.surface, 4.5);
   assertRatio(`[${mode}] text on background`, colors.text, colors.background, 4.5);
   assertRatio(`[${mode}] textSecondary on surface`, colors.textSecondary, colors.surface, 4.5);
   assertRatio(`[${mode}] textSecondary on background`, colors.textSecondary, colors.background, 4.5);
 
-  // Status checks
   assertRatio(`[${mode}] successText on surface`, colors.successText, colors.surface, 4.5);
   assertRatio(`[${mode}] warningText on surface`, colors.warningText, colors.surface, 4.5);
   assertRatio(`[${mode}] dangerText on surface`, colors.dangerText, colors.surface, 4.5);
 
-  // Spectrum checks
   for (const hue of Object.keys(SPECTRUM[mode]) as HueKey[]) {
     const swatch = colors.accents[hue];
     assertRatio(`[${mode}] accents.${hue}.text on surface`, swatch.text, colors.surface, 4.5);
@@ -99,7 +89,6 @@ for (const mode of ["light", "dark"] as const) {
     assertEqual(`[${mode}] accents.${hue}.onFill is #14141C`, swatch.onFill, "#14141C");
   }
 
-  // All 25 Pokémon-matched category swatches pass contrast checks
   for (const catKey of Object.keys(CATEGORY_POKEMON_SEEDS) as CategoryKey[]) {
     const swatch = getAccentFor(colors.accents, catKey);
     assertRatio(`[${mode}] category.${catKey}.text on surface`, swatch.text, colors.surface, 4.5);
@@ -107,7 +96,6 @@ for (const mode of ["light", "dark"] as const) {
     assertRatio(`[${mode}] category.${catKey}.onFill on .fill`, swatch.onFill, swatch.fill, 7.0);
   }
 
-  // Preset isolation check (e.g. pikachu keeps same neutrals, spectrum, status, header gradients)
   const pikachuConfig = THEME_ACCENTS.pikachu;
   const pikachu = createTheme(
     mode === "light" ? pikachuConfig.lightAccent! : pikachuConfig.accent,

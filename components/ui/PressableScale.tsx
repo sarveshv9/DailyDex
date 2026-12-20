@@ -39,11 +39,6 @@ export interface PressableScaleProps
   hitSlop?: Insets | number;
 }
 
-/**
- * Tactile press wrapper powered by Reanimated springs.
- * Automatically falls back to opacity-only feedback when OS Reduce Motion is enabled
- * and routes haptics through useAppHaptics().
- */
 export const PressableScale: React.FC<PressableScaleProps> = ({
   children,
   onPress,

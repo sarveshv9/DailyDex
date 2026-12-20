@@ -37,13 +37,6 @@ type ThemeSelectionModalProps = {
     onSelectTheme: (themeName: string) => void;
 };
 
-// Species colors imported from constants/themeRegistry
-
-/**
- * Theme Selection Modal
- * Refactored to use the central theme generator, theme registry,
- * and contrast-guaranteed preview for custom colors.
- */
 export function ThemeSelectionModal({
     visible, onClose, currentTheme,
     activeThemeName, isDarkMode, onToggleDarkMode,
@@ -60,7 +53,6 @@ export function ThemeSelectionModal({
     const [debouncedQuery, setDebouncedQuery] = React.useState("");
     const [lastAutoColorId, setLastAutoColorId] = React.useState<string | null>(null);
 
-    // Debounce the input by 400ms
     React.useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedQuery(cPokemonName.trim());
@@ -68,19 +60,16 @@ export function ThemeSelectionModal({
         return () => clearTimeout(timer);
     }, [cPokemonName]);
 
-    // TanStack Query with automatic caching and deduplication
     const { data: pokemonData, isError: queryError } = usePokemonQuery(
         debouncedQuery,
         showCustomForm && debouncedQuery.length > 0
     );
 
-    // Derive preview state directly from query
     const previewSprite = pokemonData?.spriteUrl ?? null;
     const previewName = pokemonData?.name ?? null;
     const previewId = pokemonData?.id ?? null;
     const previewError = Boolean(debouncedQuery && queryError);
 
-    // Automatically adopt species color when a new Pokémon is loaded
     if (pokemonData && pokemonData.id !== lastAutoColorId) {
         setLastAutoColorId(pokemonData.id);
         if (pokemonData.speciesColorName) {
@@ -103,7 +92,6 @@ export function ThemeSelectionModal({
 
     const resolvedColor = cCustomHex.match(/^#[0-9A-Fa-f]{6}$/) ? cCustomHex : cColor;
 
-    // Run the picked color through the theme generator to get contrast-guaranteed preview
     const previewTheme = useMemo(
         () => createTheme(resolvedColor, isDarkMode ? "dark" : "light"),
         [resolvedColor, isDarkMode]
@@ -530,7 +518,6 @@ const getStyles = (theme: Theme) => {
         fontFamily: theme.fonts.medium,
         color: theme.colors.textSecondary,
     },
-    /* Search */
     inputLabel: {
         fontSize: 13,
         fontFamily: theme.fonts.medium,
@@ -563,7 +550,6 @@ const getStyles = (theme: Theme) => {
         color: theme.colors.text,
         fontFamily: theme.fonts.medium,
     },
-    /* Actions */
     customFormActions: {
         flexDirection: "row",
         justifyContent: "flex-end",

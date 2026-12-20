@@ -100,7 +100,6 @@ function CustomTabBar({
   const tabWidth = tabBarWidth / state.routes.length;
   type TabRoute = (typeof state.routes)[number];
 
-  // Android hardware back button: return to 'index' (Home) tab if on another tab
   useEffect(() => {
     const onBackPress = () => {
       const currentRoute = state.routes[state.index]?.name;
@@ -118,13 +117,11 @@ function CustomTabBar({
     return () => subscription.remove();
   }, [state.index, state.routes, navigateToTab]);
 
-  // Use interpolation to move the indicator in sync with pager swipe progress
   const translateX = position.interpolate({
     inputRange: state.routes.map((_: TabRoute, i: number) => i),
     outputRange: state.routes.map((_: TabRoute, i: number) => i * tabWidth),
   });
 
-  // Add haptic feedback when active tab changes
   useEffect(() => {
     if (prevIndex.current !== state.index) {
       haptics.selection();
@@ -136,7 +133,6 @@ function CustomTabBar({
     if (event.nativeEvent.state === GestureState.END) {
       const { translationX, velocityX } = event.nativeEvent;
 
-      // Determine if we should switch tabs based on swipe distance or velocity
       const shouldSwitch = Math.abs(translationX) > tabWidth / 3 || Math.abs(velocityX) > 500;
 
       if (shouldSwitch) {

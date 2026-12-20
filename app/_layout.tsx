@@ -20,7 +20,6 @@ import { useSettingsStore } from "../stores/settingsStore";
 import { useThemeStore } from "../stores/themeStore";
 import { useSetupStore } from "../stores/setupStore";
 
-// Prevent splash screen from auto-hiding until initial stores and fonts are ready (native only)
 if (Platform.OS !== "web") {
   SplashScreen.preventAutoHideAsync().catch(() => {});
 }
@@ -41,7 +40,6 @@ function RootLayoutNav() {
   const segments = useSegments();
   const { initialized } = useAuth();
 
-  // Theme & settings hydration gate: always sets themeReady(true) in .finally so app never hangs
   useEffect(() => {
     const safetyTimeout = setTimeout(() => {
       useThemeStore.setState({ isLoaded: true });
@@ -72,7 +70,6 @@ function RootLayoutNav() {
     return () => clearTimeout(safetyTimeout);
   }, []);
 
-  // Safety fallback timeout: ensure app can never hang on splash screen
   useEffect(() => {
     const timer = setTimeout(() => {
       setFallbackTimedOut(true);
@@ -82,8 +79,6 @@ function RootLayoutNav() {
 
   useEffect(() => {
     requestNotificationPermissions()?.catch?.(() => {});
-    // Refresh existing schedules after app updates so they use the current
-    // alarm sound and Android channel configuration.
     AsyncStorage.getItem(ROUTINE_STORAGE_KEY)
       .then((data) => {
         if (!data) return;
@@ -116,7 +111,6 @@ function RootLayoutNav() {
   useEffect(() => {
     if (!isAppReady) return;
 
-    // Setup routing check (auth is optional, no sign-in gate)
     const inAuthGroup = (segments[0] as string | undefined) === "(auth)";
     const inTabsGroup = (segments[0] as string | undefined) === "(tabs)";
 

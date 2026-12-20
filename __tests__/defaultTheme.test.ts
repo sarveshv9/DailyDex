@@ -119,7 +119,6 @@ describe("Kanto Spectrum & Trainer Violet Default Theme", () => {
     expect(waterState.theme.colors.primarySoft).toBe(waterSwatch.soft);
     expect(waterState.theme.colors.primaryText).toBe(waterSwatch.text);
 
-    // Non-default themes ignore activeTaskAccentKey and keep their own primary
     const pikachuWithWater = computeTheme("pikachu", false, {}, "water");
     expect(pikachuWithWater.colors.primary).toBe(lightThemes.pikachu.colors.primary);
 

@@ -19,10 +19,6 @@ export interface SkeletonBoxProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * Reanimated opacity shimmer box. Renders at a steady static opacity when
- * OS Reduce Motion is enabled.
- */
 export function SkeletonBox({
   width = "100%",
   height,

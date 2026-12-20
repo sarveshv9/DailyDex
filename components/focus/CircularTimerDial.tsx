@@ -29,7 +29,6 @@ const RADIUS = (DIAL_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const CENTER = DIAL_SIZE / 2;
 
-/** Build two batched SVG path strings (minor + 5-min major ticks) once. */
 function buildTickPaths(): { minorPath: string; majorPath: string } {
   const outerR = RADIUS - 12;
   const minorInnerR = outerR - 5;
@@ -114,7 +113,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
   const { theme, isDarkMode } = useTheme();
   const reducedMotion = useReducedMotion();
 
-  // Granular store subscriptions (only dial re-renders on seconds tick)
   const isActive = useTimerStore((s) => s.isActive);
   const isCompleted = useTimerStore((s) => s.isCompleted);
   const targetEndTime = useTimerStore((s) => s.targetEndTime);
@@ -162,7 +160,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
       (pomodoroPhase === "shortBreak" || pomodoroPhase === "longBreak")
   );
 
-  // Animate normalized progress on the UI thread for both arc & rotating tip dot
   const animatedProgress = useSharedValue(progress);
   useEffect(() => {
     if (reducedMotion) {
@@ -188,7 +185,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
     transform: [{ rotate: `${animatedProgress.value * 360}deg` }],
   }));
 
-  // Single slow halo breath when focusing (4s) or resting (5s); steady otherwise
   const haloBreath = useSharedValue(0);
   const ambientOpacity = useSharedValue(isActive ? 0.72 : 0.4);
 

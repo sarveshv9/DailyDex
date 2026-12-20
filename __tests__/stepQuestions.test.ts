@@ -16,7 +16,6 @@ describe("StepQuestions quiz task generation", () => {
             unwind: ["light_move", "wind_down"],
         });
 
-        // "Drink water" appears in both morning & meals, "Stretch" in morning & light_move
         expect(tasks.filter((t) => t === "Drink water")).toHaveLength(1);
         expect(tasks.filter((t) => t === "Stretch")).toHaveLength(1);
 

@@ -1,11 +1,3 @@
-/**
- * constants/themeRegistry.ts
- *
- * Single source of truth for preset theme accents.
- * Adding a Pokémon theme is a one-line entry.
- *
- * CRITICAL: Zero imports from react-native, expo, or stores.
- */
 
 import type { ThemeColors } from "./themeGenerator";
 
@@ -120,7 +112,6 @@ export type ThemeName = PresetThemeName | string;
 export const themeNames = Object.keys(THEME_ACCENTS) as PresetThemeName[];
 export const DEFAULT_THEME_NAME: PresetThemeName = "trainer";
 
-/** Maps PokeAPI species color names to seed hexes for custom themes. */
 export const SPECIES_COLORS: Record<string, string> = {
   black: "#333333",
   blue: "#007AFF",

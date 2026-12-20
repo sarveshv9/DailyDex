@@ -85,7 +85,6 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Safely attempt to read context theme, fallback to system dark/light default
   const colorScheme = useColorScheme();
   let theme: Theme;
   try {

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { ThemeProvider } from "../context/ThemeContext";
@@ -109,17 +108,14 @@ describe("TaskForm Input Persistence on Parent Re-render", () => {
       </ThemeProvider>
     );
 
-    // 1. Find task title input
     const input = screen.getByPlaceholderText("Type any task (e.g. Walk Dog, Clean)...");
     expect(input.props.value).toBe("");
 
-    // 2. User types into the input field
     await act(async () => {
       fireEvent.changeText(input, "Walk the Dog");
     });
     expect(screen.getByPlaceholderText("Type any task (e.g. Walk Dog, Clean)...").props.value).toBe("Walk the Dog");
 
-    // 3. Parent component re-renders and passes a new formData object reference
     const updatedParentFormData: RoutineFormData = {
       ...initialFormData,
       time: "8:30 AM", // Parent updated a field during creation session
@@ -138,7 +134,6 @@ describe("TaskForm Input Persistence on Parent Re-render", () => {
       </ThemeProvider>
     );
 
-    // 4. Assert user's typed text was NOT wiped by the re-render
     const inputAfterRerender = screen.getByPlaceholderText("Type any task (e.g. Walk Dog, Clean)...");
     expect(inputAfterRerender.props.value).toBe("Walk the Dog");
   });

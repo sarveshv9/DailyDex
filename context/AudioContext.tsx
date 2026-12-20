@@ -1,4 +1,3 @@
-// context/AudioContext.tsx
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SONG_LIST } from '../constants/songs';
@@ -37,7 +36,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
     setAudioError(null);
   }, []);
 
-  // Set audio mode on mount
   useEffect(() => {
     const setupAudio = async () => {
       try {
@@ -51,7 +49,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
     setupAudio();
   }, []);
 
-  // Unload sound safely on component unmount
   useEffect(() => {
     return () => {
       clearRamp();
@@ -128,7 +125,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
     clearRamp();
     setAudioError(null);
 
-    // Always unload previous sound when loading a new one
     if (soundRef.current) {
       try {
         soundRef.current.pause();

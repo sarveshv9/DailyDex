@@ -15,7 +15,6 @@ export interface SetupPromptCardProps {
   theme: Theme;
 }
 
-/** Minimal two-tone resting Pokéball silhouette for onboarding prompt. */
 function RestingPokeballVignette({
   primaryColor,
   softColor,

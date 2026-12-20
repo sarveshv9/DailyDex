@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
 import renderer, { act } from "react-test-renderer";
 
@@ -123,7 +122,6 @@ describe("StepTime Navigation Buttons", () => {
       );
     });
 
-    // Re-render into step 2 (mode="night")
     act(() => {
       testRenderer.update(
         <ThemeProvider>
@@ -142,7 +140,6 @@ describe("StepTime Navigation Buttons", () => {
       );
     });
 
-    // Fast-forward animation timers (safety timeout & completion callbacks)
     act(() => {
       jest.advanceTimersByTime(3000);
     });
@@ -163,13 +160,11 @@ describe("StepTime Navigation Buttons", () => {
     expect(nextBtn).toBeDefined();
     expect(backBtn).toBeDefined();
 
-    // Verify Next button works on Step 2
     act(() => {
       nextBtn!.props.onPress();
     });
     expect(onNext).toHaveBeenCalledTimes(1);
 
-    // Verify Back button works on Step 2
     act(() => {
       backBtn!.props.onPress();
     });
@@ -200,7 +195,6 @@ describe("StepTime Navigation Buttons", () => {
       );
     });
 
-    // Re-render into step 2 (mode="night")
     act(() => {
       testRenderer.update(
         <ThemeProvider>
@@ -219,7 +213,6 @@ describe("StepTime Navigation Buttons", () => {
       );
     });
 
-    // Back button must respond immediately without needing jest.advanceTimersByTime(3000)
     const root = testRenderer!.root;
     const pressableNodes = root.findAll((node) => typeof node.props.onPress === "function");
     const backBtn = pressableNodes.find((node) => {
@@ -311,13 +304,11 @@ describe("StepTime Navigation Buttons", () => {
       return cur;
     };
 
-    // Initially in Day mode
     expect(findLayerForTitle("When do you\nwake up?")?.props.pointerEvents).toBe("auto");
     expect(findLayerForTitle("When do you\nwake up?")?.props.accessibilityElementsHidden).toBe(false);
     expect(findLayerForTitle("When do you\nsleep?")?.props.pointerEvents).toBe("none");
     expect(findLayerForTitle("When do you\nsleep?")?.props.accessibilityElementsHidden).toBe(true);
 
-    // Transition to Night mode
     act(() => {
       testRenderer.update(
         <ThemeProvider>
@@ -341,7 +332,6 @@ describe("StepTime Navigation Buttons", () => {
     expect(findLayerForTitle("When do you\nsleep?")?.props.pointerEvents).toBe("auto");
     expect(findLayerForTitle("When do you\nsleep?")?.props.accessibilityElementsHidden).toBe(false);
 
-    // Next Step is immediately responsive without waiting on any busy timer
     const pressableNodes = testRenderer!.root.findAll((n) => typeof n.props.onPress === "function");
     const nextBtn = pressableNodes.find((node) =>
       node.findAllByType("Text" as any).some((t) => typeof t.props.children === "string" && t.props.children.includes("Next Step"))
@@ -351,14 +341,12 @@ describe("StepTime Navigation Buttons", () => {
     });
     expect(onNext).toHaveBeenCalledTimes(1);
 
-    // Select a night preset while in Night mode
     const nightPreset = testRenderer!.root.findByProps({ accessibilityLabel: "Quick select 11:00 PM" });
     act(() => {
       nightPreset.props.onPress();
     });
     expect(onUpdateSleep).toHaveBeenCalledWith("11:00 PM");
 
-    // Transition back to Day mode immediately (simulating mid-transition Back)
     act(() => {
       testRenderer.update(
         <ThemeProvider>

@@ -20,7 +20,6 @@ const STAGE_WIDTH = Math.min(SCREEN_WIDTH - 24, 384);
 const SCALE = Math.min(1, Math.max(0.82, Math.min(STAGE_WIDTH / 384, SCREEN_HEIGHT / 820)));
 const STAGE_HEIGHT = Math.round(365 * SCALE);
 
-// Arc geometry calculated in exact screen pixels (1:1 with device display)
 const ARC_START_Y = Math.round(SCREEN_HEIGHT * 0.32);
 const ARC_APEX_Y = Math.round(SCREEN_HEIGHT * 0.395);
 const ARC_CONTROL_Y = 2 * ARC_APEX_Y - ARC_START_Y;
@@ -235,7 +234,6 @@ export function PokemonWelcome({
     const bgColor = isDark ? themeObj?.colors?.background || "#121214" : "#FFFFFF";
     const surfaceColor = isDark ? themeObj?.colors?.surface || "rgba(30, 41, 59, 0.95)" : "rgba(255, 255, 255, 0.95)";
 
-    // End-to-end paths extending beyond screen margins to guarantee zero gaps at edges
     const redPath = `M -20 -20 H ${SCREEN_WIDTH + 20} V ${ARC_START_Y} Q ${SCREEN_WIDTH / 2} ${ARC_CONTROL_Y} -20 ${ARC_START_Y} Z`;
     const blackArcPath = `M -20 ${ARC_START_Y} Q ${SCREEN_WIDTH / 2} ${ARC_CONTROL_Y} ${SCREEN_WIDTH + 20} ${ARC_START_Y}`;
 

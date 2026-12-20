@@ -1,4 +1,3 @@
-// src/utils/utils.ts
 import { Ionicons } from "@expo/vector-icons";
 import type { RoutineFormData, RoutineItem, SubTask } from "../types";
 import {
@@ -32,14 +31,12 @@ export const isWakeupOrSleep = (item: RoutineItem): boolean => {
 };
 
 export const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
-  // Morning
   wakeup: "alarm-outline",
   water: "water-outline",
   cold_shower: "snow-outline",
   skincare: "sparkles-outline",
   affirmations: "heart-outline",
 
-  // Meals
   breakfast: "restaurant-outline",
   lunch: "restaurant-outline",
   dinner: "restaurant-outline",
@@ -48,7 +45,6 @@ export const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   tea_journal: "cafe-outline",
   coffee: "cafe-outline",
 
-  // Fitness
   gym: "barbell-outline",
   yoga: "fitness-outline",
   run: "footsteps-outline",
@@ -58,7 +54,6 @@ export const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   home_workout: "body-outline",
   cycling: "bicycle-outline",
 
-  // Productivity
   study: "book-outline",
   deep_work: "desktop-outline",
   read: "reader-outline",
@@ -66,7 +61,6 @@ export const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   emails: "mail-outline",
   planning: "calendar-outline",
 
-  // Mindfulness
   meditate: "flower-outline",
   breathe: "leaf-outline",
   journal: "journal-outline",
@@ -74,26 +68,22 @@ export const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   gratitude: "happy-outline",
   prayer: "hand-left-outline",
 
-  // Creative
   draw: "brush-outline",
   music_practice: "musical-notes-outline",
   write: "pencil-outline",
   photography: "camera-outline",
   craft: "color-palette-outline",
 
-  // Social
   family_time: "people-outline",
   call_friend: "call-outline",
   date_night: "heart-circle-outline",
   volunteer: "hand-right-outline",
 
-  // Evening
   prepare_sleep: "bed-outline",
   screen_off: "phone-landscape-outline",
   night_walk: "cloudy-night-outline",
   sleep: "moon-outline",
 
-  // Everyday Life & Chores
   pet: "paw-outline",
   cleaning: "sparkles-outline",
   laundry: "shirt-outline",
@@ -107,7 +97,6 @@ export const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   gaming: "game-controller-outline",
   podcast: "headset-outline",
 
-  // Fallback & custom
   star: "star-outline",
   sparkles: "sparkles-outline",
   custom: "add-circle-outline",
@@ -151,7 +140,6 @@ export const guessRoutineIconKey = (text: string): string => {
   if (lower.includes("sleep") || lower.includes("bed") || lower.includes("rest")) return "sleep";
   if (lower.includes("wind down") || lower.includes("relax")) return "prepare_sleep";
 
-  // Everyday life & chores
   if (lower.includes("drive") || lower.includes("car") || lower.includes("commut") || lower.includes("traffic") || lower.includes("office") || lower.includes("bus") || lower.includes("train")) return "commute";
   if (lower.includes("pet") || lower.includes("dog") || lower.includes("cat") || lower.includes("puppy")) return "pet";
   if (lower.includes("clean") || lower.includes("tidy") || lower.includes("dish") || lower.includes("vacuum") || lower.includes("mop")) return "cleaning";
@@ -259,7 +247,6 @@ export const ICON_GROUPS: { category: string; icons: { key: string; label: strin
   },
 ];
 
-
 export const sortRoutineItems = (items: RoutineItem[]): RoutineItem[] => {
   return [...items].sort((a, b) => {
     const timeA = timeToMinutes(a.time);
@@ -292,7 +279,6 @@ export const getRoutineItemsForDate = (items: RoutineItem[], date: Date): Routin
 
   const map = new Map<string, RoutineItem[]>();
   filtered.forEach(i => {
-    // If parentId exists, group by that; otherwise if it has recurring days, group by id; otherwise fallback to task + time
     const key = i.parentId || (i.daysOfWeek && i.daysOfWeek.length > 0 ? i.id : `${i.task.toLowerCase().trim()}_${i.time}`);
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(i);

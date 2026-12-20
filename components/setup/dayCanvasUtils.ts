@@ -86,10 +86,6 @@ export type DayCanvasSlot =
 
 const MIN_VISIBLE_GAP_MINUTES = 15;
 
-/**
- * Builds an ordered timeline of activities and natural free-time gaps
- * anchored between wakeTime and sleepTime (supporting midnight-crossing bedtimes).
- */
 export function buildDayCanvasSlots(
     blocks: ParsedDayBlock[],
     wakeTime: string,
@@ -169,9 +165,6 @@ export function buildDayCanvasSlots(
     return { slots, totalWakingMinutes, scheduledMinutes, freeMinutes };
 }
 
-/**
- * Picks a sensible, non-intrusive default start/end time inside the user's waking window.
- */
 export function suggestDefaultRange(
     shortcut: ActivityShortcut,
     existingBlocks: ParsedDayBlock[],
@@ -182,7 +175,6 @@ export function suggestDefaultRange(
     const totalWaking = getWakingWindowMinutes(wakeTime, sleepTime);
     const duration = Math.min(shortcut.defaultDuration, Math.max(30, totalWaking - 30));
 
-    // Try preferred hour if it fits inside waking window
     if (shortcut.preferredStartHour24 !== undefined) {
         const prefMin = shortcut.preferredStartHour24 * 60;
         const offset = (prefMin - wakeMin + 1440) % 1440;
@@ -192,7 +184,6 @@ export function suggestDefaultRange(
         }
     }
 
-    // Otherwise find the first free-time gap that can accommodate at least 30 mins
     const { slots } = buildDayCanvasSlots(existingBlocks, wakeTime, sleepTime);
     const firstGap = slots.find((s) => s.type === "gap" && s.duration >= 30);
     if (firstGap && firstGap.type === "gap") {
@@ -203,7 +194,6 @@ export function suggestDefaultRange(
         };
     }
 
-    // Fallback: 30m after wake
     const fallbackStart = formatMinutesToTime(wakeMin + 30);
     return {
         startTime: fallbackStart,

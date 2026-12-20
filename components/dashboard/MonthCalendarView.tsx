@@ -55,8 +55,6 @@ function getTaskColor(item: RoutineItem, idx: number, isDark: boolean = true): s
     return FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
 }
 
-// ─── Day Detail Panel ────────────────────────────────────────────────────────
-
 interface DayDetailProps {
     date: Date;
     items: RoutineItem[];
@@ -231,8 +229,6 @@ const CalendarCellComponent: React.FC<CalendarCellProps> = ({
 
 const CalendarCell = React.memo(CalendarCellComponent);
 
-// ─── Main Component ──────────────────────────────────────────────────────────
-
 function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, theme, todayTrigger }: Props) {
     const [year, setYear] = useState(currentDate.getFullYear());
     const [month, setMonth] = useState(currentDate.getMonth());
@@ -271,7 +267,6 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
         else setMonth(m => m + 1);
     }, [month]);
 
-    // Build the 6-row grid (42 cells), padded with nulls for leading/trailing days
     const gridCells = useMemo(() => {
         const firstDow = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -290,7 +285,6 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
         return result;
     }, [gridCells]);
 
-    // Pre-calculate dot colors and total counts for the entire month once
     const monthDotsMap = useMemo(() => {
         const map = new Map<string, { colors: string[]; total: number }>();
         for (const date of gridCells) {
@@ -303,7 +297,6 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
         return map;
     }, [gridCells, routineItems, theme.isDarkMode]);
 
-    // Data-accurate routine item retrieval matching timeline
     const getDayItems = useCallback((date: Date): RoutineItem[] => {
         return getRoutineItemsForDate(routineItems, date)
             .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
@@ -324,8 +317,6 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
         onSelectDateRef.current(selectedDateRef.current);
     }, []);
 
-    // Tapping a grid cell selects it; tapping the already selected date confirms and navigates
-    // Note: handleCellPress is completely stable across renders via refs so CalendarCell memo is preserved
     const handleCellPress = useCallback((date: Date) => {
         const dateStr = fmtDateKey(date);
         const currentSelectedStr = fmtDateKey(selectedDateRef.current);
@@ -448,8 +439,6 @@ function MonthCalendarViewComponent({ currentDate, routineItems, onSelectDate, t
 }
 
 export const MonthCalendarView = React.memo(MonthCalendarViewComponent);
-
-// ─── Styles ──────────────────────────────────────────────────────────────────
 
 const nav = StyleSheet.create({
     container: {

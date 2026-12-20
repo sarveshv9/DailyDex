@@ -1,7 +1,7 @@
 import type { RoutineItem } from "../types/routine";
 import { parseTime } from "./timeMath";
 
-export type DayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sun .. 6 = Sat
+export type DayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export type FieldStatus =
   | "default"
@@ -15,8 +15,8 @@ export type PreferredWindow = "morning" | "afternoon" | "evening" | "any";
 export type GoalStatus = "pending" | "placed" | "partial" | "unplaceable";
 
 export interface DayWakeSleep {
-  wake: number; // 0..1439 local wall-clock minutes
-  sleep: number; // 0..1439 local wall-clock minutes
+  wake: number;
+  sleep: number;
 }
 
 export interface DayOverride {
@@ -33,15 +33,15 @@ export interface DayProfile {
 
 export interface SlotBreak {
   id: string;
-  start: number; // 0..1439
-  duration: number; // minutes
+  start: number;
+  duration: number;
 }
 
 export interface DraftSlot {
   id: string;
-  days: DayIndex[]; // subset of 0..6, never empty
-  start: number; // 0..1439, belongs to the day it STARTS on
-  duration: number; // minutes (> 0, <= 1440)
+  days: DayIndex[];
+  start: number;
+  duration: number;
   repeat: {
     everyNWeeks: 1 | 2 | 3 | 4;
     anchorWeek?: number;
@@ -71,7 +71,7 @@ export interface DraftActivity {
 export interface DraftGoalPlacement {
   id: string;
   day: DayIndex;
-  start: number; // minutes 0..1439
+  start: number;
   duration: number;
   accepted: boolean;
   fallbackNote?: string;
@@ -81,7 +81,7 @@ export interface DraftGoal {
   id: string;
   title: string;
   imageKey: string;
-  timesPerWeek: number; // 1..7
+  timesPerWeek: number;
   durationMin: number;
   preferredWindow: PreferredWindow;
   status: GoalStatus;
@@ -108,9 +108,9 @@ export interface ExpandedDayBlock {
   allowOverlap?: boolean;
   source: ActivitySource;
   day: DayIndex;
-  start: number; // 0..1439
+  start: number;
   duration: number;
-  startOffset: number; // minutes since day's wake (can be >= wakingDuration if in sleep window)
+  startOffset: number;
   endOffset: number;
   isSpilloverFromPrevDay?: boolean;
   repeat: DraftSlot["repeat"];
@@ -231,10 +231,6 @@ export function getWakingDuration(wake: number, sleep: number): number {
   return diff === 0 ? 1440 : diff;
 }
 
-/**
- * Adds or updates a day-profile override, ensuring each day belongs to at most one override.
- * Returns any days that were moved from another override.
- */
 export function upsertDayOverride(
   profile: DayProfile,
   override: DayOverride
@@ -264,9 +260,6 @@ export function upsertDayOverride(
   };
 }
 
-/**
- * Splits a slot into contiguous segments around any breaks.
- */
 export function splitSlotWithBreaks(
   slot: DraftSlot
 ): { start: number; duration: number; segIndex: number }[] {
@@ -311,11 +304,6 @@ export function splitSlotWithBreaks(
   return segments;
 }
 
-/**
- * Single source of truth: expands the draft into concrete blocks for a single weekday.
- * Handles day-profile overrides, break carve-outs, midnight-crossing slots, and
- * next-day early-morning spillover from overnight slots.
- */
 export function expandToDay(draft: SetupDraft, day: DayIndex): ExpandedDay {
   const { wake, sleep } = getWakeSleepForDay(draft, day);
   const wakingDuration = getWakingDuration(wake, sleep);
@@ -326,7 +314,6 @@ export function expandToDay(draft: SetupDraft, day: DayIndex): ExpandedDay {
     for (const slot of act.slots) {
       const segments = splitSlotWithBreaks(slot);
 
-      // 1. Slots starting on `day`
       if (slot.days.includes(day)) {
         for (const seg of segments) {
           const startOffset = (seg.start - wake + 1440) % 1440;
@@ -350,7 +337,6 @@ export function expandToDay(draft: SetupDraft, day: DayIndex): ExpandedDay {
         }
       }
 
-      // 2. Overnight spillover from `prevDay` into `day` (00:00 .. spilloverEnd)
       if (slot.days.includes(prevDay)) {
         const prevWakeSleep = getWakeSleepForDay(draft, prevDay);
         const prevWaking = getWakingDuration(prevWakeSleep.wake, prevWakeSleep.sleep);
@@ -359,8 +345,6 @@ export function expandToDay(draft: SetupDraft, day: DayIndex): ExpandedDay {
           const endMin = seg.start + seg.duration;
           if (endMin > 1440) {
             const spilloverDur = endMin - 1440;
-            // Only treat as spillover onto `day`'s waking window if it wasn't already
-            // wholly part of `prevDay`'s waking window (e.g. a daytime sleeper or late sleep).
             const prevStartOffset = (seg.start - prevWakeSleep.wake + 1440) % 1440;
             const prevEndOffset = prevStartOffset + seg.duration;
             const coveredByPrevWaking = prevEndOffset <= prevWaking;
@@ -397,9 +381,6 @@ export function expandToDay(draft: SetupDraft, day: DayIndex): ExpandedDay {
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/**
- * Detects per-day overlaps, out-of-window blocks, and sleep-crossing blocks.
- */
 export function detectDraftConflicts(draft: SetupDraft): DraftConflict[] {
   const conflicts: DraftConflict[] = [];
 
@@ -407,7 +388,6 @@ export function detectDraftConflicts(draft: SetupDraft): DraftConflict[] {
     const expanded = expandToDay(draft, day);
     const dayName = DAY_NAMES[day];
 
-    // Window checks
     for (const blk of expanded.blocks) {
       if (blk.startOffset >= expanded.wakingDuration) {
         conflicts.push({
@@ -432,17 +412,14 @@ export function detectDraftConflicts(draft: SetupDraft): DraftConflict[] {
       }
     }
 
-    // Same-day overlap checks
     for (let i = 0; i < expanded.blocks.length; i++) {
       const a = expanded.blocks[i];
       for (let j = i + 1; j < expanded.blocks.length; j++) {
         const b = expanded.blocks[j];
         if (b.startOffset >= a.endOffset) break;
 
-        // Same activity split segments shouldn't conflict with themselves
         if (a.activityId === b.activityId && a.slotId === b.slotId) continue;
 
-        // Meals and user-allowed overlaps (e.g. eating lunch during Work) are not conflicts
         if (a.allowOverlap || b.allowOverlap || isMealTitle(a.title) || isMealTitle(b.title)) continue;
 
         const overlapStart = minutesToTime12h(expanded.wake + b.startOffset);
@@ -469,10 +446,6 @@ export function detectDraftConflicts(draft: SetupDraft): DraftConflict[] {
   return conflicts;
 }
 
-/**
- * Harmonizes conflicts by moving flexible blocks into free gaps first.
- * Fixed blocks are NEVER shortened or deleted.
- */
 export function harmonizeDraft(draft: SetupDraft): {
   draft: SetupDraft;
   movedActivityIds: string[];
@@ -487,7 +460,6 @@ export function harmonizeDraft(draft: SetupDraft): {
     if (conflicts.length === 0) continue;
 
     const expanded = expandToDay(nextDraft, day);
-    // Find flexible blocks involved in a conflict on this day
     const conflictedIds = new Set<string>();
     for (const c of conflicts) {
       conflictedIds.add(c.blockAId);
@@ -500,7 +472,6 @@ export function harmonizeDraft(draft: SetupDraft): {
 
     if (flexibleBlocks.length === 0) continue;
 
-    // Build occupied intervals from all non-moving blocks
     const movingIds = new Set(flexibleBlocks.map((b) => b.id));
     const occupied = expanded.blocks
       .filter((b) => !movingIds.has(b.id) && b.startOffset < expanded.wakingDuration)
@@ -540,7 +511,6 @@ export function harmonizeDraft(draft: SetupDraft): {
       });
       targetOccupied.sort((a, b) => a.start - b.start);
 
-      // Update or split the slot for this day
       const act = nextDraft.activities.find((a) => a.id === flexBlk.activityId);
       if (!act) continue;
       const slot = act.slots.find((s) => s.id === flexBlk.slotId);
@@ -615,10 +585,6 @@ export function normalizeActivityTitle(title: string): string {
   return TITLE_SYNONYMS[cleaned] ?? cleaned;
 }
 
-/**
- * Additive merge & de-duplication of parsed items into the draft.
- * Preserves user-confirmed fields and marks new/changed parsed fields appropriately.
- */
 export function mergeParsedIntoDraft(
   draft: SetupDraft,
   parsedItems: ParsedActivityInput[]
@@ -664,7 +630,6 @@ export function mergeParsedIntoDraft(
         existing.fieldStatus.time === "user-confirmed";
 
       if (hasUserConfirmed) {
-        // Keep confirmed slots; append only non-overlapping day slots
         const confirmedDays = new Set(existing.slots.flatMap((s) => s.days));
         const additiveSlots = newSlots
           .map((s) => ({
@@ -732,17 +697,11 @@ export function mergeParsedIntoDraft(
   };
 }
 
-/**
- * Deterministic goal placement engine ("Make time for what matters").
- * Computes free gaps from expandToDay, leaves buffers around fixed blocks,
- * avoids heavy exercise near sleep or meals, spreads across days, and never shrinks goals.
- */
 export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
   const FIXED_BUFFER = 10;
   const MEAL_BUFFER = 45;
   const EXERCISE_SLEEP_BUFFER = 60;
 
-  // Track already accepted placements + newly placed ones per day so goals don't stack
   const dayGoalCount: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
   const extraOccupiedByDay: Record<number, { start: number; end: number }[]> = {
     0: [],
@@ -791,7 +750,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
       lowerTitle.includes("journal") ||
       lowerTitle.includes("wind");
 
-    // Compute candidate gaps per day
     type Candidate = {
       day: DayIndex;
       startOffset: number;
@@ -807,7 +765,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
       const expanded = expandToDay(draft, day);
       const waking = expanded.wakingDuration;
 
-      // Cap sensible hours if schedule is completely empty
       const minStart = expanded.blocks.length === 0 ? Math.min(60, Math.floor(waking * 0.1)) : 0;
       const maxEnd = isExercise
         ? Math.max(minStart, waking - EXERCISE_SLEEP_BUFFER)
@@ -833,7 +790,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
         ...extraOccupiedByDay[day],
       ].sort((a, b) => a.start - b.start);
 
-      // Build free gaps inside [minStart, maxEnd]
       const gaps: { start: number; end: number }[] = [];
       let cursor = minStart;
       for (const occ of occupied) {
@@ -851,7 +807,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
 
       dayFreeTotal[day] = gaps.reduce((acc, g) => acc + (g.end - g.start), 0);
 
-      // Window bounds relative to user's waking window
       const winBounds = getPreferredWindowBounds(goal.preferredWindow, waking);
       const cands: Candidate[] = [];
 
@@ -868,7 +823,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
           }
         }
 
-        // Apply deterministic seed offset within the gap if gap has slack
         const slack = Math.max(0, g.end - chosenOffset - goal.durationMin);
         const stepShift = slack >= 30 ? ((seed * 15) % Math.min(slack, 60)) : 0;
         chosenOffset += stepShift;
@@ -893,7 +847,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
       dayCandidates[day] = cands.sort((a, b) => b.score - a.score);
     }
 
-    // Order days: spread non-consecutively when timesPerWeek <= 4, preferring most free time
     const orderedDays = [...ALL_DAYS]
       .filter((d) => !existingAccepted.some((p) => p.day === d))
       .sort((a, b) => {
@@ -905,7 +858,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
     const newPlacements: DraftGoalPlacement[] = [];
     const usedDays = new Set<DayIndex>(existingAccepted.map((p) => p.day));
 
-    // Pass 1: Spread (skip consecutive days when timesPerWeek <= 4)
     for (const day of orderedDays) {
       if (newPlacements.length >= needed) break;
       if (dayCandidates[day].length === 0) continue;
@@ -939,7 +891,6 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
       });
     }
 
-    // Pass 2: Allow consecutive days if still short
     if (newPlacements.length < needed) {
       for (const day of orderedDays) {
         if (newPlacements.length >= needed) break;
@@ -1010,15 +961,10 @@ function getWindowLabel(offset: number, waking: number): string {
   return "evening";
 }
 
-/**
- * Deterministic, idempotent compiler from SetupDraft -> RoutineItem[].
- * Groups identical Wake/Sleep day-profile anchors and splits slots with breaks.
- */
 export function compileDraftToRoutines(draft: SetupDraft): RoutineItem[] {
   const items: RoutineItem[] = [];
   let order = 1;
 
-  // 1. Group Wake Up and Sleep anchors by identical (wake, sleep) across days
   const wakeGroups = new Map<number, DayIndex[]>();
   const sleepGroups = new Map<number, DayIndex[]>();
 
@@ -1054,7 +1000,6 @@ export function compileDraftToRoutines(draft: SetupDraft): RoutineItem[] {
     });
   }
 
-  // 2. Compile each activity slot (splitting around breaks into contiguous segments)
   for (const act of draft.activities) {
     for (const slot of act.slots) {
       const segments = splitSlotWithBreaks(slot);
@@ -1079,7 +1024,6 @@ export function compileDraftToRoutines(draft: SetupDraft): RoutineItem[] {
     }
   }
 
-  // Sort chronologically relative to default wake time
   const defaultWake = draft.dayProfile.default.wake;
   items.sort((a, b) => {
     const aOff = (timeStrToMinutes(a.time) - defaultWake + 1440) % 1440;

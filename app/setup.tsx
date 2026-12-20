@@ -229,7 +229,6 @@ export default function SetupScreen() {
     const prevStepIdRef = useRef<string>("welcome");
     const lastNavAtRef = useRef<number>(0);
 
-    // Check for persisted draft on mount
     useEffect(() => {
         loadPersistedDraft().then((persisted) => {
             if (
@@ -267,7 +266,6 @@ export default function SetupScreen() {
         [draft.dayProfile.default.sleep]
     );
 
-    // Sky transition effect
     useEffect(() => {
         const prev = prevStepIdRef.current;
         prevStepIdRef.current = currentStep.id;
@@ -447,7 +445,6 @@ export default function SetupScreen() {
     const stepShiftX = useSharedValue(0);
     const prevTransitionStepRef = useRef<string | null>(null);
 
-    // Unified, non-overlapping step transition (no flex sibling collision)
     useEffect(() => {
         if (prevTransitionStepRef.current === null) {
             prevTransitionStepRef.current = currentStep.id;

@@ -80,7 +80,6 @@ function CustomHabitContent({
 
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-        // Check for duplicates (case-insensitive)
         const duplicate = existingTemplates.find(
             (t) =>
                 t.task.toLowerCase() === trimmedName.toLowerCase() &&

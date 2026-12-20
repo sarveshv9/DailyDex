@@ -3,7 +3,6 @@ import { useTimerStore, TIMER_STORAGE_KEY } from "../stores/timerStore";
 import * as notifications from "../utils/notifications";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   require("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
 
@@ -86,7 +85,6 @@ describe("Zustand Timer Store", () => {
 
     useTimerStore.getState().startTimer("task-123", "Deep Work", 100);
 
-    // Advance 30 seconds
     jest.setSystemTime(now + 30 * 1000);
 
     useTimerStore.getState().pauseTimer();
@@ -106,7 +104,6 @@ describe("Zustand Timer Store", () => {
     jest.setSystemTime(now + 30 * 1000);
     useTimerStore.getState().pauseTimer();
 
-    // 10 seconds later, user resumes
     const resumeTime = now + 40 * 1000;
     jest.setSystemTime(resumeTime);
 
@@ -146,7 +143,6 @@ describe("Zustand Timer Store", () => {
     expect(useTimerStore.getState().isActive).toBe(true);
     expect(useTimerStore.getState().isCompleted).toBe(false);
 
-    // Fast-forward 10 seconds
     jest.advanceTimersByTime(10 * 1000);
 
     const completedState = useTimerStore.getState();
@@ -165,20 +161,16 @@ describe("Zustand Timer Store", () => {
     expect(useTimerStore.getState().pomodoroPhase).toBe("work");
     expect(useTimerStore.getState().pomodoroSession).toBe(1);
 
-    // Complete the work session (25 minutes = 1500s)
     jest.advanceTimersByTime(1500 * 1000);
 
-    // Completed state immediately shows completed and targets next phase
     expect(useTimerStore.getState().isCompleted).toBe(true);
     expect(useTimerStore.getState().isActive).toBe(false);
     expect(useTimerStore.getState().pomodoroPhase).toBe("shortBreak");
 
-    // Does NOT auto-advance after time passes (respects user pace)
     jest.advanceTimersByTime(5000);
     expect(useTimerStore.getState().isActive).toBe(false);
     expect(useTimerStore.getState().isCompleted).toBe(true);
 
-    // Explicitly starts break when user confirms
     useTimerStore.getState().startNextPomodoroPhase();
 
     const breakState = useTimerStore.getState();
@@ -207,7 +199,6 @@ describe("Zustand Timer Store", () => {
     };
     await AsyncStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(oldSavedTimer));
 
-    // Force re-initialization
     useTimerStore.setState({ isInitialized: false });
     await useTimerStore.getState().initialize();
 

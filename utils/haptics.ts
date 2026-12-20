@@ -1,8 +1,3 @@
-/**
- * Cross-platform haptics wrapper.
- * On web, all haptic calls are silently no-oped.
- * On iOS/Android, they proxy to expo-haptics.
- */
 import { Platform } from "react-native";
 
 import {
@@ -11,7 +6,6 @@ import {
 } from "expo-haptics";
 import { useSettingsStore } from "../stores/settingsStore";
 
-// Re-export the types so consumers can still reference them
 export { ImpactFeedbackStyle, NotificationFeedbackType };
 
 type ExpoHapticsModule = typeof import("expo-haptics");
@@ -84,10 +78,6 @@ export const warningAsync = (): Promise<void> =>
 export const errorAsync = (): Promise<void> =>
   notificationAsync(NotificationFeedbackType.Error);
 
-/**
- * Two-beat celebration pattern for major milestones (e.g. completing a focus
- * session or finishing onboarding).
- */
 export const celebrateAsync = async (): Promise<void> => {
   if (!isHapticsAllowed()) return;
   await notificationAsync(NotificationFeedbackType.Success);

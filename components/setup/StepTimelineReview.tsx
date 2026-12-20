@@ -189,7 +189,6 @@ export function StepTimelineReview({
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
 
         if (!editingTarget) {
-            // New activity for selectedDay
             const newAct: DraftActivity = {
                 id: `manual-${Date.now()}`,
                 title: saved.task,
@@ -237,7 +236,6 @@ export function StepTimelineReview({
                 };
             }
 
-            // Split only selectedDay into its own slot
             const remainingDays = targetSlot.days.filter((d) => d !== selectedDay);
             const updatedSlots: DraftSlot[] = [
                 ...act.slots.map((s) =>
@@ -296,7 +294,6 @@ export function StepTimelineReview({
 
         const nextActivities = draft.activities.map((act) => {
             const slotsOnSelected = act.slots.filter((s) => s.days.includes(selectedDay));
-            // Remove target days from all slots of this activity
             const cleaned = act.slots
                 .map((s) => ({
                     ...s,
@@ -304,7 +301,6 @@ export function StepTimelineReview({
                 }))
                 .filter((s) => s.days.length > 0);
 
-            // Add target days to slots that exist on selectedDay
             for (const src of slotsOnSelected) {
                 const match = cleaned.find(
                     (c) => c.start === src.start && c.duration === src.duration

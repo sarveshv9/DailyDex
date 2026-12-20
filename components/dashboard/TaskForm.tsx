@@ -35,8 +35,6 @@ import {
 } from "../../hooks/useRoutineTaskForm";
 import { G2View, AnimatedG2View } from "../ui/G2View";
 
-/* ─────────────────────────────── Types ──────────────────────────────── */
-
 export interface TaskFormProps {
   visible: boolean;
   isEditing: boolean;
@@ -62,8 +60,6 @@ interface StackedTask {
   activePicker?: "none" | "time" | "duration" | "repeat";
 }
 
-/* ─────────────────────────────── Constants ──────────────────────────── */
-
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const QUICK_INSPIRATIONS = [
@@ -77,8 +73,6 @@ const QUICK_INSPIRATIONS = [
   { task: "Journal", duration: 15, icon: "journal" },
   { task: "Wind Down", duration: 20, icon: "prepare_sleep" },
 ];
-
-/* ─────────────────────────────── Component ──────────────────────────── */
 
 const TaskFormInner: React.FC<TaskFormProps> = ({
   visible,
@@ -96,7 +90,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
 
   const [slideAnim] = useState(() => new Animated.Value(SCREEN_HEIGHT));
 
-  /* ── Stacked tasks initialized once per open/identity lifecycle ── */
   const [stackedTasks, setStackedTasks] = useState<StackedTask[]>(() => {
     if (isEditing) return [];
     return [
@@ -115,13 +108,11 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
   });
   const [editActivePicker, setEditActivePicker] = useState<"none" | "time" | "duration">("none");
 
-  /* ── Icon Picker Modal State ── */
   const [iconPickerTarget, setIconPickerTarget] = useState<{
     type: "editing" | "stacked";
     id?: string;
   } | null>(null);
 
-  /* ── Smooth open/close spring animation ── */
   useEffect(() => {
     if (visible) {
       Animated.spring(slideAnim, {
@@ -139,7 +130,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     }
   }, [visible, slideAnim]);
 
-  /* ── Update a specific task in the stack ── */
   const updateStackedItem = (id: string, updates: Partial<StackedTask>) => {
     setStackedTasks((prev) => {
       const idx = prev.findIndex((t) => t.id === id);
@@ -148,14 +138,12 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
       const next = [...prev];
       const updated = { ...next[idx], ...updates };
 
-      // If user typed a task name and hasn't manually set an icon, auto-detect
       if (updates.task !== undefined && !updates.imageKey) {
         updated.imageKey = guessRoutineIconKey(updates.task);
       }
 
       next[idx] = updated;
 
-      // If time or duration changed, automatically chain subsequent items consecutively
       if (updates.time !== undefined || updates.duration !== undefined) {
         let cursor = addMinutesToTime(updated.time, updated.duration);
         for (let i = idx + 1; i < next.length; i++) {
@@ -167,7 +155,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
         }
       }
 
-      // Sync the first item with outer formData for compatibility
       if (idx === 0) {
         if (updates.task !== undefined) onUpdateField("task", updates.task);
         if (updates.time !== undefined) onUpdateField("time", updates.time);
@@ -179,7 +166,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     });
   };
 
-  /* ── Add another task to the stack ── */
   const handleAddAnotherTask = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setStackedTasks((prev) => {
@@ -200,7 +186,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     });
   };
 
-  /* ── Remove a stacked task ── */
   const handleRemoveStackedTask = (id: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setStackedTasks((prev) => {
@@ -209,7 +194,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     });
   };
 
-  /* ── Apply quick inspiration to the currently active/first task ── */
   const applyInspiration = (item: typeof QUICK_INSPIRATIONS[number]) => {
     Haptics.selectionAsync();
     if (isEditing) {
@@ -238,7 +222,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     }
   };
 
-  /* ── Icon Selection from Modal ── */
   const handleSelectIcon = (chosenKey: string) => {
     if (!iconPickerTarget) return;
 
@@ -251,7 +234,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     setIconPickerTarget(null);
   };
 
-  /* ── Master Save Handler ── */
   const handleSaveAll = () => {
     if (isEditing) {
       if (!formData.task.trim() || !formData.time.trim()) {
@@ -307,7 +289,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     }
   };
 
-  /* ── Calculate total sequence summary for stacked tasks ── */
   const sequenceSummary = useMemo(() => {
     if (stackedTasks.length <= 1) return null;
     const totalMins = stackedTasks.reduce((sum, t) => sum + t.duration, 0);
@@ -585,9 +566,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                 )}
               </G2View>
             ) : (
-              /* ══════════════════════════════════════════════════════════
-                  MODE B: MINIMAL STACKED TASK CREATION FLOW
-                 ══════════════════════════════════════════════════════════ */
               <View style={styles.stackedList}>
                 {/* Consecutive Sequence summary pill if more than 1 task */}
                 {sequenceSummary && (
@@ -920,8 +898,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
   );
 };
 
-/* ─────────────────────────────── Styles ─────────────────────────────── */
-
 const getStyles = (theme: Theme) => {
   const shared = getSharedStyles(theme);
   return StyleSheet.create({
@@ -994,7 +970,6 @@ const getStyles = (theme: Theme) => {
       paddingTop: 12,
     },
 
-    /* ── Quick Inspiration Bar ── */
     inspirationSection: {
       marginBottom: 14,
     },
@@ -1021,7 +996,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.text,
     },
 
-    /* ── Stacked List ── */
     stackedList: {
       gap: 12,
     },
@@ -1043,7 +1017,6 @@ const getStyles = (theme: Theme) => {
       flex: 1,
     },
 
-    /* ── Minimalist Task Card ── */
     taskCard: {
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 22,
@@ -1093,7 +1066,6 @@ const getStyles = (theme: Theme) => {
       padding: 4,
     },
 
-    /* ── Clean Control Pills ── */
     pillsRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -1118,7 +1090,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.text,
     },
 
-    /* ── Accordion Box for Time / Duration ── */
     accordionBox: {
       paddingTop: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -1145,7 +1116,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.textSecondary,
     },
 
-    /* ── Repeat Days ── */
     repeatRow: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -1188,7 +1158,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.textSecondary,
     },
 
-    /* ── Notes Input ── */
     notesInput: {
       fontSize: 13,
       fontFamily: theme.fonts.regular,
@@ -1201,7 +1170,6 @@ const getStyles = (theme: Theme) => {
       textAlignVertical: "top",
     },
 
-    /* ── Save Instance Option ── */
     saveInstanceBtn: {
       flexDirection: "row",
       alignItems: "center",
@@ -1215,7 +1183,6 @@ const getStyles = (theme: Theme) => {
       color: theme.colors.textSecondary,
     },
 
-    /* ── "+ Add another ritual" dashed button ── */
     addAnotherCardBtn: {
       flexDirection: "row",
       alignItems: "center",

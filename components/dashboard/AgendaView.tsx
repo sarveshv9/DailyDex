@@ -63,7 +63,6 @@ function cachedBlendOpaque(fg: string, bg: string, alpha: number): string {
 
 const keyExtractor = (item: AgendaSection) => item.dateKey;
 
-/** Binary search for the section index whose offset range contains `scrollY`. */
 function findSectionIndexForOffset(offsets: number[], scrollY: number): number {
     let lo = 0;
     let hi = offsets.length - 1;
@@ -158,7 +157,6 @@ const DayHeaderChevron = memo<{
     isClosing: boolean;
     color: string;
 }>(({ isCollapsed, isAnimating, isClosing, color }) => {
-    // Fast static path during normal scrolling: zero Reanimated shared values or worklets
     if (!isAnimating) {
         return (
             <View style={isCollapsed ? styles.chevronCollapsed : undefined}>
@@ -454,7 +452,6 @@ const AgendaDayBody = memo<{
     palette: AgendaThemePalette;
     onPressTask?: (item: RoutineItem) => void;
 }>(({ rows, isToday, nowMinutes, isClosing, shouldStaggerEnter, theme, palette, onPressTask }) => {
-    // Fast static path during normal scrolling: zero Reanimated hooks or onLayout state updates
     if (!isClosing && !shouldStaggerEnter) {
         return (
             <View>
@@ -690,7 +687,6 @@ interface RoutineIndex {
     byDate: Map<string, RoutineItem[]>;
 }
 
-/** Pre-indexes routine items by day-of-week and explicit date in O(M) for fast day-section building. */
 function buildRoutineIndex(routineItems: RoutineItem[]): RoutineIndex {
     const byDow: RoutineItem[][] = [[], [], [], [], [], [], []];
     const byDate = new Map<string, RoutineItem[]>();
@@ -718,7 +714,6 @@ function buildRoutineIndex(routineItems: RoutineItem[]): RoutineIndex {
     return { byDow, byDate };
 }
 
-/** Builds a single AgendaSection at `offset` days from `baseDay` using a pre-built RoutineIndex. */
 function buildAgendaSection(baseDay: Date, offset: number, routineIndex: RoutineIndex): AgendaSection {
     const d = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + offset);
     const dateKey = fmtDateKey(d);
@@ -965,7 +960,6 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const sectionsRef = useRef(sections);
     sectionsRef.current = sections;
 
-    // Rebuild only the currently loaded window when routineItems or today changes after mount
     const prevBuildDepsRef = useRef({ baseDay, routineIndex });
     useEffect(() => {
         if (
@@ -1014,7 +1008,6 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
     const extendFutureRef = useRef(extendFuture);
     extendFutureRef.current = extendFuture;
 
-    // Precompute prefix-sum offsets so getItemLayout is O(1)
     const sectionLayouts = useMemo(() => {
         const lengths = new Array<number>(sections.length);
         const offsets = new Array<number>(sections.length);

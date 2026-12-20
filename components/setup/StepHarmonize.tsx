@@ -63,7 +63,6 @@ export function StepHarmonize({
                 ? beforeDay.blocks.find((b) => b.id === c.blockBId)
                 : undefined;
 
-            // Identify which block is flexible & moves in the preview
             const movingBefore =
                 beforeA && beforeA.flexibility === "flexible"
                     ? beforeA
@@ -150,7 +149,6 @@ export function StepHarmonize({
     const handleAllowOverlap = () => {
         if (!currentConflict) return;
         Haptics.selectionAsync();
-        // Mark the second (or first) involved activity as allowOverlap so it's permitted
         const targetId = currentConflict.blockBId ?? currentConflict.blockAId;
         const activityId = targetId.split("::")[0];
         const nextDraft: SetupDraft = {

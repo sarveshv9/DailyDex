@@ -56,8 +56,6 @@ interface CollapsibleDateHeaderProps {
     theme: Theme;
 }
 
-/* ───────────────────────────── WeekStripPage ──────────────────────────── */
-
 interface WeekPageProps {
     dates: DayCellData[];
     width: number;
@@ -153,8 +151,6 @@ const WeekStripPage = memo<WeekPageProps>(({
 ));
 WeekStripPage.displayName = 'WeekStripPage';
 
-/* ───────────────────────── CollapsibleDateHeader ──────────────────────── */
-
 export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(({
     selectedDate,
     today,
@@ -172,7 +168,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
     const activeDate = selectedDate ?? today;
     const selectedKey = fmtDateKey(activeDate);
 
-    // Build week pages with precomputed cell metadata & O(1) date->week lookup
     const { weekPages, initialWeekIdx, dateToWeekIdx } = useMemo(() => {
         const list: DayCellData[][] = [];
         const weekIdxMap = new Map<string, number>();
@@ -207,7 +202,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
     const webWeekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const webExpandedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Pre-index routineItems once in O(M) and memoize dot lookups per dateKey
     const getDotsForDate = useMemo(() => {
         const byDow: RoutineItem[][] = [[], [], [], [], [], [], []];
         const byDate = new Map<string, RoutineItem[]>();
@@ -290,7 +284,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         };
     }, [routineItems, theme.isDarkMode]);
 
-    // Sync collapsed week strip & expanded 4-row grid when selectedDate changes externally (O(1) lookup)
     useEffect(() => {
         const targetWeek = dateToWeekIdx.get(selectedKey);
         if (targetWeek === undefined) return;
@@ -303,7 +296,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
             });
         }
 
-        // Keep expanded grid pre-synced even while collapsed so expanding has zero scroll/highlight flicker
         if (!isExpandedRef.current) {
             expandedTopWeekIdxRef.current = targetWeek;
             expandedWeekListRef.current?.scrollToOffset({
@@ -322,7 +314,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         }
     }, [selectedKey, SCREEN_WIDTH, dateToWeekIdx]);
 
-    // Animated height for 1-row <-> 4-row drawer
     const containerHeight = useSharedValue(isExpanded ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT);
     const dragStartHeightRef = useRef(isExpanded ? MONTH_GRID_HEIGHT : WEEK_STRIP_HEIGHT);
     const isExpandedRef = useRef(isExpanded);
@@ -393,7 +384,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         triggerToggle(shouldExpand);
     }, [containerHeight, triggerToggle]);
 
-    // Wrapper captures vertical drags only when collapsed so expanded grid can scroll vertically
     const panResponder = useMemo(
         () =>
             PanResponder.create({
@@ -408,7 +398,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
         [handlePanGrant, handlePanMove, handlePanRelease]
     );
 
-    // Drag handle always supports vertical drag to expand or collapse
     const handlePanResponder = useMemo(
         () =>
             PanResponder.create({

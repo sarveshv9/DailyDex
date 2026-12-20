@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
 import renderer, { act } from "react-test-renderer";
 
@@ -68,7 +67,6 @@ describe("PokemonWelcome Screen", () => {
             );
         });
 
-        // 6 Pokémon mascot accessibility labels
         expect(testRenderer!.root.findByProps({ accessibilityLabel: "Pikachu mascot bubble" })).toBeTruthy();
         expect(testRenderer!.root.findByProps({ accessibilityLabel: "Charizard mascot bubble" })).toBeTruthy();
         expect(testRenderer!.root.findByProps({ accessibilityLabel: "Bulbasaur mascot bubble" })).toBeTruthy();
@@ -76,7 +74,6 @@ describe("PokemonWelcome Screen", () => {
         expect(testRenderer!.root.findByProps({ accessibilityLabel: "Snorlax mascot bubble" })).toBeTruthy();
         expect(testRenderer!.root.findByProps({ accessibilityLabel: "Gengar mascot bubble" })).toBeTruthy();
 
-        // Action button check
         const startBtn = testRenderer!.root.findByProps({ accessibilityLabel: "Get Started" });
         expect(startBtn).toBeTruthy();
         act(() => {
@@ -84,7 +81,6 @@ describe("PokemonWelcome Screen", () => {
         });
         expect(onStart).toHaveBeenCalledTimes(1);
 
-        // Skip button check
         const skipBtn = testRenderer!.root.findByProps({ accessibilityLabel: "Skip welcome" });
         expect(skipBtn).toBeTruthy();
         act(() => {
@@ -136,7 +132,6 @@ describe("PokemonWelcome Screen", () => {
         const image = pikachuBubble.findByType("Image" as any);
         expect(image.props.source.uri).toContain("official-artwork/25.png");
 
-        // Simulate artwork network error -> switches to sprite
         act(() => {
             image.props.onError();
         });
@@ -144,7 +139,6 @@ describe("PokemonWelcome Screen", () => {
         const spriteImage = pikachuBubble.findByType("Image" as any);
         expect(spriteImage.props.source.uri).toContain("sprites/pokemon/25.png");
 
-        // Simulate sprite network error (offline) -> switches to fallback badge
         act(() => {
             spriteImage.props.onError();
         });

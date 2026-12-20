@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
 
@@ -97,9 +96,7 @@ describe("TodayTasksSection Component", () => {
 
     expect(utils.getByText("Draft weekly reflection")).toBeTruthy();
     expect(utils.getByText("Drink morning matcha")).toBeTruthy();
-    // 'later' task should NOT be displayed here
     expect(utils.queryByText("Review backlog items")).toBeNull();
-    // 1 of 2 completed
     expect(utils.getByText("1/2")).toBeTruthy();
   });
 

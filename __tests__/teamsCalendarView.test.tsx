@@ -10,12 +10,10 @@ jest.mock('@expo/vector-icons', () => ({
 }));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
 jest.mock('react-native-reanimated', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { View } = require('react-native');
     return {
         __esModule: true,
@@ -83,16 +81,13 @@ describe('DayTimelineView (Teams-style Calendar)', () => {
             </ThemeProvider>
         );
 
-        // Default view is Teams-style Agenda
         expect(getByTestId('day-timeline-view')).toBeTruthy();
         expect(getByTestId('agenda-section-list')).toBeTruthy();
         expect(getByTestId('date-header-drag-handle')).toBeTruthy();
         expect(queryByTestId('view-toggle-btn')).toBeNull();
 
-        // Today button is hidden when today is already selected
         expect(queryByTestId('today-jump-btn')).toBeNull();
 
-        // Toggle month drawer via header button
         const monthToggle = getByTestId('month-drawer-toggle');
         expect(monthToggle.props.accessibilityLabel).toBe('Expand month calendar');
         await fireEvent.press(monthToggle);
@@ -151,7 +146,6 @@ describe('DayTimelineView (Teams-style Calendar)', () => {
             await fireEvent.press(dayHeader);
             expect(getByTestId(`agenda-day-header-${todayKey}`).props.accessibilityState.expanded).toBe(false);
 
-            // Wait for staggered exit animation to finish before section collapses
             await act(async () => {
                 jest.advanceTimersByTime(600);
             });
@@ -243,7 +237,6 @@ describe('DayTimelineView (Teams-style Calendar)', () => {
 
         const expandedGrid = getByTestId('expanded-week-grid');
         expect(expandedGrid).toBeTruthy();
-        // Current week (Dec 13) + subsequent weeks crossing into January (Jan 2)
         const dec13Cell = within(expandedGrid).getByLabelText(new Date(2026, 11, 13).toDateString());
         const jan2Cell = within(expandedGrid).getByLabelText(new Date(2027, 0, 2).toDateString());
         expect(dec13Cell).toBeTruthy();
@@ -275,7 +268,6 @@ describe('DayTimelineView (Teams-style Calendar)', () => {
         );
 
         const list = getByTestId('agenda-section-list');
-        // Initial section index is 60 (today); scroll past today's section (~186px) into tomorrow (index 61)
         const todayLayout = list.props.getItemLayout(null, 60);
         const tomorrowOffset = todayLayout.offset + todayLayout.length + 10;
 

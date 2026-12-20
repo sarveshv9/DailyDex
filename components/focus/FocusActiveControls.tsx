@@ -41,7 +41,6 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
   const reduceMotion = useReducedMotion();
 
-  // Smooth opacity change when Reset becomes enabled/disabled
   const resetOpacity = useSharedValue(isResetEnabled ? 1 : 0.45);
   useEffect(() => {
     const target = isResetEnabled ? 1 : 0.45;

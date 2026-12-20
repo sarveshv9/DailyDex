@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 import React from "react";
 import { render } from "@testing-library/react-native";
 import { ThemeProvider } from "../context/ThemeContext";
@@ -209,7 +208,6 @@ describe("Screen Render Smoke Tests (Fails on Error, SSR window crash, or Maximu
   afterEach(() => {
     jest.restoreAllMocks();
 
-    // Any console.error, getSnapshot loop, or Maximum update depth warning is a hard failure
     const fatalErrors = consoleErrors.filter(
       (err) =>
         err.includes("Maximum update depth") ||

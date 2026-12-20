@@ -64,10 +64,8 @@ export function RestoreModal({
         return;
       }
 
-      // Write only validated, allowlisted app keys to AsyncStorage
       await AsyncStorage.multiSet(validation.entries);
 
-      // If routines were included, validate shape before re-scheduling notifications
       const routineEntry = validation.entries.find(
         ([k]) => k === ROUTINE_STORAGE_KEY
       );

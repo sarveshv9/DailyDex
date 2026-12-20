@@ -29,7 +29,6 @@ export function computeTheme(
 ): Theme {
   const mode = isDarkMode ? "dark" : "light";
 
-  // 1. Custom user-created theme
   if (themeName && themeName.startsWith("custom_")) {
     const customId = themeName.replace("custom_", "");
     const config = customThemes[customId];
@@ -39,7 +38,6 @@ export function computeTheme(
     }
   }
 
-  // 2. Preset theme from registry
   const preset = THEME_ACCENTS[themeName as keyof typeof THEME_ACCENTS];
   if (preset) {
     if (themeName === DEFAULT_THEME_NAME && activeTaskAccentKey) {
@@ -62,7 +60,6 @@ export function computeTheme(
     return createTheme(accent, mode, preset.palette?.[mode], { exact: preset.exact });
   }
 
-  // 3. Fallback gracefully (e.g. trainer theme), never undefined
   const fallback = THEME_ACCENTS[DEFAULT_THEME_NAME];
   const fallbackAccent = mode === "light" && fallback?.lightAccent ? fallback.lightAccent : fallback?.accent;
   return createTheme(fallbackAccent, mode, fallback?.palette?.[mode], { exact: fallback?.exact });
@@ -137,7 +134,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         try {
           const parsed = JSON.parse(customCfg);
           if (parsed && typeof parsed === "object") {
-            // Normalize customThemes: ensure accentHex exists and strip any stored full theme palettes
             for (const [id, cfg] of Object.entries(parsed as Record<string, any>)) {
               if (cfg && typeof cfg === "object") {
                 const accent = cfg.accentHex || cfg.primaryColor || THEME_ACCENTS[DEFAULT_THEME_NAME].accent;
@@ -266,7 +262,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       theme: computeTheme(`custom_${id}`, isDark, updated),
     });
     try {
-      // Store ONLY inputs: id, name, accentHex, pokemonId. NEVER the computed theme object!
       await AsyncStorage.setItem(CUSTOM_THEMES_STORAGE_KEY, JSON.stringify(updated));
       await AsyncStorage.setItem(THEME_STORAGE_KEY, `custom_${id}`);
     } catch (e) {
@@ -292,7 +287,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 }));
 
-/* ---------------------- FINE-GRAINED SELECTORS ------------------------ */
 export const useThemeOnly = (): Theme => useThemeStore((s) => s.theme);
 export const useIsDarkMode = (): boolean => useThemeStore((s) => s.isDarkMode);
 export const useAppTheme = (): { theme: Theme; isDarkMode: boolean } => {

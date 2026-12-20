@@ -45,9 +45,6 @@ import {
 } from "../utils/utils";
 import { G2View, RNAnimatedG2View } from "../components/ui/G2View";
 
-/* -------------------- Assets & Constants -------------------- */
-
-/* Initial routine preserved */
 const INITIAL_ROUTINE: RoutineItem[] = [
   { id: "1", time: "6:00 AM", task: "Wake Up", description: "Start your day with a clear mind.", imageKey: "wakeup", insertionOrder: 1, duration: 45 },
   { id: "2", time: "6:30 AM", task: "Hydrate", description: "Refresh your body with water.", imageKey: "water", insertionOrder: 2, duration: 5 },
@@ -65,7 +62,6 @@ const INITIAL_ROUTINE: RoutineItem[] = [
 
 const STORAGE_KEY = ROUTINE_STORAGE_KEY;
 
-/* -------------------- Screen Component -------------------- */
 export default function RoutineScreen() {
   const { theme } = useTheme();
   const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
@@ -144,7 +140,6 @@ export default function RoutineScreen() {
 
   const [pagerHeight, setPagerHeight] = useState(0);
 
-  // Animation for the detail list expansion
   const [listAnim] = useState(() => new Animated.Value(1));
   const [listOpen, setListOpen] = useState(true);
 
@@ -225,7 +220,6 @@ export default function RoutineScreen() {
     outputRange: [0, 1, 1],
   });
 
-  /* -------------------- Per-day items helper -------------------- */
   const getItemsForDate = useCallback((date: Date) => {
     const items = getRoutineItemsForDate(allRoutines, date);
     const sorted = sortRoutineItems(items);
@@ -252,7 +246,6 @@ export default function RoutineScreen() {
     [listOpen, closeList]
   );
 
-  /* -------------------- Data Fetching -------------------- */
   const loadData = useCallback(async () => {
     try {
       let finalRoutines: RoutineItem[] | null = null;
@@ -306,7 +299,6 @@ export default function RoutineScreen() {
     }
   }, []);
 
-  /* -------------------- Handlers -------------------- */
   const openModal = useCallback((task: RoutineItem) => {
     setSelectedTask(task);
     setModalVisible(true);
@@ -793,7 +785,6 @@ export default function RoutineScreen() {
   );
 }
 
-/* -------------------- Styles -------------------- */
 const stylesCache = new Map<string, ReturnType<typeof getStyles>>();
 const getCachedStyles = (theme: Theme) => {
   const key = `${theme.colors.background}-${theme.colors.primary}-${theme.colors.surface}`;

@@ -60,7 +60,6 @@ export async function fetchPokemonData(nameOrId: string): Promise<PokemonApiResu
     spriteUrl,
   };
 
-  // Validate species URL origin before fetching to avoid untrusted URL requests
   const speciesUrl = data.species?.url;
   if (isSafeHttpsUrl(speciesUrl, new Set([POKEAPI_ORIGIN]))) {
     try {

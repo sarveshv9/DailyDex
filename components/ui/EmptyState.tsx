@@ -24,7 +24,6 @@ export interface EmptyStateProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Minimal two-tone horizon & leaf-ripple SVG vignette for empty states. */
 function EmptyStateVignette({
   primaryColor,
   softColor,

@@ -16,14 +16,12 @@ interface SetupState {
   setIsSetupComplete: (complete: boolean) => void;
   checkSetup: () => Promise<boolean>;
 
-  // Persisted v2 setup draft
   draft: SetupDraft;
   hasResumableDraft: boolean;
   setDraft: (updater: SetupDraft | ((prev: SetupDraft) => SetupDraft)) => void;
   loadPersistedDraft: () => Promise<SetupDraft | null>;
   clearPersistedDraft: () => Promise<void>;
 
-  // Legacy/compat draft fields
   wakeTime: string;
   sleepTime: string;
   buildMethod: SetupBuildMethod;

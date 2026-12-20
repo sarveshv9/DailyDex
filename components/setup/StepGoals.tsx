@@ -182,7 +182,6 @@ export function StepGoals({
     };
 
     const commitAcceptedGoalsAndContinue = (goalsToCommit: DraftGoal[]) => {
-        // Convert accepted placements into flexible suggested DraftActivities
         const nonSuggested = draft.activities.filter((a) => a.source !== "suggested");
         const suggestedActs: DraftActivity[] = [];
 

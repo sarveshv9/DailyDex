@@ -56,13 +56,10 @@ export function StepPick({
 }: StepPickProps) {
     const { theme } = useTheme();
 
-    // Phase: 'start' | 'refine' (controlled with fallback)
     const phase = controlledPhase ?? "start";
 
-    // --- Phase 1: Outcome Packs State ---
     const [expandedPackId, setExpandedPackId] = useState<string | null>(null);
 
-    // Derive pack selections directly from selected tasks (survives step unmounts)
     const packSelections = useMemo(() => {
         const map: Record<string, string[]> = {};
         const selectedLower = new Set(selected.map((s) => s.trim().toLowerCase()));
@@ -72,14 +69,12 @@ export function StepPick({
         return map;
     }, [selected]);
 
-    // --- Phase 2: Refine / Library State ---
     const [activeCategory, setActiveCategory] = useState<CategoryKey>("morning");
     const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [showCustomSheet, setShowCustomSheet] = useState(false);
 
-    // Toast State
     const [toast, setToast] = useState<ToastState | null>(null);
     const [toastAnim] = useState(() => new Animated.Value(0));
     const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -117,7 +112,6 @@ export function StepPick({
         }).start(() => setToast(null));
     };
 
-    // All combined templates (excluding Wake Up and Sleep anchors which are configured in Steps 1 & 2)
     const allTemplates = useMemo(() => {
         return [...TEMPLATES, ...customActivities].filter(
             (t) =>
@@ -126,14 +120,12 @@ export function StepPick({
         );
     }, [customActivities]);
 
-    // Accordion toggle in Phase 1 (expand/collapse preview without auto-selecting)
     const handleTogglePackExpand = (packId: string) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         Haptics.selectionAsync();
         setExpandedPackId((prev) => (prev === packId ? null : packId));
     };
 
-    // Toggle all habits in an outcome pack
     const handleToggleAllPackHabits = (packId: string) => {
         const pack = OUTCOME_PACKS.find((p) => p.id === packId);
         if (!pack) return;
@@ -145,7 +137,6 @@ export function StepPick({
         const isAllSelected = current.length === pack.habits.length;
 
         if (isAllSelected) {
-            // Deselect all habits in this pack
             const packHabitsLower = new Set(pack.habits.map((h) => h.trim().toLowerCase()));
             if (onSetSelected) {
                 onSetSelected(selected.filter((s) => !packHabitsLower.has(s.trim().toLowerCase())));
@@ -157,7 +148,6 @@ export function StepPick({
                 });
             }
         } else {
-            // Select all habits in this pack
             const existingLower = new Set(selected.map((s) => s.trim().toLowerCase()));
             const missingHabits = pack.habits.filter((h) => !existingLower.has(h.trim().toLowerCase()));
             if (onSetSelected) {
@@ -168,12 +158,10 @@ export function StepPick({
         }
     };
 
-    // Toggle single habit within an outcome pack
     const handleToggleHabitInPack = (_packId: string, habitName: string) => {
         onToggle(habitName);
     };
 
-    // Filtered templates for Phase 2
     const filteredTemplates = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
         if (query.length > 0) {
@@ -184,7 +172,6 @@ export function StepPick({
             );
         }
 
-        // Active category list
         return allTemplates.filter((t) => t.category === activeCategory);
     }, [allTemplates, searchQuery, activeCategory]);
 
@@ -209,7 +196,6 @@ export function StepPick({
         }));
     };
 
-    // Custom habit save handlers
     const handleSaveNewCustom = (newHabit: ActivityTemplate) => {
         onAddCustom(newHabit);
         setActiveCategory(newHabit.category);
@@ -239,7 +225,6 @@ export function StepPick({
             showToastMessage(`Added "${task}"`);
         }
     };
-
 
     return (
         <View style={styles.container}>

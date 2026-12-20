@@ -36,7 +36,6 @@ const ProgressRingComponent: React.FC<ProgressRingProps> = ({
   const clampedProgress = Math.min(1, Math.max(0, progress));
   const targetOffset = circumference * (1 - clampedProgress);
 
-  // Smooth fluid spring stroke fill
   const animatedOffset = useSharedValue(circumference);
   const ringScale = useSharedValue(1);
 
@@ -48,7 +47,6 @@ const ProgressRingComponent: React.FC<ProgressRingProps> = ({
     });
   }, [targetOffset, animatedOffset]);
 
-  // Subtle celebration pop when reaching 100% completion
   useEffect(() => {
     if (clampedProgress >= 1) {
       ringScale.value = withSequence(

@@ -1,11 +1,3 @@
-/**
- * scripts/checkThemeContrast.ts
- *
- * Automated WCAG Contrast Verification & Vibrant Palette Check.
- * Runs in plain Node.js / tsx without React Native or DOM dependencies.
- *
- * Usage: npx tsx scripts/checkThemeContrast.ts
- */
 
 import { createTheme } from "../constants/themeGenerator";
 import { THEME_ACCENTS } from "../constants/themeRegistry";
@@ -51,7 +43,6 @@ function runVerification() {
       const theme = createTheme(config.accent, mode);
       const { colors } = theme;
 
-      // Soft fills for status colors
       const warningSoft = blendOpaque(colors.warning, colors.surface, isDark ? 0.2 : 0.14);
       const successSoft = blendOpaque(colors.success, colors.surface, isDark ? 0.2 : 0.14);
       const infoSoft = blendOpaque(colors.info, colors.surface, isDark ? 0.2 : 0.14);
@@ -184,7 +175,6 @@ function runVerification() {
     }
   }
 
-  // Print results
   for (const r of results) {
     const statusIcon = r.passed ? "✓ PASS" : "✗ FAIL";
     const adjStatus = r.wasAdjusted ? "(adjusted)" : "(original)";
@@ -206,7 +196,6 @@ function runVerification() {
     console.log("");
   }
 
-  // Before vs After Comparison for Pikachu, Bulbasaur, Charizard in Light Mode
   console.log("================================================================================");
   console.log("       BEFORE / AFTER COMPARISON: LIGHT MODE VIBRANCY (MUDDINESS CHECK)         ");
   console.log("================================================================================\n");
@@ -216,11 +205,9 @@ function runVerification() {
     const config = THEME_ACCENTS[key];
     if (!config) continue;
 
-    // Previous approach: 3.0:1 on pure white #FFFFFF without gamut mapping
     const prevOld = clampForContrast(config.accent, "#FFFFFF", 3.0, "light");
     const prevRatio = contrastRatio(prevOld.hex, "#FFFFFF");
 
-    // Current approach: 2.0:1 on white #FFFFFF with gamut mapping
     const curTheme = createTheme(config.accent, "light");
     const curRatio = contrastRatio(curTheme.colors.primary, curTheme.colors.background);
 

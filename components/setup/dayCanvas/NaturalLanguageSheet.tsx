@@ -149,7 +149,6 @@ export function NaturalLanguageSheet({
     const handleConfirm = () => {
         if (!previewBlocks || previewBlocks.length === 0) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        // Assign fresh unique IDs so adding multiple times never collides
         const stamped = previewBlocks.map((b, idx) => ({
             ...b,
             id: `nl-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,

@@ -50,7 +50,6 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
     return todayTasks.filter((t) => t.completed).length;
   }, [todayTasks]);
 
-  // Show up to 4 items on the dashboard: pending first, then completed
   const displayedTasks = useMemo(() => {
     const pending = todayTasks.filter((t) => !t.completed);
     const completed = todayTasks.filter((t) => t.completed);

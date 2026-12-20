@@ -4,10 +4,6 @@ import { GeneratedTheme } from "../../constants/themeGenerator";
 import { themeTokens } from "../../constants/themeTokens";
 import { hexToRgba } from "../../utils/color";
 
-/**
- * Shared borderless card elevation for setup screens.
- * Differentiates surfaces with soft shadows instead of 1px borders.
- */
 export function getSetupCardShadow(
     isDarkMode: boolean,
     shadowColor: string = themeTokens.colors.shadow,
@@ -33,10 +29,6 @@ export function getSetupCardShadow(
     });
 }
 
-/**
- * Resolves a habit/category's accent swatch using the exact same theme logic
- * as the home page (`getTaskAccent`).
- */
 export function getSetupTaskAccent(
     theme: Pick<GeneratedTheme, "isSpectrumTheme" | "colors">,
     categoryKey?: string | null,

@@ -1,13 +1,3 @@
-/**
- * constants/themeGenerator.ts
- *
- * Theme GENERATOR ("Warm Tactile Sanctuary"):
- * Given an accent hex and a mode ('light' | 'dark'), produces a complete,
- * contrast-guaranteed, tactile Theme object with warm tinted neutrals.
- *
- * CRITICAL: Zero imports from react-native, expo, or stores.
- * Must run cleanly in plain Node.js / tsx environments.
- */
 
 import {
   blendOpaque,
@@ -62,7 +52,6 @@ export const SPECTRUM: { light: SpectrumPalette; dark: SpectrumPalette } = {
 } as const;
 
 export interface ThemeColors {
-  // Primary / accent / secondary tokens
   primary: string;
   onPrimary: string;
   primarySoft: string;
@@ -75,7 +64,6 @@ export interface ThemeColors {
   redText: string;
   accents: SpectrumPalette;
 
-  // Direction A surface scale (background -> surface -> surfaceMuted -> surfaceElevated)
   background: string;
   surface: string;
   surfaceMuted: string;
@@ -91,7 +79,6 @@ export interface ThemeColors {
   shadow: string;
   scrim: string;
 
-  // Semantic status
   danger: string;
   dangerSoft: string;
   dangerText: string;
@@ -205,10 +192,8 @@ export const SURFACE_NEUTRALS = {
   },
 } as const;
 
-// Global memoization cache: `${accentHex}|${mode}` -> GeneratedTheme
 const themeCache = new Map<string, GeneratedTheme>();
 
-// Track warned accents to warn only once in development
 const warnedAccents = new Set<string>();
 
 export function maxSafeBlend(
@@ -255,7 +240,6 @@ export function createTheme(
   const neutrals = isDark ? SURFACE_NEUTRALS.dark : SURFACE_NEUTRALS.light;
   const accents = isDark ? SPECTRUM.dark : SPECTRUM.light;
 
-  // 1. ACCENT DERIVATION (computed against base neutral first so we can safely tint surfaces)
   const background = colorOverrides?.background ?? neutrals.baseBackground;
   const fillMinContrast = isDark ? 3.0 : 2.0;
   let primary: string;
@@ -289,7 +273,6 @@ export function createTheme(
     );
   }
 
-  // 2. CRISP SURFACE SCALE (pure #000000 dark & crisp ivory light without muddy tinting)
   const surface = colorOverrides?.surface ?? neutrals.cardSurface;
   const surfaceMuted = colorOverrides?.surfaceMuted ?? neutrals.cardSurfaceMuted;
   const surfaceElevated = colorOverrides?.surfaceElevated ?? neutrals.cardSurfaceElevated;
@@ -355,13 +338,10 @@ export function createTheme(
         ? themeTokens.colors.info
         : themeTokens.colors.infoDark);
 
-  // onPrimary: high contrast text on primary fill (>= 4.5:1)
   const onPrimary = colorOverrides?.onPrimary ?? deriveOnPrimary(primary);
 
-  // primarySoft: Opaque blend over surface (12% light, 15% dark to preserve >= 4.5:1 secondary text)
   const primarySoft = colorOverrides?.primarySoft ?? blendOpaque(primary, surface, isDark ? 0.15 : 0.12);
 
-  // primaryText: Accent used as text/icons (>= 4.5:1 on surface, primarySoft, background)
   const primaryText =
     colorOverrides?.primaryText ?? derivePrimaryText(primary, surface, primarySoft, background, mode);
 
@@ -372,7 +352,6 @@ export function createTheme(
   const accent = colorOverrides?.accent ?? primary;
   const redText = colorOverrides?.redText ?? (isDark ? "#FF8577" : "#BB0A10");
 
-  // 2b. REUSABLE 3-STOP GRADIENT TOKENS (consistent top-left -> bottom-right direction)
   const [pL, pC, pH] = hexToOklch(primary);
   const clampStopForOnPrimary = (hex: string): string => {
     if (contrastRatio(onPrimary, hex) >= 4.5) return hex;
@@ -387,7 +366,6 @@ export function createTheme(
     oklchToHex(Math.max(0.18, pL - 0.04), pC, (pH + 14) % 360)
   );
 
-  // Header wash: Primary-tinted for themes; task-colour override is applied on Home/Routine for default theme
   const headerColors = buildHeaderGradient(primary, background, text, isDark);
   const headerLocations: readonly [number, number, number] = [0, 0.48, 1];
 
@@ -466,7 +444,6 @@ export function createTheme(
     aurora: auroraSpec,
   };
 
-  // 3. SURFACE / GLASS CONFIG
   const glassTokens = isDark ? themeTokens.glass.dark : themeTokens.glass.light;
   const glass: ThemeGlass = {
     cardBg: surface,

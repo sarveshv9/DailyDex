@@ -75,7 +75,6 @@ const RoutineDayListComponent: React.FC<RoutineDayListProps> = ({
     );
   }, [isToday, pageItems, nowMinutes]);
 
-  // Compute chain positions for contiguous rituals
   const chainPositions = useMemo(() => {
     const positions: ("none" | "start" | "middle" | "end")[] = new Array(
       pageItems.length

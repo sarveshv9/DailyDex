@@ -34,9 +34,6 @@ const DEFAULT_CONTEXTUAL_STRINGS = [
 
 function getSpeechRecognitionModule(): SpeechRecognitionModule | null {
     try {
-        // Lazy require so environments without the native module (e.g. Expo Go)
-        // degrade gracefully instead of crashing on import.
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const mod = require("expo-speech-recognition");
         return mod?.ExpoSpeechRecognitionModule ?? null;
     } catch {
@@ -44,18 +41,11 @@ function getSpeechRecognitionModule(): SpeechRecognitionModule | null {
     }
 }
 
-/**
- * Normalize volumechange values (-2..10) into a 0..1 range for UI metering.
- */
 export function normalizeSpeechVolume(value: number): number {
     if (!Number.isFinite(value) || value <= 0) return 0;
     return Math.min(1, value / 10);
 }
 
-/**
- * Merge a finalized speech segment into committed segments, avoiding duplicates
- * and handling cumulative transcripts emitted by iOS/Android recognizers.
- */
 export function mergeFinalSegment(
     committed: string[],
     nextTranscript: string
@@ -70,12 +60,10 @@ export function mergeFinalSegment(
 
     if (nextNorm === lastNorm) return committed;
 
-    // Cumulative recognizer emitted a shorter/older prefix of what we already committed
     if (lastNorm.startsWith(nextNorm) && /^[\s.,!?;:]/.test(lastNorm.slice(nextNorm.length))) {
         return committed;
     }
 
-    // Cumulative recognizer extended the previous committed segment
     if (
         nextNorm.startsWith(lastNorm) &&
         /^[\s.,!?;:]/.test(nextNorm.slice(lastNorm.length))
@@ -86,9 +74,6 @@ export function mergeFinalSegment(
     return [...committed, trimmed];
 }
 
-/**
- * Join existing text with finalized and interim speech segments using clean spacing.
- */
 export function joinTranscriptParts(
     baseText: string,
     committedSegments: string[],

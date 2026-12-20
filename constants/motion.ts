@@ -1,10 +1,5 @@
 import { Easing } from "react-native-reanimated";
 
-/**
- * Shared motion design tokens for Zen-app.
- * - Springs are reserved for direct touch feedback and milestone moments.
- * - Timing + cubic bezier easings are used for fades and state crossfades.
- */
 export const MOTION = {
   spring: {
     tactile: { damping: 18, stiffness: 320, mass: 0.7 },

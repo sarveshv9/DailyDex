@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock")
 );
@@ -61,12 +60,10 @@ describe("SetupStore In-Memory Draft & Derived Pack Selections (Phase 2)", () =>
     const essentialsPack = OUTCOME_PACKS.find((p) => p.id === "daily_essentials")!;
     const checked = essentialsPack.habits.filter((h) => selectedLower.has(h.toLowerCase()));
 
-    // 3 out of 4 habits checked
     expect(checked).toEqual(["Drink water", "Breakfast", "Lunch"]);
     expect(checked.length).toBe(3);
     expect(checked.length === essentialsPack.habits.length).toBe(false);
 
-    // Add Dinner
     const allEssentials = [...selected, "Dinner"];
     const allEssentialsLower = new Set(allEssentials.map((s) => s.toLowerCase()));
     const allChecked = essentialsPack.habits.filter((h) => allEssentialsLower.has(h.toLowerCase()));

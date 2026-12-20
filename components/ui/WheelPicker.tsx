@@ -30,9 +30,9 @@ export interface WheelPickerProps {
 }
 
 const ITEM_HEIGHT = 40;
-const VISIBLE_COUNT = 5; // 2 above, 1 center selected, 2 below
-const CONTAINER_HEIGHT = ITEM_HEIGHT * VISIBLE_COUNT; // 200px
-const CENTER_OFFSET = ITEM_HEIGHT * 2; // 80px padding top & bottom
+const VISIBLE_COUNT = 5;
+const CONTAINER_HEIGHT = ITEM_HEIGHT * VISIBLE_COUNT;
+const CENTER_OFFSET = ITEM_HEIGHT * 2;
 
 interface WheelRowProps {
   label: string;
@@ -88,10 +88,6 @@ const WheelRow = React.memo<WheelRowProps>(
 );
 WheelRow.displayName = "WheelRow";
 
-/**
- * Custom cross-platform iOS-style wheel picker column.
- * Memoized rows + guarded scroll sync prevent flicker during selection and scrolling.
- */
 export const WheelPicker: React.FC<WheelPickerProps> = ({
   options,
   value,
@@ -141,8 +137,6 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
     );
   }, []);
 
-  // Only jump-scroll when `value` changes externally (e.g. preset chip tapped),
-  // NEVER when `value` matches what this wheel just emitted.
   useEffect(() => {
     if (count === 0) return;
     if (value === lastEmittedValue.current) return;
@@ -153,7 +147,6 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
     scrollToIndex(baseIndex, false);
   }, [baseIndex, count, value, scrollToIndex]);
 
-  // Initial scroll on mount
   useEffect(() => {
     if (count === 0) return;
     const timer = setTimeout(() => {
@@ -248,7 +241,6 @@ export const WheelPicker: React.FC<WheelPickerProps> = ({
       if (webSettleTimer.current) clearTimeout(webSettleTimer.current);
       if (nativeDragTimer.current) clearTimeout(nativeDragTimer.current);
       isUserScrolling.current = false;
-      // Smoothly scroll to the tapped item and commit without mid-animation recentering
       commitIndex(idx, true, false);
     },
     [commitIndex]
@@ -335,9 +327,6 @@ export interface WheelPickerWrapperProps {
   theme?: Theme;
 }
 
-/**
- * Wraps WheelPicker columns with the centered iOS-style highlight bar.
- */
 export const WheelPickerWrapper: React.FC<WheelPickerWrapperProps> = ({
   children,
   theme: customTheme,

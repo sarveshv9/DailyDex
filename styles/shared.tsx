@@ -1,4 +1,3 @@
-// styles/shared.tsx
 import { Platform, StyleSheet } from "react-native";
 
 import { themeTokens } from "../constants/themeTokens";
@@ -15,7 +14,6 @@ export type { ThemeName };
 
 export type Theme = GeneratedTheme;
 
-// --- LIGHT & DARK THEME PRESET REGISTRIES (Dynamic from THEME_ACCENTS) ---
 export const lightThemes: Record<string, Theme> = Object.fromEntries(
   Object.entries(THEME_ACCENTS).map(([key, config]) => [
     key,
@@ -34,7 +32,6 @@ export const darkThemes: Record<string, Theme> = Object.fromEntries(
   ])
 );
 
-// Backward-compatibility alias
 export const themes: Record<string, Theme> = { ...lightThemes };
 
 export const getSharedStyles = (theme: Theme) => {

@@ -42,7 +42,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
       (pomodoroPhase === "work" && pomodoroSession > 1))
   );
 
-  // Dynamic content based on session type
   let iconName: keyof typeof Ionicons.glyphMap = "checkmark-circle";
   let title = "Well spent";
   let message =

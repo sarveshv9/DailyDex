@@ -1,4 +1,3 @@
-// context/SettingsContext.tsx
 import { useSettingsStore, Settings } from '../stores/settingsStore';
 
 export type { Settings };

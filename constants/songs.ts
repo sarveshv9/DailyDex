@@ -1,4 +1,3 @@
-// constants/songs.ts
 
 const songData = [
   { id: 1, title: 'Title Screen', file: 'Title Screen.mp3' },
@@ -14,10 +13,6 @@ const songData = [
 ];
 
 export const SONG_LIST = songData.map((song) => {
-  // NOTE: We removed the "if (Platform.OS === 'web')" block.
-  // We now let the 'require' logic below handle Web as well. 
-  // This ensures the bundler processes the file and resolves the correct path 
-  // so you don't get 404 errors.
 
   try {
     let audioFile;
@@ -51,19 +46,16 @@ export const SONG_LIST = songData.map((song) => {
         audioFile = require('../assets/audio/Ending Theme.mp3');
         break;
       case 10:
-        // Ensure this filename matches your file on disk exactly (case-sensitive)
         audioFile = require('../assets/audio/LittlerootTown.mp3');
         break;  
       default:
         audioFile = require('../assets/audio/Title Screen.mp3');
     }
     
-    // On Web, 'require' returns a URI or module ID that Expo Audio handles automatically
     return { ...song, file: audioFile };
 
   } catch (error) {
     console.error(`❌ Failed to load module for song ${song.id}: ${song.title}`, error);
-    // Return a fallback
     return { ...song, file: require('../assets/audio/Title Screen.mp3') };
   }
 });

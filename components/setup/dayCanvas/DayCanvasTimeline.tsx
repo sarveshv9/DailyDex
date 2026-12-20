@@ -26,7 +26,6 @@ interface DayCanvasTimelineProps {
 function getBlockVisualHeight(durationMinutes: number, isMajor: boolean): number {
     if (!isMajor && durationMinutes <= 30) return 62;
     if (durationMinutes < 60) return 72;
-    // Scale smoothly from 82px (1h) up to 148px (8h+)
     const clampedHours = Math.min(8, Math.max(1, durationMinutes / 60));
     return Math.round(82 + ((clampedHours - 1) / 7) * 66);
 }

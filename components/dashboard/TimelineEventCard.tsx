@@ -1,18 +1,3 @@
-/**
- * TimelineEventCard
- *
- * Minimalist, Decluttered Zen Day-View Timeline Card:
- *
- *  07:00    ( ⏰ )   Wake Up
- *   AM        │      30m • Start your day with a clear mind.
- *             │
- *
- * Architecture:
- *   - Col A (50px): Crisp time label (07:00 bold on top, AM/PM below)
- *   - Col B (54px): Segmented vertical spine (stops at icon edges, dashed during breaks) + 44px icon node
- *   - Col C (flex): Breathable title + subtitle (duration • subtasks • description)
- *   - Tick box completely removed
- */
 
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo } from 'react';
@@ -42,10 +27,8 @@ export interface TimelineEventCardProps {
   onToggleComplete?: (item: RoutineItem) => void;
   isFirst?: boolean;
   isLast?: boolean;
-  /** Whether to show a "break" gap indicator BEFORE this event */
   showBreakBefore?: boolean;
   breakDurationMinutes?: number;
-  /** Overlap chain state */
   chainPosition?: 'none' | 'start' | 'middle' | 'end';
   isCurrentOrNext?: boolean;
 }
@@ -82,10 +65,8 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 
   const routineData = item;
   const isWakeupSleep = isWakeupOrSleep(routineData);
-  // Wakeup and sleep NEVER overlap into a chain
   const effectiveChain = isWakeupSleep ? 'none' : chainPosition;
 
-  // Time parsing (e.g. "07:00 AM" -> "07:00" & "AM")
   const [timeVal, ampm] = routineData.time.split(' ');
   const duration = routineData.duration || 30;
   const durationText = formatDuration(duration);
@@ -93,24 +74,20 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
   const title = routineData.task;
   const description = routineData.description?.trim();
 
-  // Mode-aware Pokémon category swatch (or theme primary for non-default themes)
   const categorySwatch = useMemo(
     () => getTaskAccent(theme, routineData.imageKey || routineData.task),
     [theme, routineData.imageKey, routineData.task]
   );
 
-  // Icon lookup
   const icon: keyof typeof Ionicons.glyphMap =
     ICON_MAP[routineData.imageKey ?? ''] ?? 'checkmark-circle-outline';
   const primaryColor = theme.colors.primary;
   const spineColor = theme.colors.divider;
 
-  // Subtasks progress summary
   const subtasks = routineData.subtasks || [];
   const totalSubtasks = subtasks.length;
   const completedSubtasks = subtasks.filter((s) => s.completed).length;
 
-  // Combined subtitle: "30m • 2/3 tasks • description"
   const subtitleParts = [durationText];
   if (totalSubtasks > 0) {
     subtitleParts.push(`${completedSubtasks}/${totalSubtasks} tasks`);
@@ -300,14 +277,12 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 
 export const TimelineEventCard = React.memo(TimelineEventCardComponent);
 
-/* ---------- Styles ---------- */
 const getStyles = (theme: Theme) => {
   return StyleSheet.create({
     container: {
       width: '100%',
     },
 
-    /* Break gap row with dashed spine */
     breakRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -339,14 +314,12 @@ const getStyles = (theme: Theme) => {
       letterSpacing: 0.2,
     },
 
-    /* Main timeline row */
     eventRow: {
       flexDirection: 'row',
       alignItems: 'stretch',
       minHeight: 72,
     },
 
-    /* Column A – Time */
     timeCol: {
       width: TIME_COL_W,
       alignItems: 'flex-end',
@@ -369,7 +342,6 @@ const getStyles = (theme: Theme) => {
       marginTop: 2,
     },
 
-    /* Column B – Spine & Node */
     nodeCol: {
       width: NODE_COL_W,
       alignItems: 'center',
@@ -399,7 +371,6 @@ const getStyles = (theme: Theme) => {
       borderWidth: 1.5,
     },
 
-    /* Column C – Content row (Takes full remaining width) */
     contentPressable: {
       flex: 1,
       justifyContent: 'center',
@@ -480,7 +451,6 @@ const getStyles = (theme: Theme) => {
       letterSpacing: -0.1,
     },
 
-    /* Minimalist Skeleton Styles */
     skeletonBox: {
       backgroundColor: theme.colors.surfaceMuted,
       borderRadius: 4,

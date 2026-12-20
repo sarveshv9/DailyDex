@@ -18,7 +18,6 @@ export const SETUP_PHASES: SetupPhase[] = ["Your day", "Your routine", "Review"]
 
 interface PhaseProgressIndicatorProps {
     currentPhase: SetupPhase;
-    /** 0..1 progress within the current phase */
     phaseProgress: number;
     isSkyStep?: boolean;
     skyProgress?: SharedValue<number>;
@@ -141,7 +140,6 @@ export function PhaseProgressIndicator({
         Review: 0,
     });
 
-    // Monotonic guard: fill within a phase never jumps backwards if conditional steps appear
     const clampedTarget = Math.min(1, phaseProgress);
     const prevMax = maxFillByPhase[currentPhase] ?? 0;
     const clampedProgress = Math.max(prevMax, clampedTarget);

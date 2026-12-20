@@ -62,11 +62,9 @@ describe("StepPick Outcome Packs & Selection Logic", () => {
         const initialSelected = ["Journal", "Read"];
         const packHabits = ["Meditate", "Breathing exercise", "Journal"];
 
-        // Additive merge
         const merged = Array.from(new Set([...initialSelected, ...packHabits]));
         expect(merged).toEqual(["Journal", "Read", "Meditate", "Breathing exercise"]);
 
-        // Undo restores initial
         const restored = [...initialSelected];
         expect(restored).toEqual(["Journal", "Read"]);
     });
@@ -109,7 +107,6 @@ describe("StepPick Outcome Packs & Selection Logic", () => {
         expect(selection2.length >= 3).toBe(false);
         expect(selection3.length >= 3).toBe(true);
 
-        // CTA labels
         const ctaLabel = (count: number) =>
             count >= 3 ? `Continue (${count} habits)` : `Pick ${3 - count} more`;
 
@@ -117,7 +114,6 @@ describe("StepPick Outcome Packs & Selection Logic", () => {
         expect(ctaLabel(selection2.length)).toBe("Pick 1 more");
         expect(ctaLabel(selection3.length)).toBe("Continue (3 habits)");
 
-        // 10+ nudge
         expect(selection3.length >= 10).toBe(false);
         expect(selection10.length >= 10).toBe(true);
     });

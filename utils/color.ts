@@ -1,17 +1,4 @@
-/**
- * utils/color.ts
- *
- * Dependency-free color math utilities:
- * - Hex <-> RGB <-> Oklab <-> OKLCH conversions
- * - WCAG 2.1 relative luminance and contrast ratio calculations
- * - Lightness adjustment with contrast clamping
- * - Opaque alpha blending over backgrounds
- *
- * CRITICAL: Zero imports from react-native, expo, or stores.
- * Must run cleanly in plain Node.js / tsx environments.
- */
 
-// --- RGB / HEX UTILS ---
 
 export function normalizeHex(hex: string): string {
   let cleaned = hex.trim().replace(/^#/, "");
@@ -21,18 +8,15 @@ export function normalizeHex(hex: string): string {
       .map((c) => c + c)
       .join("");
   } else if (cleaned.length === 4) {
-    // 4-character hex (#RGBA) -> extract RGB
     cleaned = cleaned
       .slice(0, 3)
       .split("")
       .map((c) => c + c)
       .join("");
   } else if (cleaned.length === 8) {
-    // 8-character hex (#RRGGBBAA) -> extract RRGGBB
     cleaned = cleaned.slice(0, 6);
   }
   if (cleaned.length !== 6) {
-    // Fallback to black on malformed input
     return "#000000";
   }
   return `#${cleaned.toUpperCase()}`;
@@ -58,8 +42,6 @@ export function rgbToHex(r: number, g: number, b: number): string {
   };
   return `#${to255(r)}${to255(g)}${to255(b)}`;
 }
-
-// --- OKLAB / OKLCH CONVERSIONS ---
 
 function sRgbToLinear(c: number): number {
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -164,8 +146,6 @@ export function scaleChroma(hex: string, factor: number): string {
   return oklchToHex(L, C * factor, H);
 }
 
-// --- WCAG CONTRAST AND LUMINANCE ---
-
 export function relativeLuminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex);
   const lr = sRgbToLinear(r);
@@ -182,8 +162,6 @@ export function contrastRatio(hex1: string, hex2: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-// --- OPAQUE BLEND ---
-
 export function blendOpaque(fgHex: string, bgHex: string, fgAlpha: number): string {
   const [fr, fg, fb] = hexToRgb(fgHex);
   const [br, bg, bb] = hexToRgb(bgHex);
@@ -196,19 +174,12 @@ export function blendOpaque(fgHex: string, bgHex: string, fgAlpha: number): stri
   return rgbToHex(r, g, b);
 }
 
-// --- ACCENT CLAMPING & CONTRAST RESOLUTION ---
-
 export interface ClampedColorResult {
   hex: string;
   wasAdjusted: boolean;
   deltaL: number;
 }
 
-/**
- * Ensures a color meets minRatio against backgroundHex.
- * In light mode: darkens if contrast is too low.
- * In dark mode: lightens if contrast is too low.
- */
 export function clampForContrast(
   inputHex: string,
   backgroundHex: string,
@@ -220,9 +191,6 @@ export function clampForContrast(
   let bestHex = normalizeHex(inputHex);
   const step = mode === "light" ? -0.015 : 0.015;
 
-  // Helper to check if primary satisfies both:
-  // 1) minRatio vs background
-  // 2) at least one of #FFFFFF or #121212 achieves >= 4.5:1 on primary
   const isValidPrimary = (hex: string) => {
     const bgRatio = contrastRatio(hex, backgroundHex);
     if (bgRatio < minRatio) return false;
@@ -254,20 +222,12 @@ export function clampForContrast(
   };
 }
 
-/**
- * Derives onPrimary: picks near-black (#121212) or white (#FFFFFF), whichever has higher contrast.
- */
 export function deriveOnPrimary(primaryHex: string): string {
   const contrastWhite = contrastRatio("#FFFFFF", primaryHex);
   const contrastDark = contrastRatio("#121212", primaryHex);
   return contrastWhite >= contrastDark ? "#FFFFFF" : "#121212";
 }
 
-/**
- * Derives primaryText:
- * Accent used AS text or icon against neutral surfaces and primarySoft.
- * Must achieve >= 4.5:1 against surface, primarySoft, and background.
- */
 export function derivePrimaryText(
   primaryHex: string,
   surfaceHex: string,
@@ -289,7 +249,6 @@ export function derivePrimaryText(
 
   for (let i = 0; i < 60; i++) {
     currL = Math.max(0.08, Math.min(0.96, currL + step));
-    // Retain vivid hue while ensuring readability
     const c = Math.min(origC, mode === "light" ? 0.28 : 0.24);
     candidate = oklchToHex(currL, c, origH);
     if (passesAll(candidate)) {
@@ -297,6 +256,5 @@ export function derivePrimaryText(
     }
   }
 
-  // Fallback to highest contrast candidate
   return candidate;
 }

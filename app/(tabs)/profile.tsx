@@ -1,4 +1,3 @@
-// app/(tabs)/profile.tsx
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -46,15 +45,6 @@ import * as Haptics from "../../utils/haptics";
 import { isAllowedBackupKey } from "../../utils/storageBackup";
 import { RoutineItem } from "../../utils/utils";
 
-/**
- * Screen 5: Profile & Settings Tab
- *
- * - Focused strictly on user personalization, cloud sync, and app preferences.
- * - Free of gamification, streaks, and analytical clutter.
- * - Elegant clean flat aesthetics, standardized buttons (56px, borderRadius: 22).,
- borderCurve: "continuous",
- */
-
 export default function ProfileScreen() {
   const router = useRouter();
   const { theme, themeName, setThemeName, isDarkMode, setIsDarkMode } = useTheme();
@@ -72,18 +62,15 @@ export default function ProfileScreen() {
     opacity: interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP),
   }));
 
-  // Modal visibility states
   const [editProfileModalOpen, setEditProfileModalOpen] = useState(false);
   const [restoreModalOpen, setRestoreModalOpen] = useState(false);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [musicModalOpen, setMusicModalOpen] = useState(false);
 
-  // Profile setup state
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
 
-  // User state
   const [user, setUser] = useState({
     name: "",
     avatar: "",
@@ -311,7 +298,6 @@ export default function ProfileScreen() {
     }
   };
 
-  /* -------------------- Loading State -------------------- */
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
@@ -324,7 +310,6 @@ export default function ProfileScreen() {
     );
   }
 
-  /* -------------------- Active Profile Dashboard -------------------- */
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <Animated.View style={[styles.scrollHairline, headerHairlineStyle]} pointerEvents="none" />
@@ -426,7 +411,6 @@ export default function ProfileScreen() {
   );
 }
 
-/* -------------------- Styles Generator -------------------- */
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     safeArea: {

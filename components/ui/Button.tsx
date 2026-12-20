@@ -154,7 +154,6 @@ export const Button: React.FC<ButtonProps> = ({
 const getStyles = (theme: Theme, variant: ButtonVariant, size: ButtonSize) => {
   const shared = getSharedStyles(theme);
 
-  // Height & padding by size
   let minHeight = 48;
   let paddingVertical = theme.spacing.md;
   let paddingHorizontal = theme.spacing.xl;

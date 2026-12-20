@@ -32,14 +32,9 @@ export interface AnimatedCheckboxProps {
   accessibilityLabel?: string;
   testID?: string;
   stopPropagation?: boolean;
-  /** Disable built-in haptic if caller triggers its own custom haptic (e.g. celebrate). */
   haptic?: boolean;
 }
 
-/**
- * Shared animated checkbox used across Todo, FocusHeroCard, UpNextSection,
- * TodayTasksSection, and TimelineEventCard.
- */
 export const AnimatedCheckbox: React.FC<AnimatedCheckboxProps> = ({
   checked,
   onToggle,

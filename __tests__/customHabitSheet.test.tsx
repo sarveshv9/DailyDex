@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from "react";
 import renderer, { act } from "react-test-renderer";
 
@@ -116,7 +115,6 @@ describe("CustomHabitSheet", () => {
             );
         });
 
-        // The sheet card with drag handle is only inside CustomHabitContent
         const textInputs = tree!.root.findAllByType("TextInput" as any);
         expect(textInputs.length).toBe(0);
     });
@@ -145,7 +143,6 @@ describe("CustomHabitSheet", () => {
         const textInput = tree!.root.findByType("TextInput" as any);
         expect(textInput.props.value).toBe("Stretching");
 
-        // Find save button (accessibilityLabel="Add Habit")
         const saveBtn = tree!.root.find(
             (node) => node.props.accessibilityLabel === "Add Habit"
         );
@@ -183,7 +180,6 @@ describe("CustomHabitSheet", () => {
         let textInput = tree!.root.findByType("TextInput" as any);
         expect(textInput.props.value).toBe("Draft Habit");
 
-        // Close modal
         act(() => {
             tree.update(
                 <ThemeProvider>
@@ -202,7 +198,6 @@ describe("CustomHabitSheet", () => {
 
         expect(tree!.root.findAllByType("TextInput" as any).length).toBe(0);
 
-        // Reopen modal with new initial values
         act(() => {
             tree.update(
                 <ThemeProvider>

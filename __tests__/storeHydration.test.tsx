@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 import React from "react";
 import { View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -156,7 +155,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
     it("hydrates successfully from real old-format persisted payload under @zen_user_settings_v2 and verifies via selectors", async () => {
       expect(SETTINGS_STORAGE_KEY).toBe("@zen_user_settings_v2");
 
-      // Payload matching the exact shape written by legacy SettingsContext
       const realOldPayload = {
         notifications: {
           taskReminders: false,
@@ -172,7 +170,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
 
       await useSettingsStore.getState().loadSettings();
 
-      // Assert state structure
       const state = useSettingsStore.getState();
       expect(state.isLoading).toBe(false);
       expect(state.settings.hapticsEnabled).toBe(false);
@@ -223,7 +220,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
           screenResult = await render(<RootLayout />);
         });
 
-        // Assert that RootLayout does NOT return null (blank screen) and actually renders content
         const stack = await screenResult.findByTestId("root-layout-stack");
         expect(stack).toBeTruthy();
 
@@ -239,7 +235,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
     });
 
     it("guarantees that a delayed hydration cannot overwrite in-flight user changes and preserves untouched saved keys", async () => {
-      // Seed disk with saved settings: non-default musicPreference and disabled reminders
       const savedDiskPayload = {
         notifications: { taskReminders: false },
         hapticsEnabled: false,
@@ -253,22 +248,16 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
 
       jest.spyOn(AsyncStorage, "getItem").mockImplementationOnce(() => delayedDiskPromise);
 
-      // Start hydration (in-flight)
       const loadPromise = useSettingsStore.getState().loadSettings();
 
-      // User makes an intentional setting change ONLY to haptics before disk read resolves
       await useSettingsStore.getState().setHapticsEnabled(true);
 
-      // Disk read finishes later with saved disk data
       resolveDiskRead(JSON.stringify(savedDiskPayload));
       await loadPromise;
 
       const state = useSettingsStore.getState();
-      // 1. User modification must survive
       expect(state.settings.hapticsEnabled).toBe(true);
-      // 2. Untouched saved key from disk must survive (not replaced by DEFAULT_SETTINGS 0)
       expect(state.settings.musicPreference).toBe(3);
-      // 3. Untouched saved nested key from disk must survive (not replaced by DEFAULT_SETTINGS true)
       expect(state.settings.notifications.taskReminders).toBe(false);
     });
 
@@ -288,7 +277,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
 
       const loadPromise = useSettingsStore.getState().loadSettings();
 
-      // User modifies taskReminders in-flight
       await useSettingsStore.getState().toggleNotification("taskReminders");
 
       resolveDiskRead(JSON.stringify(partialDiskPayload));
@@ -296,7 +284,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
 
       const state = useSettingsStore.getState();
       expect(state.isLoading).toBe(false);
-      // taskReminders was true by default, toggled to false by user
       expect(state.settings.notifications.taskReminders).toBe(false);
     });
 
@@ -317,7 +304,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
     });
 
     it("clears userChangedSettings on hydrate completion so a second hydrate after a restore loads new disk values cleanly", async () => {
-      // 1. First hydrate with user change in-flight
       let resolveFirstDiskRead!: (val: string | null) => void;
       const firstDiskPromise = new Promise<string | null>((resolve) => {
         resolveFirstDiskRead = resolve;
@@ -331,7 +317,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
 
       expect(useSettingsStore.getState().settings.hapticsEnabled).toBe(false);
 
-      // 2. Simulate backup restore: write completely new data to disk
       const restoredPayload = {
         notifications: { taskReminders: false },
         hapticsEnabled: true, // Should be true now from restore
@@ -339,12 +324,11 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       };
       await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(restoredPayload));
 
-      // 3. Second hydrate (triggered after backup restore)
       await useSettingsStore.getState().loadSettings();
 
       const finalState = useSettingsStore.getState();
       expect(finalState.isLoading).toBe(false);
-      expect(finalState.settings.hapticsEnabled).toBe(true); // Restored value survives, not clobbered by stale change
+      expect(finalState.settings.hapticsEnabled).toBe(true);
       expect(finalState.settings.musicPreference).toBe(5);
       expect(finalState.settings.notifications.taskReminders).toBe(false);
     });
@@ -399,7 +383,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
     });
 
     it("hydrates from legacy storage with full color palettes, recomputes theme fresh, and normalizes custom themes", async () => {
-      // 1. Simulate legacy storage containing a stored theme object with stale/obsolete fields
       const legacyStoredTheme = {
         staleMarker: "DO_NOT_RESTORE_RAW_THEME",
         colors: {
@@ -413,7 +396,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
         JSON.stringify(legacyStoredTheme)
       );
 
-      // 2. Simulate legacy customThemes dictionary where each entry has full color palettes
       const legacyCustomThemesPayload = {
         "custom-99": {
           id: "custom-99",
@@ -435,13 +417,11 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       await AsyncStorage.setItem(THEME_STORAGE_KEY, "custom_custom-99");
       await AsyncStorage.setItem(DARK_MODE_STORAGE_KEY, "true");
 
-      // 3. Hydrate store
       await useThemeStore.getState().loadTheme();
 
       const state = useThemeStore.getState();
       expect(state.isLoaded).toBe(true);
 
-      // Assert theme was NOT loaded raw from storage, but recomputed fresh
       const { createTheme } = require("../constants/themeGenerator");
       const expectedDark = createTheme("#FF5722", "dark");
       expect((state.theme as any).staleMarker).toBeUndefined();
@@ -449,7 +429,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       expect(state.theme.colors.surface).toBe(expectedDark.colors.surface);
       expect(state.theme.colors.primary).toBeDefined();
 
-      // Assert customThemes entry is normalized to { id, pokemonId, accentHex, name }
       const customTheme = state.customThemes["custom-99"];
       expect(customTheme).toBeDefined();
       expect(customTheme.id).toBe("custom-99");
@@ -457,7 +436,6 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       expect(customTheme.accentHex).toBe("#FF5722");
       expect(customTheme.name).toBe("Kingler Splash");
 
-      // Assert switching mode re-derives colors correctly from the normalized accent
       await act(async () => {
         await useThemeStore.getState().setIsDarkMode(false);
       });
@@ -486,16 +464,13 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
         for (const mode of ["light", "dark"] as const) {
           const generated = createTheme(hex, mode);
 
-          // Assert primary fill vs background (>= 2.0 in light, >= 3.0 in dark)
           const fillRatio = contrastRatio(generated.colors.primary, generated.colors.background);
           const minFill = mode === "dark" ? 2.95 : 1.95;
           expect(fillRatio).toBeGreaterThanOrEqual(minFill);
 
-          // Assert onPrimary vs primary >= 4.5:1
           const onPrimaryRatio = contrastRatio(generated.colors.onPrimary, generated.colors.primary);
           expect(onPrimaryRatio).toBeGreaterThanOrEqual(4.45);
 
-          // Assert primaryText vs surface >= 4.5:1
           const textRatio = contrastRatio(generated.colors.primaryText, generated.colors.surface);
           expect(textRatio).toBeGreaterThanOrEqual(4.45);
         }

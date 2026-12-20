@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * ESLint Ratchet Script
- *
- * Enforces that lint errors NEVER increase above the ceiling in lint-baseline.json.
- * Fails if ESLint crashes, fails to produce parseable output, or exceeds threshold.
- */
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -36,7 +30,6 @@ try {
     maxBuffer: 50 * 1024 * 1024,
   });
 } catch (error) {
-  // ESLint exits with code 1 if any rule errors are present; capture stdout
   eslintOutput = error.stdout || '';
   if (!eslintOutput) {
     console.error('❌ ESLint execution crashed or emitted no output:');

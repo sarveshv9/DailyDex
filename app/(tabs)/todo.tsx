@@ -45,7 +45,6 @@ import { G2View } from "../../components/ui/G2View";
 
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList) as any;
 
-/* ---------------------- TYPES & CONSTANTS ------------------------ */
 export interface Task {
   id: string;
   text: string;
@@ -70,7 +69,6 @@ const createNewTask = (text: string, category: TaskCategory): Task => ({
   category,
 });
 
-/* ---------------------- STORAGE & SYNC ------------------------ */
 const loadTasks = async (): Promise<Task[]> => {
   try {
     const localData = await AsyncStorage.getItem(STORAGE_KEY);
@@ -82,7 +80,6 @@ const loadTasks = async (): Promise<Task[]> => {
       }
     }
 
-    // Migrate from legacy key if it exists
     const legacyData = await AsyncStorage.getItem(STORAGE_KEYS.LEGACY_TASKS);
     if (legacyData) {
       try {
@@ -103,16 +100,13 @@ const loadTasks = async (): Promise<Task[]> => {
 
 const saveTasks = async (tasks: Task[]) => {
   try {
-    // Save locally immediately
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-
 
   } catch (error) {
     console.error("Error saving tasks:", error);
   }
 };
 
-/* ---------------------- TASK ITEM CARD ------------------------ */
 interface TaskItemProps {
   task: Task;
   onToggle: (id: string) => void;
@@ -316,7 +310,6 @@ const TaskItemComponent = ({
 
 const TaskItem = React.memo(TaskItemComponent);
 
-/* ---------------------- TASK MODAL (ADD / EDIT) ------------------------ */
 interface TaskModalProps {
   visible: boolean;
   task: Task | null;
@@ -589,7 +582,6 @@ const TaskModal = ({
   );
 };
 
-/* ---------------------- EMPTY STATE ------------------------ */
 interface EmptyStateProps {
   filter: FilterTab;
   onAddTask: () => void;
@@ -616,7 +608,6 @@ const EmptyState = ({
   );
 };
 
-/* ---------------------- HEADER COMPONENT (MEMOIZED) ------------------------ */
 interface TodoHeaderProps {
   dateFormatted: string;
   completedCount: number;
@@ -762,7 +753,6 @@ const TodoHeaderComponent = ({
 
 const TodoHeader = React.memo(TodoHeaderComponent);
 
-/* ---------------------- MAIN TODO SCREEN ------------------------ */
 export default function TodoScreen() {
   const { theme, isDarkMode } = useTheme();
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
@@ -806,7 +796,6 @@ export default function TodoScreen() {
     []
   );
 
-  // 1. Load tasks on mount and tab focus
   const fetchTasks = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
@@ -830,7 +819,6 @@ export default function TodoScreen() {
     fetchTasks(true);
   }, [fetchTasks]);
 
-  // 2. Persist whenever tasks change
   useEffect(() => {
     if (!isLoading) {
       saveTasks(tasks).catch((e) =>
@@ -858,7 +846,6 @@ export default function TodoScreen() {
     return tasks;
   }, [activeFilter, todayTasks, laterTasks, tasks]);
 
-  // Task actions - stable callbacks
   const handleSaveTask = useCallback(
     (text: string, category: TaskCategory) => {
       if (editingTask) {
@@ -1012,7 +999,6 @@ export default function TodoScreen() {
     [activeFilter, handleOpenAddModal, styles.emptyContainer]
   );
 
-  // Greeting & Date formatting (memoized per calendar day)
   const todayKey = new Date().toDateString();
   const dateFormatted = useMemo(
     () =>
@@ -1021,7 +1007,6 @@ export default function TodoScreen() {
         month: "short",
         day: "numeric",
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [todayKey]
   );
 
@@ -1089,7 +1074,6 @@ export default function TodoScreen() {
   );
 }
 
-/* ---------------------- STYLES GENERATOR ------------------------ */
 const getStyles = (theme: Theme, isDarkMode: boolean) => {
   const neutralFill = isDarkMode
     ? "rgba(255, 255, 255, 0.08)"
@@ -1112,7 +1096,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingBottom: 110,
     },
 
-    /* Header & Hero */
     heroHeader: {
       paddingHorizontal: 20,
       paddingTop: 16,
@@ -1154,14 +1137,12 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       color: theme.colors.primaryText,
     },
 
-    /* Category Filter Tabs */
     filterTabsRow: {
       flexDirection: "row",
       gap: 8,
       marginBottom: 16,
     },
 
-    /* Quick-Add Bar */
     quickAddBar: {
       flexDirection: "row",
       alignItems: "center",
@@ -1198,7 +1179,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       justifyContent: "center",
     },
 
-    /* Task List Section & FlashList wrappers */
     taskCardWrapper: {
       paddingHorizontal: 20,
     },
@@ -1206,7 +1186,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       height: 10,
     },
 
-    /* Task Card */
     taskCard: {
       flexDirection: "row",
       alignItems: "center",
@@ -1343,7 +1322,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       fontVariant: ["tabular-nums"],
     },
 
-    /* Empty State */
     emptyContainer: {
       alignItems: "center",
       justifyContent: "center",
@@ -1351,7 +1329,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       paddingHorizontal: 24,
     },
 
-    /* Modal Styling */
     modalBackdrop: {
       flex: 1,
       justifyContent: "flex-end",
@@ -1471,7 +1448,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       color: theme.colors.primaryText,
     },
 
-    /* Action button matching Zen aesthetic */
     modalSaveButton: {
       height: 48,
       borderRadius: 16,
@@ -1520,7 +1496,6 @@ const getStyles = (theme: Theme, isDarkMode: boolean) => {
       color: themeTokens.colors.danger,
     },
 
-    /* Confirm Dialog */
     confirmCenterWrapper: {
       flex: 1,
       justifyContent: "center",

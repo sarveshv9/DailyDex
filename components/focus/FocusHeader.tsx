@@ -40,7 +40,6 @@ const FocusHeaderComponent: React.FC<FocusHeaderProps> = ({
       return;
     }
     if (isPlayingAudio) {
-      // One-shot spring bounce when audio starts playing (respects single-loop budget)
       noteScale.value = withSequence(
         withTiming(1.18, {
           duration: MOTION.duration.instant,

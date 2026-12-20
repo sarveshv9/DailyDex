@@ -1,4 +1,3 @@
-// components/profile/MusicSelectionModal.tsx
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo, useCallback } from "react";
 import {
@@ -41,7 +40,6 @@ export function MusicSelectionModal({
         return;
       }
       if (activeSongId === id && isPlaying) {
-        // Tap active song to pause
         onSelectSong(0);
       } else {
         onSelectSong(id);

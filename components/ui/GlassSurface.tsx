@@ -13,12 +13,6 @@ export interface GlassSurfaceProps {
   pointerEvents?: ViewProps["pointerEvents"];
 }
 
-/**
- * Platform-aware frosted surface:
- * - iOS: expo-blur BlurView paired with a subtle tinted wash so text stays WCAG-safe.
- * - Web: CSS backdropFilter blur over a translucent surface tint.
- * - Android: Tinted opaque surface fallback on ALL Android devices (avoids BlurView frame drops/artifacts).
- */
 export function GlassSurface({
   children,
   style,
@@ -74,7 +68,6 @@ export function GlassSurface({
     );
   }
 
-  // Android: tinted opaque fallback
   const androidBg =
     variant === "accent"
       ? blendOpaque(theme.colors.primary, baseColor, theme.isDarkMode ? 0.12 : 0.08)

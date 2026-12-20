@@ -190,7 +190,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 }));
 
-/* ---------------------- FINE-GRAINED SELECTORS ------------------------ */
 export const useHapticsEnabled = () =>
   useSettingsStore((s) => s.settings.hapticsEnabled);
 

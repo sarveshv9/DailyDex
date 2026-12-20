@@ -85,7 +85,6 @@ export function ActivityEditorSheet({
     );
 
     const handleStartTimeChange = (nextStart: string) => {
-        // Preserve current duration when shifting start time for intuitive range editing
         const nextEnd = computeEndTime(nextStart, duration);
         setStartTime(nextStart);
         setEndTime(nextEnd);

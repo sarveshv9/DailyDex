@@ -45,17 +45,10 @@ describe("Day Canvas utilities", () => {
             "12:00 AM"
         );
 
-        expect(totalWakingMinutes).toBe(15 * 60 + 15); // 8:45 AM to 12:00 AM = 15h 15m
+        expect(totalWakingMinutes).toBe(15 * 60 + 15);
         expect(scheduledMinutes).toBe(540 + 150 + 30);
         expect(freeMinutes).toBe(totalWakingMinutes - scheduledMinutes);
 
-        // Expected sequence:
-        // 1. Gap 8:45 AM - 9:00 AM (15m)
-        // 2. Work 9:00 AM - 6:00 PM
-        // 3. Gap 6:00 PM - 8:00 PM (2h)
-        // 4. Gym 8:00 PM - 10:30 PM
-        // 5. Dinner 10:30 PM - 11:00 PM
-        // 6. Gap 11:00 PM - 12:00 AM (1h)
         expect(slots.map((s) => s.type)).toEqual([
             "gap",
             "activity",

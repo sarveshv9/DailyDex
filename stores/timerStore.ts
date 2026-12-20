@@ -33,7 +33,6 @@ export interface StoredTimerState {
 }
 
 export interface TimerState {
-  // State
   taskId: string | null;
   taskName: string | null;
   duration: number;
@@ -46,7 +45,6 @@ export interface TimerState {
   pomodoroSession: number;
   isInitialized: boolean;
 
-  // Actions
   startTimer: (id: string, name: string, seconds: number) => void;
   pauseTimer: () => void;
   resumeTimer: () => void;
@@ -183,7 +181,6 @@ export const useTimerStore = create<TimerState>((set, get) => ({
           });
           scheduleCompletion(saved.targetEndTime, () => get()._handleTimerCompletion());
         } else {
-          // Timer expired while closed; keep completion state indefinitely (known behavior preserved)
           set({
             ...baseState,
             targetEndTime: null,
@@ -372,7 +369,6 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       nextPhase = pomodoroSession >= SESSIONS_BEFORE_LONG_BREAK ? "longBreak" : "shortBreak";
     } else {
       if (pomodoroPhase === "longBreak" || pomodoroSession >= SESSIONS_BEFORE_LONG_BREAK) {
-        // Complete full cycle
         cancelFocusTimerAlarm();
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const finalState = {
@@ -470,7 +466,6 @@ export const useTimerStore = create<TimerState>((set, get) => ({
         }).catch(() => {});
       } else {
         if (pomodoroPhase === "longBreak" || pomodoroSession >= SESSIONS_BEFORE_LONG_BREAK) {
-          // Full cycle complete
           const finalState = {
             isActive: false,
             isCompleted: true,
@@ -502,7 +497,6 @@ export const useTimerStore = create<TimerState>((set, get) => ({
       set(completedPomoState);
       persistToStorage({ ...get(), ...completedPomoState });
     } else {
-      // Free session stats
       if (duration > 0) {
         import("../utils/stats").then(({ addFocusSession }) => {
           addFocusSession(Math.floor(duration / 60));
@@ -521,7 +515,6 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
 }));
 
-// Auto-initialize store on client import (skip during Node SSR)
 if (Platform.OS !== "web" || typeof window !== "undefined") {
   useTimerStore.getState().initialize();
 }

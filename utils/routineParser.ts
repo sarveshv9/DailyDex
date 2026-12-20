@@ -1,9 +1,5 @@
 import { formatMinutesToTime, parseToMinutes } from "./setupRoutines";
 
-/* ────────────────────────────────────────────────────────────────────────────
- * Types
- * ──────────────────────────────────────────────────────────────────────────── */
-
 export interface ParsedDayBlock {
     id: string;
     task: string;
@@ -16,27 +12,18 @@ export interface ParsedDayBlock {
     timeSuggested?: boolean;
     durationSuggested?: boolean;
 
-    // ── New (all optional, so existing consumers keep working) ──
-    /** Formatted end time, e.g. "6:00 PM" */
     endTime?: string;
-    /** Minutes since 00:00 of the wake day (can exceed 1440 for after-midnight) */
     startMinutes?: number;
     endMinutes?: number;
-    /** high = everything stated; medium = AM/PM or duration guessed; low = position guessed */
     confidence?: "high" | "medium" | "low";
-    /** Human-readable reasons for any guess, e.g. "Assumed 8:00 PM", "Placed after Work" */
     notes?: string[];
-    /** Set when this block overlaps another one or runs outside wake/sleep. Both blocks are kept. */
     conflict?: string;
-    /** The piece of the user's text this block came from */
     source?: string;
 }
 
 export interface ParseResult {
     blocks: ParsedDayBlock[];
-    /** Things the parser could not use, e.g. a phrase it didn't understand */
     warnings: string[];
-    /** Effective wake/sleep (the description can override the ones passed in) */
     wakeTime: string;
     sleepTime: string;
 }
@@ -56,8 +43,8 @@ interface Draft {
     source: string;
     title: string;
     range?: { start: RawTimeToken; end: RawTimeToken };
-    start?: RawTimeToken; // "at 6"
-    end?: RawTimeToken; // "by 6", "until 6"
+    start?: RawTimeToken;
+    end?: RawTimeToken;
     duration: number | null;
     period: Period | null;
     cue?: { type: "after" | "before"; ref: string };
@@ -73,18 +60,8 @@ interface Placed {
     durationSuggested: boolean;
     inferredMeridiem: boolean;
     notes: string[];
-    /** placed purely "in order" (no clock time, cue or period) */
     seq: boolean;
 }
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Icons + default durations
- *
- * Matching is now WORD-based (not substring), so "restaurant" no longer matches
- * "rest", "steak" no longer matches "tea", "brunch" no longer matches "run", and
- * "home workout" no longer matches "work". The keyword that appears EARLIEST in
- * the title wins (ties go to the longer keyword).
- * ──────────────────────────────────────────────────────────────────────────── */
 
 const IMAGE_KEY_RULES: { keywords: string[]; imageKey: string; defaultDuration: number; weak?: boolean }[] = [
     { keywords: ["home workout", "exercise", "calisthenics", "push ups", "pushups"], imageKey: "home_workout", defaultDuration: 30 },
@@ -95,7 +72,6 @@ const IMAGE_KEY_RULES: { keywords: string[]; imageKey: string; defaultDuration: 
     { keywords: ["breakfast", "brunch"], imageKey: "breakfast", defaultDuration: 25 },
     { keywords: ["lunch"], imageKey: "lunch", defaultDuration: 30 },
     { keywords: ["dinner", "supper"], imageKey: "dinner", defaultDuration: 30 },
-    // weak = only used when no specific keyword matched ("cook dinner" -> dinner, not lunch)
     { keywords: ["meal", "eat", "eating", "food", "cook", "cooking", "snack"], imageKey: "lunch", defaultDuration: 30, weak: true },
     { keywords: ["coffee", "tea"], imageKey: "coffee", defaultDuration: 15 },
     { keywords: ["wfh", "work from home", "work", "working", "office", "job", "shift", "coding", "code", "meeting", "standup", "deep work", "emails", "email"], imageKey: "deep_work", defaultDuration: 60 },
@@ -145,10 +121,6 @@ export function formatDurationLabel(minutes: number): string {
     return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-/**
- * Soft "natural" windows (minutes of day) used ONLY to decide between AM and PM
- * when the user didn't say which ("dinner at 8" -> 8 PM, "meeting at 3" -> 3 PM).
- */
 const ACTIVITY_WINDOWS: Record<string, [number, number]> = {
     breakfast: [300, 660],
     lunch: [660, 930],
@@ -160,15 +132,10 @@ const ACTIVITY_WINDOWS: Record<string, [number, number]> = {
 const BREAK_KEYS = new Set(["breakfast", "lunch", "dinner", "coffee", "breathe"]);
 const CONTAINER_KEYS = new Set(["deep_work", "study", "commute"]);
 
-/** Earliest sensible start for untimed blocks of this kind ("lunch" never lands at 8 AM). */
 const ACTIVITY_START: Record<string, number> = {
     lunch: 12 * 60,
     dinner: 18 * 60,
 };
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Small helpers
- * ──────────────────────────────────────────────────────────────────────────── */
 
 const MIN_DURATION = 5;
 const MAX_DURATION = 1440 - 15;
@@ -201,10 +168,6 @@ function matchesRef(title: string, imageKey: string, refText: string): boolean {
     const ts = stems(title);
     return stems(refText).some((w) => ts.includes(w));
 }
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Input normalisation + splitting
- * ──────────────────────────────────────────────────────────────────────────── */
 
 const WORD_HOURS: Record<string, number> = {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
@@ -241,7 +204,6 @@ const DUR_NUM_WORD_RE = String.raw`(?:(?:twenty|thirty|forty|fifty)(?:[\s-]+(?:o
 function normalizeSpokenNumbers(s: string): string {
     let out = s;
 
-    // Spoken durations: "twenty minutes", "two hours", "forty five mins"
     out = out.replace(
         new RegExp(String.raw`\b(${DUR_NUM_WORD_RE})\s+(hours?|hrs?|minutes?|mins?)\b`, "gi"),
         (m, numW, unit) => {
@@ -250,7 +212,6 @@ function normalizeSpokenNumbers(s: string): string {
         }
     );
 
-    // "half past seven", "quarter past eight", "quarter to nine"
     out = out.replace(new RegExp(String.raw`\bhalf\s+past\s+(${HOUR_WORD_RE})\b`, "gi"), (_m, hw) => `${WORD_HOURS[hw.toLowerCase()]}:30`);
     out = out.replace(new RegExp(String.raw`\bquarter\s+past\s+(${HOUR_WORD_RE})\b`, "gi"), (_m, hw) => `${WORD_HOURS[hw.toLowerCase()]}:15`);
     out = out.replace(new RegExp(String.raw`\bquarter\s+to\s+(${HOUR_WORD_RE})\b`, "gi"), (_m, hw) => {
@@ -258,10 +219,8 @@ function normalizeSpokenNumbers(s: string): string {
         return `${h === 1 ? 12 : h - 1}:45`;
     });
 
-    // "seven o'clock" -> "7 o'clock"
     out = out.replace(new RegExp(String.raw`\b(${HOUR_WORD_RE})\s+o'?clock\b`, "gi"), (_m, hw) => `${WORD_HOURS[hw.toLowerCase()]} o'clock`);
 
-    // "six thirty pm" or "at six thirty" -> "6:30 pm" / "at 6:30"
     out = out.replace(
         new RegExp(String.raw`\b(${HOUR_WORD_RE})\s+(${MIN_WORD_RE})(?=\s*(?:am|pm)\b)`, "gi"),
         (m, hw, mw) => {
@@ -279,19 +238,16 @@ function normalizeSpokenNumbers(s: string): string {
         }
     );
 
-    // "seven am" / "seven pm"
     out = out.replace(
         new RegExp(String.raw`\b(${HOUR_WORD_RE})\s*(am|pm)\b`, "gi"),
         (_m, hw, mer) => `${WORD_HOURS[hw.toLowerCase()]}${mer.toLowerCase()}`
     );
 
-    // "nine to five" / "from nine to five"
     out = out.replace(
         new RegExp(String.raw`\b(${HOUR_WORD_RE})\s+(to|until|till|-)\s+(${HOUR_WORD_RE})\b`, "gi"),
         (_m, h1, sep, h2) => `${WORD_HOURS[h1.toLowerCase()]} ${sep} ${WORD_HOURS[h2.toLowerCase()]}`
     );
 
-    // "at seven", "by ten", "around eight" (not followed by a duration unit)
     out = out.replace(
         new RegExp(String.raw`\b(at|by|from|until|till|around|before|after)\s+(${HOUR_WORD_RE})\b(?!\s*(?:hours?|hrs?|minutes?|mins?|times?|days?|weeks?|months?|years?|x\b))`, "gi"),
         (_m, prep, hw) => `${prep} ${WORD_HOURS[hw.toLowerCase()]}`
@@ -303,7 +259,7 @@ function normalizeSpokenNumbers(s: string): string {
 function normalizeInput(s: string): string {
     const pre = s
         .replace(/[’‘]/g, "'")
-        .replace(/(\d)\s*([ap])\.m\.?/gi, "$1$2m") // 9 a.m. -> 9am
+        .replace(/(\d)\s*([ap])\.m\.?/gi, "$1$2m")
         .replace(/\b([ap])\.m\.?/gi, "$1m")
         .replace(/\bbetween\s+([a-z0-9:.]+\s*(?:am|pm)?)\s+and\s+([a-z0-9:.]+\s*(?:am|pm)?)/gi, "from $1 to $2");
 
@@ -330,17 +286,11 @@ const SPLIT_REGEX = new RegExp(
         String.raw`[\n,;]+`,
         String.raw`\.\s+`,
         String.raw`\b(?:and\s+then|then|followed\s+by|after\s+that|afterwards)\b`,
-        // "work 10 to 6 with a lunch break at noon" -> two activities
         String.raw`\bwith\s+an?\s+(?=(?:\w+\s+)?break\b)`,
-        // "and" splits when a new clause/subject/time/activity follows (keeps "mac and cheese", "1 hour and 30 minutes")
         String.raw`\band\s+(?=(?:i\b|i'll\b|i'm\b|we\b|we'll\b|my\b|at\s+\d|noon\b|midnight\b|\d{1,2}(?::\d{2})?\s*(?:am|pm|to\b|-)|(?:${ACTIVITY_WORDS})\b))`,
     ].join("|"),
     "i"
 );
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Time tokens
- * ──────────────────────────────────────────────────────────────────────────── */
 
 const TIME_STRICT = String.raw`(?:\bnoon\b|\bmidnight\b|\d{1,2}[:.]\d{2}(?:\s*(?:am|pm)(?![a-z]))?|\d{1,2}\s*(?:am|pm)(?![a-z]))`;
 const TIME_ANY = String.raw`(?:${TIME_STRICT}|\d{1,2})`;
@@ -376,7 +326,6 @@ function parseRawTimeToken(token: string): RawTimeToken | null {
     return { hour, minute, meridiem };
 }
 
-/** Every absolute-minute reading of a token over today and tomorrow. */
 function candidatesFor(tok: RawTimeToken): { values: number[]; ambiguous: boolean } {
     const { hour, minute, meridiem } = tok;
     let base: number[];
@@ -392,10 +341,6 @@ function candidatesFor(tok: RawTimeToken): { values: number[]; ambiguous: boolea
     for (const b of base) values.push(b, b + 1440);
     return { values: values.sort((a, b) => a - b), ambiguous };
 }
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Per-segment extraction (duration, time, period, relative cue, title)
- * ──────────────────────────────────────────────────────────────────────────── */
 
 function extractDuration(seg: string): { minutes: number | null; stripped: string } {
     const lead = String.raw`(?:\b(?:for|about|around|roughly)\s+)?`;
@@ -441,7 +386,6 @@ function extractSingleTime(seg: string): { tok: RawTimeToken; role: "start" | "e
         if (tok && tok.hour >= 1) return { tok, role: roleOf(m[1]), stripped: seg.replace(m[0], " ") };
     }
 
-    // "dinner 8" (bare number at the very end), but not "chapter 3" / "page 12"
     m = seg.match(/(?:^|\s)(\d{1,2})$/);
     if (m && m.index !== undefined) {
         const before = seg.slice(0, m.index).trim().split(/\s+/).pop()?.toLowerCase() ?? "";
@@ -451,7 +395,6 @@ function extractSingleTime(seg: string): { tok: RawTimeToken; role: "start" | "e
         }
     }
 
-    // "7 breakfast", "6 run" (bare number at the very start), but not "10 push ups" / "2 books"
     const t = seg.trim();
     m = t.match(/^(\d{1,2})\s+(?=[a-z])/i);
     if (m) {
@@ -484,7 +427,6 @@ function extractPeriod(seg: string): { period: Period | null; stripped: string }
 const REF_SUFFIX = new Set(["out", "up", "home", "session", "class", "meeting", "time", "shift", "call", "break"]);
 const CUE_REGEX = /\b(after|before|post|following)\s+(?:(?:the|my|your|i|we)\s+)*([a-z]+)(\s+[a-z]+)?/i;
 
-/** "dinner after work" -> cue {after, "work"}, remaining "dinner" */
 function extractCue(seg: string): { cue?: { type: "after" | "before"; ref: string }; stripped: string } {
     const m = seg.match(CUE_REGEX);
     if (!m) return { stripped: seg };
@@ -506,7 +448,6 @@ function buildTitle(raw: string): string {
         .replace(/\s+/g, " ")
         .trim();
 
-    // Only trim glue words from the EDGES. Words in the middle ("Work From Home", "Call My Mom") are kept.
     const LEAD =
         /^(?:(?:and|then|also|so|next|tomorrow|today|usually|normally|always|generally|typically|just|first|finally|later|maybe|probably|start|starting|begin|i|i'd|id|i'll|i'm|ill|im|we|we'll|we're|will|would|like\s+to|plan\s+to|planning\s+to|want\s+to|going\s+to|gonna|need\s+to|have\s+to|got\s+to|gotta|should|to|go|have|having|do|doing|take|got|my|the|a|an|some|at|by|from|for|around|about|until|till|after|before|-)\s+)+/i;
     const TRAIL = /(?:\s+(?:and|then|at|by|from|for|to|until|till|around|about|in|on|the|a|an|my|of|with|-))+$/i;
@@ -514,7 +455,6 @@ function buildTitle(raw: string): string {
     const stripped = t.replace(LEAD, "").replace(TRAIL, "").trim();
     t = stripped;
     if (!t || /^(?:and|then|at|by|from|for|to|in|on|the|a|an|my|of|with|go|have|do|take|i)$/i.test(t)) return "";
-    // needs at least one real word ("123", "25 to 30" are not activities)
     if (!t.split(" ").some((w) => /[a-z]{2}/i.test(w) && !SMALL_WORDS.has(w.toLowerCase()))) return "";
 
     return t
@@ -528,11 +468,6 @@ function buildTitle(raw: string): string {
         .join(" ");
 }
 
-/**
- * Pure "getting home" phrases ("come home", "go home", "get back home", "reach home").
- * These describe the transition between activities, not an activity. When they carry no
- * time or duration they are skipped; the next block simply follows the previous one.
- */
 const TRANSIT_ONLY =
     /^(?:(?:come|coming|get|getting|reach|reaching|arrive|arriving|return|returning|head|heading|go|going|be|am)\s+)?(?:back\s+)?(?:home|back)$/i;
 
@@ -580,20 +515,12 @@ function parseSegment(rawSeg: string): Draft {
     return draft;
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * Wake / sleep anchors written inside the description ("wake up at 6:30", "sleep at 11")
- * ──────────────────────────────────────────────────────────────────────────── */
-
 const ANCHOR_LEAD = String.raw`^(?:(?:i|then|and|also|so|finally|usually|normally|always|generally|typically|just|first|tomorrow|today|later)\s+)*(?:(?:i'll|i will)\s+)?`;
 const WAKE_ANCHOR = new RegExp(ANCHOR_LEAD + String.raw`(?:(?:wake|woke|waking|get|getting)\s*up\b|(?:up|awake|wake)(?=\s+(?:at|by|around)\s+\d))`, "i");
 const SLEEP_ANCHOR = new RegExp(
     ANCHOR_LEAD + String.raw`(?:(?:go|going|head|heading)\s+to\s+(?:bed|sleep)|bed\s*time|lights\s+out|sleep|sleeping|hit\s+the\s+(?:bed|sack)|bed(?=\s+(?:(?:at|by|around)\s+)?\d))\b`,
     "i"
 );
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Multi-time run-on speech splitter
- * ──────────────────────────────────────────────────────────────────────────── */
 
 interface TimeSpan {
     start: number;
@@ -669,10 +596,6 @@ function splitMultiTimeSegments(seg: string): string[] {
     return out;
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * Main parser
- * ──────────────────────────────────────────────────────────────────────────── */
-
 export function parseRoutineDescriptionDetailed(
     input: string,
     wakeTimeStr: string,
@@ -693,7 +616,6 @@ export function parseRoutineDescriptionDetailed(
         .map((s) => s.trim())
         .filter(Boolean);
 
-    /* ── 1. Pull wake/sleep anchors out of the text ───────────────────────── */
     let wakeOverridden = false;
     let sleepOverridden = false;
     segments = segments.filter((seg) => {
@@ -713,7 +635,7 @@ export function parseRoutineDescriptionDetailed(
                 sleepOverridden = true;
             }
         }
-        return false; // anchors never become blocks
+        return false;
     });
     let sleepMin = sleepRaw;
     while (sleepMin <= wakeMin) sleepMin += 1440;
@@ -721,7 +643,6 @@ export function parseRoutineDescriptionDetailed(
     if (wakeOverridden) warnings.push(`Using wake-up time ${formatMinutesToTime(wakeMin)} from your description.`);
     if (sleepOverridden) warnings.push(`Using sleep time ${formatMinutesToTime(sleepMin)} from your description.`);
 
-    /* ── 2. Segment -> Draft (empty-title segments like "after work," carry onto the next) ── */
     const drafts: Draft[] = [];
     let carry: Draft | null = null;
 
@@ -746,7 +667,7 @@ export function parseRoutineDescriptionDetailed(
             TRANSIT_ONLY.test(d.title) &&
             !d.range && !d.start && !d.end && d.duration === null
         ) {
-            continue; // keep any pending carry (e.g. "after work, come home, gym")
+            continue;
         }
 
         if (d.kind === "block" && !d.title) {
@@ -761,7 +682,6 @@ export function parseRoutineDescriptionDetailed(
     }
     if (carry) warnings.push(`Couldn't tell what to schedule for "${carry.source}".`);
 
-    /* ── 3. Placement ─────────────────────────────────────────────────────── */
     const placed: (Placed | undefined)[] = new Array(drafts.length).fill(undefined);
     const fmt = formatMinutesToTime;
 
@@ -771,7 +691,6 @@ export function parseRoutineDescriptionDetailed(
     };
     const prevEndOf = (idx: number) => prevPlaced(idx)?.endAbs ?? wakeMin;
 
-    /** Choose the most plausible absolute time for a clock token using context. */
     const chooseClock = (
         tok: RawTimeToken,
         cursor: number,
@@ -785,8 +704,8 @@ export function parseRoutineDescriptionDetailed(
         for (const c of values) {
             let s = 0;
             if (c < wakeMin) s -= 8;
-            else if (c > sleepMin) s -= 12; // next-day readings are the last resort
-            if (period && inPeriod(c, period)) s += 12; // an explicit "in the morning" beats the wake-time penalty
+            else if (c > sleepMin) s -= 12;
+            if (period && inPeriod(c, period)) s += 12;
             if (win) {
                 const m = timeOfDay(c);
                 if (m >= win[0] && m < win[1]) s += 4;
@@ -912,7 +831,6 @@ export function parseRoutineDescriptionDetailed(
 
             const startAmbiguous = candidatesFor(sTok).ambiguous;
             if (startAmbiguous && eTok.meridiem) {
-                // "10 to 2pm": resolve the end first, then the closest start before it
                 endAbs = chooseClock(eTok, cursor, d.period, imageKey).abs;
                 const below = candidatesFor(sTok).values.filter((v) => v < endAbs).sort((a, b) => b - a);
                 startAbs = below[0] ?? endAbs - 60;
@@ -937,7 +855,6 @@ export function parseRoutineDescriptionDetailed(
             return finalize(d, imageKey, s.abs, dur, { inferredMeridiem: s.inferred, notes });
         }
 
-        // deadline: "finish work by 5", "work until 6"
         const e = chooseClock(d.end!, cursor, d.period, imageKey);
         let startAbs: number;
         let duration = dur;
@@ -960,7 +877,6 @@ export function parseRoutineDescriptionDetailed(
 
     const deferred: Draft[] = [];
 
-    // Pass 1: text order
     for (const d of drafts) {
         if (d.kind === "return") {
             const prev = prevPlaced(d.index);
@@ -997,7 +913,6 @@ export function parseRoutineDescriptionDetailed(
                 deferred.push(d);
                 continue;
             }
-            // "relax after dinner" when no dinner was listed: use a typical dinner/lunch time
             const refKey = inferImageKeyAndDuration(d.cue.ref);
             if (d.cue.type === "after" && ACTIVITY_START[refKey.imageKey] !== undefined) {
                 const { imageKey, defaultDuration } = inferImageKeyAndDuration(d.title);
@@ -1015,7 +930,6 @@ export function parseRoutineDescriptionDetailed(
         placed[d.index] = placeSequential(d);
     }
 
-    // Pass 2: forward references ("gym before dinner, dinner at 8")
     let queue = deferred.slice();
     for (let round = 0; round < drafts.length && queue.length; round++) {
         const still: Draft[] = [];
@@ -1032,10 +946,6 @@ export function parseRoutineDescriptionDetailed(
         placed[d.index] = placeSequential(d);
     }
 
-    /* ── 3b. Squeeze guessed blocks that would spill into the next timed block ──
-     * "brush teeth, get ready, breakfast 7.30" -> the two untimed blocks share the
-     * gap before 7:30 instead of overlapping it. Only blocks whose duration was
-     * guessed are shortened; a duration the user typed is never changed. */
     {
         const order = placed.filter((p): p is Placed => !!p);
         let i = 0;
@@ -1068,7 +978,6 @@ export function parseRoutineDescriptionDetailed(
         }
     }
 
-    /* ── 4. Sort, flag conflicts, build output ────────────────────────────── */
     const list = placed.filter((p): p is Placed => !!p).sort((a, b) => a.startAbs - b.startAbs || a.draft.index - b.draft.index);
     const rangeLabel = (p: Placed) => `${fmt(p.startAbs)} – ${fmt(p.endAbs)}`;
 
@@ -1077,8 +986,6 @@ export function parseRoutineDescriptionDetailed(
         for (const o of list) {
             if (o === p) continue;
             if (!(p.startAbs < o.endAbs && o.startAbs < p.endAbs)) continue;
-            // A meal/coffee/break that sits fully inside a work/study/commute block is normal
-            // ("work 9 to 6, lunch at 1"), so it is not reported as a conflict.
             const insideLongBlock =
                 BREAK_KEYS.has(p.imageKey) && CONTAINER_KEYS.has(o.imageKey) && p.startAbs >= o.startAbs && p.endAbs <= o.endAbs;
             const containsBreak =
@@ -1119,11 +1026,6 @@ export function parseRoutineDescriptionDetailed(
     return { blocks, warnings, wakeTime: fmt(wakeMin), sleepTime: fmt(sleepMin) };
 }
 
-/**
- * Drop-in replacement for the old function: returns just the blocks.
- * Use parseRoutineDescriptionDetailed() if you also want warnings and the
- * effective wake/sleep times.
- */
 export function parseRoutineDescription(
     input: string,
     wakeTimeStr: string,

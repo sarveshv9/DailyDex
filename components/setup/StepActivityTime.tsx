@@ -92,7 +92,7 @@ export function StepActivityTime({
     const handleEndChange = (val: string) => {
         const nextEnd = timeStrToMinutes(val);
         let diff = (nextEnd - startMin + 1440) % 1440;
-        if (diff === 0) diff = 60; // avoid 0-duration
+        if (diff === 0) diff = 60;
         updateTime(startMin, diff);
     };
 

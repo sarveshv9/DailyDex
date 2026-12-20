@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 
-export const MAX_BACKUP_BYTES = 2 * 1024 * 1024; // 2 MB limit to prevent storage exhaustion
+export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 
 export const ALLOWED_BACKUP_KEYS = new Set<string>(Object.values(STORAGE_KEYS));
 
@@ -25,10 +25,6 @@ export function isAllowedBackupKey(key: string): boolean {
     return !FORBIDDEN_KEYS.has(key) && ALLOWED_BACKUP_KEYS.has(key);
 }
 
-/**
- * Validates and extracts allowlisted backup entries from a JSON string.
- * Rejects oversized payloads, prototype-pollution keys, and unknown storage keys.
- */
 export function parseAndValidateBackupPayload(
     jsonStr: string,
     options: { allowFlatObject?: boolean } = {}
@@ -113,9 +109,6 @@ export function parseAndValidateBackupPayload(
     return { success: true, entries, skippedKeys };
 }
 
-/**
- * Exports all allowlisted `@zen_*` and `@todo_*` keys from AsyncStorage to a structured JSON string.
- */
 export async function exportZenDataToJson(): Promise<string> {
     const allKeys = await AsyncStorage.getAllKeys();
     const zenKeys = allKeys.filter((key) => isAllowedBackupKey(key));
@@ -139,9 +132,6 @@ export async function exportZenDataToJson(): Promise<string> {
     return JSON.stringify(envelope, null, 2);
 }
 
-/**
- * Imports and restores allowlisted keys from a ZenBackupEnvelope JSON string into AsyncStorage.
- */
 export async function importZenDataFromJson(
     jsonStr: string
 ): Promise<{ success: boolean; restoredCount: number; error?: string }> {

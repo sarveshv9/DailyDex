@@ -27,7 +27,6 @@ describe("useRoutineTaskForm", () => {
     expect(form!.formState.duration).toBe(30);
     expect(form!.isValid).toBe(false);
 
-    // Update task title to a recognizable routine
     act(() => {
       form!.updateField("task", "Meditation");
     });
@@ -36,7 +35,6 @@ describe("useRoutineTaskForm", () => {
     expect(form!.isValid).toBe(true);
     expect(form!.formState.imageKey).toBe("meditate");
 
-    // Add subtask
     act(() => {
       form!.addSubtask("Light incense");
     });
@@ -45,13 +43,11 @@ describe("useRoutineTaskForm", () => {
     expect(form!.formState.subtasks[0].title).toBe("Light incense");
     expect(form!.formState.subtasks[0].completed).toBe(false);
 
-    // Toggle subtask
     act(() => {
       form!.toggleSubtask(form!.formState.subtasks[0].id);
     });
     expect(form!.formState.subtasks[0].completed).toBe(true);
 
-    // Delete subtask
     act(() => {
       form!.deleteSubtask(form!.formState.subtasks[0].id);
     });

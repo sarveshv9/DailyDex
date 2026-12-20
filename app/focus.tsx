@@ -49,7 +49,6 @@ export default function FocusScreen() {
     ? parseInt(params.duration as string, 10)
     : null;
 
-  // Granular timer store subscriptions
   const storeTaskId = useTimerStore((s) => s.taskId);
   const storeTaskName = useTimerStore((s) => s.taskName);
   const isActive = useTimerStore((s) => s.isActive);
@@ -70,7 +69,6 @@ export default function FocusScreen() {
   const advancePomodoroPhase = useTimerStore((s) => s.advancePomodoroPhase);
   const startNextPomodoroPhase = useTimerStore((s) => s.startNextPomodoroPhase);
 
-  // Audio / Sound lifecycle
   const { selectedSong, setSelectedSong, isPlaying, audioError, clearAudioError } = useAudio();
   const musicPreference = useMusicPreference();
   const [audioModalVisible, setAudioModalVisible] = useState(false);
@@ -81,7 +79,6 @@ export default function FocusScreen() {
     return () => clearTimeout(timer);
   }, [audioError, clearAudioError]);
 
-  // Context timer match - seamlessly tracks active session
   const isCurrentTimer = storeTaskId
     ? (!params.taskId || storeTaskId === paramTaskId)
     : true;
@@ -93,7 +90,6 @@ export default function FocusScreen() {
   const isSessionInProgress =
     !isCompleted && (isActive || targetEndTime !== null || isPaused);
 
-  // Available duration options
   const durationOptions = useMemo(() => {
     const base = [
       { label: "15m", value: 15 * 60, title: "15 min" },
@@ -116,19 +112,16 @@ export default function FocusScreen() {
     return base;
   }, [paramDuration]);
 
-  // Local configuration state before starting
   const initialDuration =
     paramDuration && paramDuration > 0 ? paramDuration * 60 : 25 * 60;
   const [selectedDuration, setSelectedDuration] = useState(initialDuration);
   const [selectedMode, setSelectedMode] = useState<"Free" | "Pomodoro">("Free");
 
-  // Custom Flat Confirmation Modal
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [confirmModalType, setConfirmModalType] = useState<"end" | "minimize">(
     "end"
   );
 
-  // Handle ambient audio start upon timer activation
   const handleStartAudio = useCallback(() => {
     try {
       if (musicPreference > 0 && selectedSong === 0) {
@@ -161,9 +154,6 @@ export default function FocusScreen() {
     }
   }, [isActive, pauseTimer, resumeTimer]);
 
-  /**
-   * Top navigation back/close action - protects both running and paused in-progress sessions
-   */
   const requestQuit = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!isSessionInProgress) {
@@ -174,9 +164,6 @@ export default function FocusScreen() {
     setConfirmModalVisible(true);
   }, [isSessionInProgress, router]);
 
-  /**
-   * Dedicated End Session action that opens custom flat modal
-   */
   const handleEndSessionPress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setConfirmModalType("end");
@@ -216,7 +203,6 @@ export default function FocusScreen() {
     router.back();
   }, [router]);
 
-  // Determine state
   const showDurationPicker = !isSessionInProgress && !isCompleted;
   const isResetEnabled = isPaused;
   const isLastPomoPhase =

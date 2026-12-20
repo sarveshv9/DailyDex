@@ -14,20 +14,12 @@ export interface SetupBottomBarProps {
     nextDisabled?: boolean;
     nextLoading?: boolean;
     hideBack?: boolean;
-    /** Optional right-side icon on the primary CTA (defaults to arrow-forward). Pass null to hide. */
     nextIcon?: React.ReactNode | null;
-    /** Optional numeric count rendered inside a circle at the left of the primary CTA pill. */
     nextBadgeCount?: number;
-    /** Optional task-specific accent fill & text color for the primary CTA. */
     accentColor?: string;
     accentTextColor?: string;
 }
 
-/**
- * Canonical pinned bottom action bar for setup steps.
- * Uses 50px pill Buttons matching shared.primaryButton with single-line auto-fit
- * so longer labels never overflow on compact viewports.
- */
 export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
     onBack,
     onNext,

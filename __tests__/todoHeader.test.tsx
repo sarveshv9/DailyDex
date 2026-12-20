@@ -30,16 +30,13 @@ describe("Todo Quick-Add Header Focus and Input Stability", () => {
     const root = testRenderer!.root;
     const input = root.findByProps({ testID: "quick-add-input" });
 
-    // 1. Initial render
     expect(input.props.value).toBe("");
 
-    // 2. Typing characters
     act(() => {
       input.props.onChangeText("Buy groceries");
     });
     expect(input.props.value).toBe("Buy groceries");
 
-    // 3. Submitting text
     act(() => {
       input.props.onSubmitEditing();
     });

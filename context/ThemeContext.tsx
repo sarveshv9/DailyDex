@@ -5,7 +5,6 @@ import { Theme, ThemeName } from '../styles/shared';
 
 export type { CustomThemeConfig };
 
-// Enable LayoutAnimation on Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   const isNewArchitecture = Boolean((globalThis as any).nativeFabricUIManager) || Boolean((globalThis as any).__turboModuleProxy);
   if (!isNewArchitecture) {
@@ -42,7 +41,6 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const removeCustomTheme = useThemeStore((s) => s.removeCustomTheme);
 
   useEffect(() => {
-    // Inject gentle color transition for Web platform globally (idempotent, avoids innerHTML)
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const styleId = 'zen-theme-transitions';
       if (!document.getElementById(styleId)) {
@@ -102,7 +100,6 @@ export const useTheme = (): ThemeContextType => {
   const context = useContext(ThemeContext);
   if (context) return context;
 
-  // Fallback direct store access if used outside ThemeProvider
   const theme = useThemeStore.getState().theme;
   const themeName = useThemeStore.getState().themeName;
   const isAutoTheme = useThemeStore.getState().isAutoTheme;

@@ -1,16 +1,3 @@
-/**
- * scripts/check-theme-contrast.ts
- *
- * Automated WCAG Contrast Verification Script.
- * Runs in plain Node.js / tsx without React Native or DOM dependencies.
- *
- * Verifies contrast ratios across:
- * 1. All registered Pokémon theme presets (light + dark)
- * 2. An adversarial stress set of extreme colors (white, black, neons, pastels)
- * 3. 200 seeded pseudo-random hex colors simulating arbitrary user-created themes
- *
- * Exits with status 1 on ANY contrast failure.
- */
 
 import { createTheme, GeneratedTheme } from "../constants/themeGenerator";
 import { THEME_ACCENTS } from "../constants/themeRegistry";
@@ -34,7 +21,6 @@ interface EvaluationResult {
   passed: boolean;
 }
 
-// Seeded PRNG (Mulberry32) for reproducible random color generation
 function createPRNG(seed: number) {
   let s = seed | 0;
   return () => {
@@ -174,7 +160,7 @@ function evaluateTheme(source: string, accent: string, mode: "light" | "dark"): 
   ];
 
   for (const c of checks) {
-    c.passed = c.ratio >= c.minRequired - 0.05; // allow small rounding margin
+    c.passed = c.ratio >= c.minRequired - 0.05;
   }
 
   const passed = checks.every((c) => c.passed);
@@ -188,13 +174,11 @@ function runVerification() {
 
   const results: EvaluationResult[] = [];
 
-  // 1. Preset Accents
   for (const [name, config] of Object.entries(THEME_ACCENTS)) {
     results.push(evaluateTheme(`Preset: ${name}`, config.accent, "light"));
     results.push(evaluateTheme(`Preset: ${name}`, config.accent, "dark"));
   }
 
-  // 2. Stress Set
   const stressAccents: Record<string, string> = {
     "pure-white": "#FFFFFF",
     "near-white": "#F8F9FA",
@@ -213,7 +197,6 @@ function runVerification() {
     results.push(evaluateTheme(`Stress: ${label}`, hex, "dark"));
   }
 
-  // 3. 200 Seeded Random Accents (simulating custom user inputs)
   for (let i = 1; i <= 200; i++) {
     const hex = randomHex();
     results.push(evaluateTheme(`Random #${i}`, hex, "light"));
@@ -239,7 +222,6 @@ function runVerification() {
     }
   }
 
-  // Summary Table for Presets & Stress
   console.log("PRESET & STRESS SUITE RESULTS:");
   console.log("------------------------------------------------------------------");
   const headlineResults = results.slice(0, Object.keys(THEME_ACCENTS).length * 2 + Object.keys(stressAccents).length * 2);

@@ -74,7 +74,6 @@ export function useRoutineTaskForm(options: UseRoutineTaskFormOptions = {}) {
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [iconPickerCat, setIconPickerCat] = useState(0);
 
-  // Computed accent color for task
   const taskColor = useMemo(() => {
     if (formState.imageKey && TASK_COLORS[formState.imageKey]) {
       return TASK_COLORS[formState.imageKey];
@@ -95,7 +94,6 @@ export function useRoutineTaskForm(options: UseRoutineTaskFormOptions = {}) {
     ) => {
       setFormState((prev) => {
         const next = { ...prev, [field]: value };
-        // Auto-detect icon from task title if imageKey not manually changed
         if (field === "task" && typeof value === "string") {
           const autoIcon = guessRoutineIconKey(value);
           if (autoIcon && prev.imageKey === "breathe") {
@@ -125,7 +123,6 @@ export function useRoutineTaskForm(options: UseRoutineTaskFormOptions = {}) {
     setShowIconPicker(false);
   }, [defaultTime]);
 
-  // Subtask management
   const addSubtask = useCallback((text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
@@ -169,7 +166,6 @@ export function useRoutineTaskForm(options: UseRoutineTaskFormOptions = {}) {
     setFormState((prev) => ({ ...prev, subtasks }));
   }, []);
 
-  // Validation
   const isValid = useMemo(() => {
     return formState.task.trim().length > 0 && formState.duration > 0;
   }, [formState.task, formState.duration]);

@@ -86,7 +86,6 @@ export function computeRoutineConflicts(
     const sleepDuration = 1440 - wakingDuration;
     const sleepMidpointElapsed = wakingDuration + Math.floor(sleepDuration / 2);
 
-    // 1. Outside waking hours check (for non-anchor items)
     for (const item of routines) {
         const isAnchor =
             item.task.toLowerCase().trim() === "wake up" ||
@@ -98,7 +97,6 @@ export function computeRoutineConflicts(
         const duration = item.duration || 30;
         const elapsed = (rawMin - wakeMin + 1440) % 1440;
 
-        // Check if item starts inside the sleeping window
         if (elapsed >= wakingDuration) {
             if (elapsed >= sleepMidpointElapsed) {
                 conflicts[item.id] = {
@@ -116,7 +114,6 @@ export function computeRoutineConflicts(
             continue;
         }
 
-        // Check if task starts in waking window but ends past bedtime
         if (elapsed + duration > wakingDuration) {
             conflicts[item.id] = {
                 type: "outside_waking_hours",
@@ -126,7 +123,6 @@ export function computeRoutineConflicts(
         }
     }
 
-    // 2. Overlapping activities check between items in chronological waking flow
     const wakingItems = routines.map((item) => {
         const rawMin = parseToMinutes(item.time);
         const elapsed = (rawMin - wakeMin + 1440) % 1440;
@@ -185,7 +181,6 @@ export function harmonizeRoutines(
     const sleepMin = parseToMinutes(sleepTimeStr);
     const totalWakingMinutes = (sleepMin - wakeMin + 1440) % 1440;
 
-    // 1. Reset misplaced meal anchors & re-anchor pre-wake habits to morning
     const prepared = items.map((item) => {
         const taskLo = item.task.toLowerCase().trim();
         if (taskLo === "wake up") {
@@ -232,7 +227,6 @@ export function harmonizeRoutines(
 
     withElapsed.sort((a, b) => a.startElapsed - b.startElapsed);
 
-    // 2. PASS 1: Forward stagger to eliminate overlaps with a 5-minute breather
     let prevEndElapsed = wakeItem ? (wakeItem.duration || 10) : 0;
     for (let i = 0; i < withElapsed.length; i++) {
         if (withElapsed[i].startElapsed < prevEndElapsed + 5) {
@@ -241,7 +235,6 @@ export function harmonizeRoutines(
         prevEndElapsed = withElapsed[i].startElapsed + withElapsed[i].duration;
     }
 
-    // 3. PASS 2: Backward relaxation from bedtime if schedule overflows
     if (totalWakingMinutes > 0 && withElapsed.length > 0) {
         const lastIdx = withElapsed.length - 1;
         const lastItemEnd = withElapsed[lastIdx].startElapsed + withElapsed[lastIdx].duration;
@@ -315,7 +308,6 @@ export function mergeRoutinesWithSelection({
         return lower === "wake up" || lower === "sleep";
     };
 
-    // 1. Resolve Wake Up anchor
     const existingWake = existingRoutines.find((r) => r.task.trim().toLowerCase() === "wake up");
     const wakeItem: DraftItem = existingWake
         ? { ...existingWake, time: wakeTime }
@@ -328,7 +320,6 @@ export function mergeRoutinesWithSelection({
               duration: 10,
           };
 
-    // 2. Resolve Sleep anchor
     const existingSleep = existingRoutines.find((r) => r.task.trim().toLowerCase() === "sleep");
     const sleepItem: DraftItem = existingSleep
         ? { ...existingSleep, time: sleepTime }
@@ -341,19 +332,16 @@ export function mergeRoutinesWithSelection({
               duration: 30,
           };
 
-    // 3. Process middle items keyed by ID and task membership
     const selectedTaskSet = new Set(
         selectedTasks
             .filter((t) => !isAnchor(t))
             .map((t) => t.trim().toLowerCase())
     );
 
-    // Keep all existing non-anchor items whose task name is still selected
     const keptMiddleItems = existingRoutines
         .filter((r) => !isAnchor(r.task))
         .filter((r) => selectedTaskSet.has(r.task.trim().toLowerCase()));
 
-    // Find which selected tasks don't exist in keptMiddleItems yet
     const existingTaskNames = new Set(keptMiddleItems.map((r) => r.task.trim().toLowerCase()));
     const newlyAddedTasks = selectedTasks.filter(
         (t) => !isAnchor(t) && !existingTaskNames.has(t.trim().toLowerCase())
@@ -379,18 +367,15 @@ export function mergeRoutinesWithSelection({
         };
     });
 
-    // Detect if wake or sleep anchors changed compared to existing items
     const anchorsChanged =
         (existingWake && existingWake.time !== wakeTime) ||
         (existingSleep && existingSleep.time !== sleepTime);
 
-    // If initial entry, new tasks were added, or anchors changed, harmonize to fit waking hours
     if (existingRoutines.length === 0 || newlyDraftedItems.length > 0 || anchorsChanged) {
         const combined = [wakeItem, ...keptMiddleItems, ...newlyDraftedItems, sleepItem];
         return harmonizeRoutines(combined, wakeTime, sleepTime);
     }
 
-    // If user just navigated back and forward without adding tasks or changing anchors, preserve all middle items
     const wakeMin = parseToMinutes(wakeTime);
     const sortedMiddle = [...keptMiddleItems].sort(
         (a, b) =>

@@ -64,8 +64,7 @@ describe("setupDraft model & engine", () => {
   });
 
   test("2. midnight crossing: 1 AM sleep and 10 PM-6 AM night shift spillover", () => {
-    // 1 AM sleep belongs to previous day's schedule
-    const lateDraft = createEmptyDraft(9 * 60, 1 * 60); // 9 AM wake, 1 AM sleep
+    const lateDraft = createEmptyDraft(9 * 60, 1 * 60);
     lateDraft.activities.push({
       id: "study-1",
       title: "Late Study",
@@ -88,7 +87,6 @@ describe("setupDraft model & engine", () => {
     const conflictsLate = detectDraftConflicts(lateDraft);
     expect(conflictsLate).toHaveLength(0);
 
-    // Night shift: 10 PM to 6 AM on Monday conflicts with Tuesday 5 AM morning run
     const nightDraft = createEmptyDraft(7 * 60, 23 * 60);
     nightDraft.activities.push({
       id: "shift-1",
@@ -156,7 +154,6 @@ describe("setupDraft model & engine", () => {
 
     expect(detectDraftConflicts(draft)).toHaveLength(0);
 
-    // Add Tuesday overlap (fixed vs fixed)
     draft.activities.push({
       id: "tue-gym",
       title: "Gym",
@@ -224,7 +221,7 @@ describe("setupDraft model & engine", () => {
     });
 
     const mon = expandToDay(draft, 1);
-    expect(mon.blocks).toHaveLength(3); // Work 9-1, Lunch 1-1:45, Work 2-5
+    expect(mon.blocks).toHaveLength(3);
     expect(detectDraftConflicts(draft)).toHaveLength(0);
   });
 
@@ -232,12 +229,11 @@ describe("setupDraft model & engine", () => {
     const draft = createEmptyDraft(7 * 60, 23 * 60);
     draft.activities.push(makeWorkActivity());
 
-    // User goes back and sets wake time to 10:00 AM
     draft.dayProfile.default.wake = 10 * 60;
 
     const conflicts = detectDraftConflicts(draft);
     expect(conflicts.some((c) => c.type === "outside_window")).toBe(true);
-    expect(draft.activities).toHaveLength(1); // never silently deleted
+    expect(draft.activities).toHaveLength(1);
   });
 
   test("6. compiler idempotency and day-profile override grouping", () => {
@@ -255,7 +251,6 @@ describe("setupDraft model & engine", () => {
     const run2 = compileDraftToRoutines(draft);
 
     expect(run1).toEqual(run2);
-    // Two Wake Up anchors (weekdays 7 AM, weekends 8 AM)
     const wakeItems = run1.filter((r) => r.task === "Wake Up");
     expect(wakeItems).toHaveLength(2);
   });
@@ -272,7 +267,6 @@ describe("setupDraft model & engine", () => {
       })
     );
 
-    // "office" normalizes to "work", and "workout" adds new "gym"
     const res = mergeParsedIntoDraft(draft, [
       {
         title: "Office",
@@ -294,14 +288,13 @@ describe("setupDraft model & engine", () => {
     expect(res.addedCount).toBe(1);
     expect(res.draft.activities).toHaveLength(2);
     const work = res.draft.activities.find((a) => a.title === "Work")!;
-    // Original Mon-Fri + Sat preserved, Sunday added
     expect(work.slots).toHaveLength(3);
     expect(work.updatedFromSpeech).toBe(true);
   });
 
   test("8. harmonize moves flexible blocks first and never shrinks fixed blocks", () => {
     const draft = createEmptyDraft(7 * 60, 23 * 60);
-    draft.activities.push(makeWorkActivity()); // Fixed 9-5
+    draft.activities.push(makeWorkActivity());
     draft.activities.push({
       id: "read-1",
       title: "Reading",
@@ -325,12 +318,11 @@ describe("setupDraft model & engine", () => {
     expect(result.remainingConflicts).toHaveLength(0);
     expect(result.movedActivityIds).toContain("read-1");
     const workAfter = result.draft.activities.find((a) => a.id === "work-1")!;
-    expect(workAfter.slots[0].duration).toBe(480); // fixed untouched
+    expect(workAfter.slots[0].duration).toBe(480);
   });
 
   test("9. suggestPlacements: preferred-window fallback, spread, buffers, partial & unplaceable", () => {
     const draft: SetupDraft = createEmptyDraft(7 * 60, 23 * 60);
-    // Block mornings on all days with Work 7 AM - 1 PM
     draft.activities.push({
       id: "morning-block",
       title: "Morning Shift",
@@ -379,9 +371,7 @@ describe("setupDraft model & engine", () => {
 
     expect(exGoal.status).toBe("placed");
     expect(exGoal.placements).toHaveLength(3);
-    // Fallback note present because morning was blocked
     expect(exGoal.placements.every((p) => Boolean(p.fallbackNote))).toBe(true);
-    // Spread across non-consecutive days for timesPerWeek <= 4
     const days = exGoal.placements.map((p) => p.day).sort((a, b) => a - b);
     expect(days[1] - days[0]).toBeGreaterThan(1);
 
@@ -411,7 +401,7 @@ describe("setupDraft model & engine", () => {
 
   test("11. meals (e.g. Lunch during 9-5 Work) and allowOverlap do not trigger conflicts", () => {
     const draft = createEmptyDraft(7 * 60, 23 * 60);
-    draft.activities.push(makeWorkActivity()); // 9 AM - 5 PM
+    draft.activities.push(makeWorkActivity());
     draft.activities.push({
       id: "lunch-1",
       title: "Lunch",

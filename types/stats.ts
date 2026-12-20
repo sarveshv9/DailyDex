@@ -9,7 +9,7 @@ export interface UserStats {
   sessionsCompleted: number;
   currentStreak: number;
   bestStreak: number;
-  history: Record<string, DailyStats>; // "YYYY-MM-DD" -> DailyStats
+  history: Record<string, DailyStats>;
 }
 
 export interface WeeklyStatItem {

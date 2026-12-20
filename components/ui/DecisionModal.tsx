@@ -36,11 +36,6 @@ const DEFAULT_ICONS: Record<DialogTone, keyof typeof Ionicons.glyphMap> = {
   success: "checkmark-circle-outline",
 };
 
-/**
- * Global custom decision/alert/confirmation container.
- * Renders as a pure themed React Native overlay (no native Alert, ActionSheet, or Modal)
- * and uses a hostStack so it also layers cleanly above open ModalSheets/TaskModals.
- */
 export const DecisionModalHost: React.FC = () => {
   const hostId = useId();
   const { theme, isDarkMode } = useTheme();

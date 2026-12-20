@@ -56,7 +56,6 @@ import { themes } from "../../styles/shared";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
-/* ---------- Constants ---------- */
 const TASK_THEME_MAP: Record<string, keyof typeof themes> = {
   wakeup: "pikachu",
   water: "squirtle",
@@ -72,20 +71,17 @@ const TASK_THEME_MAP: Record<string, keyof typeof themes> = {
   sleep: "snorlax",
 };
 
-/** Force the outline variant so stroke weight matches across every icon. */
 const toOutline = (name: string): IoniconName => {
   if (name.endsWith("-outline") || name.endsWith("-sharp")) return name as IoniconName;
   const outlined = `${name}-outline`;
   return (outlined in Ionicons.glyphMap ? outlined : name) as IoniconName;
 };
 
-/* ---------- Hooks & Helpers ---------- */
 const useCurrentMinute = () => {
   const [time, setTime] = useState(() => new Date());
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval>;
     const now = new Date();
-    // Calculate ms remaining to next :00 minute boundary
     const msToNextMinute =
       (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
 
@@ -212,11 +208,9 @@ const getNextTasks = (
   return upcoming.slice(0, limit);
 };
 
-/* ---------- Responsive helpers ---------- */
 const { width: WINDOW_WIDTH } = Dimensions.get("window");
 const CARD_MAX_WIDTH = Math.min(760, WINDOW_WIDTH - 32);
 
-/* ---------- Component ---------- */
 const SETUP_KEY = SETUP_STORAGE_KEY;
 
 function HomeScreen() {
@@ -308,7 +302,6 @@ function HomeScreen() {
   const { themeName, setThemeName, isAutoTheme } = useTheme();
   const setActiveTaskAccentKey = useThemeStore((s) => s.setActiveTaskAccentKey);
 
-  // Filter today's routines for the day of week
   const todayRoutines = useMemo(() => {
     return getRoutineItemsForDate(routines, currentMinuteTime);
   }, [routines, currentMinuteTime]);
@@ -345,7 +338,6 @@ function HomeScreen() {
   );
   const taskProgress = scheduleStatus.progress;
 
-  // Daily progress
   const todayStr = currentMinuteTime.toISOString().split("T")[0];
   const todayTasksDone = userStats?.history?.[todayStr]?.tasks || 0;
   const todayPriorityTodosCount = useMemo(() => {
@@ -374,7 +366,6 @@ function HomeScreen() {
     return theme.gradients.header;
   }, [theme, currentTaskItem, isDarkMode]);
 
-  /* Sync default theme primary colour with the current or coming task */
   useEffect(() => {
     if (isLoading) return;
     const taskKey = isReady
@@ -383,7 +374,6 @@ function HomeScreen() {
     setActiveTaskAccentKey(taskKey);
   }, [isLoading, isReady, currentTaskItem?.imageKey, currentTaskItem?.task, setActiveTaskAccentKey]);
 
-  /* sync theme base with task */
   useEffect(() => {
     if (!isAutoTheme || isLoading || !isReady) return;
     const newThemeName =
@@ -393,13 +383,11 @@ function HomeScreen() {
     }
   }, [currentTaskItem, setThemeName, themeName, isAutoTheme, isLoading, isReady]);
 
-  /* Primary CTA action: Defaults to timeline */
   const handleOpenTimeline = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/routine" as any);
   }, [router]);
 
-  /* Focus Timer icon button action */
   const handleOpenFocus = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (currentTaskItem) {
@@ -691,7 +679,6 @@ function HomeScreen() {
     );
   }
 
-  /* ---------- Setup (no routine) ---------- */
   if (!isReady) {
     return (
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
@@ -704,7 +691,6 @@ function HomeScreen() {
     );
   }
 
-  /* ---------- Main Home Dashboard ---------- */
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <LinearGradient

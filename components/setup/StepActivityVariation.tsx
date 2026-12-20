@@ -149,7 +149,6 @@ export function StepActivityVariation({
         if (andContinue) {
             onContinue(updated);
         } else {
-            // Reset for another day
             setDiffDays([]);
             setNotOnDay(false);
         }

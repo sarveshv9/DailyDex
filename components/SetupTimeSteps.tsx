@@ -56,7 +56,6 @@ const NIGHT_BG = "#07080C";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-// ─── Time helpers ────────────────────────────────────────────────────────────
 function parseTimeString(timeStr: string) {
     const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
     let hours = 7;
@@ -93,7 +92,6 @@ function calculateSleepWindow(sleepStr: string, wakeStr: string) {
     return { text, desc, isWarning };
 }
 
-// ─── Illustration pieces ─────────────────────────────────────────────────────
 function Cloud({ x, y, scale = 1, fill }: { x: number; y: number; scale?: number; fill: string }) {
     return (
         <G transform={`translate(${x} ${y}) scale(${scale})`}>
@@ -105,10 +103,6 @@ function Cloud({ x, y, scale = 1, fill }: { x: number; y: number; scale?: number
     );
 }
 
-// ─── Foliage ─────────────────────────────────────────────────────────────────
-// Soft, painterly plants. Every shape fades toward its base so it melts into the
-// hill behind it instead of sitting on top like a sticker. `hi` is the strength
-// of the lighter facet on one side of each leaf / lump.
 const fadeId = (c: string) => `fade-${c.replace("#", "")}`;
 
 function Fade({ color }: { color: string }) {
@@ -125,7 +119,6 @@ function Fade({ color }: { color: string }) {
 
 type FoliageProps = { x: number; y: number; scale?: number; fill: string; hi?: number };
 
-// Slender, pointed leaf buds (tall, overlapping, two-toned).
 const LEAF = "M0 0 C-5.5 -9 -6 -27 0 -46 C6 -27 5.5 -9 0 0 Z";
 const LEAF_FACET = "M0 -6 C4.5 -12 6 -27 0 -46 L0 -6 Z";
 const BUD_LEAVES = [
@@ -150,7 +143,6 @@ function Tree({ x, y, scale = 1, fill, hi = 0.16 }: FoliageProps) {
     );
 }
 
-// Narrow splayed blades (agave / grass tuft).
 const BLADE = "M0 0 C-2.6 -8 -3.2 -22 0 -40 C3.2 -22 2.6 -8 0 0 Z";
 const BLADE_FACET = "M0 -4 C2.4 -10 3.2 -22 0 -40 L0 -4 Z";
 const SPIKES = [
@@ -177,7 +169,6 @@ function Spike({ x, y, scale = 1, fill, hi = 0.16 }: FoliageProps) {
     );
 }
 
-// Lumpy rounded shrub with a lighter front lump; fades out at the base.
 const BUSH = "M-28 2 A8 8 0 0 1 -21 -10 A11 11 0 0 1 -3 -17 A12 12 0 0 1 16 -15 A9 9 0 0 1 28 -4 L29 2 Z";
 const BUSH_FRONT = "M-15 2 A7 7 0 0 1 -8 -6 A9 9 0 0 1 8 -8 A7 7 0 0 1 17 2 Z";
 
@@ -191,7 +182,6 @@ function Bush({ x, y, scale = 1, fill, hi = 0.16 }: FoliageProps) {
     );
 }
 
-// Soft mauve ground patch the plants stand on.
 function Mound({ d, color, id }: { d: string; color: string; id: string }) {
     return (
         <>
@@ -206,9 +196,6 @@ function Mound({ d, color, id }: { d: string; color: string; id: string }) {
     );
 }
 
-// ─── Shared landscape, built in layers so the sky can animate ────────────────
-// Same hills / trees / clouds in both modes. Only the palette and the sky
-// object (sun ↔ moon) differ. `progress` goes 0 (day) → 1 (night).
 type Mode = "day" | "night";
 
 const HILLS = {
@@ -240,11 +227,10 @@ const HILLS = {
     },
 } as const;
 
-// Sky object position (shared by sun and moon)
 const SKY_X = 195;
 const SKY_Y = 92;
 const SKY_R = 50;
-const RISE_DISTANCE = 105; // viewBox units the sun/moon travel behind the hills
+const RISE_DISTANCE = 105;
 
 const RAYS = Array.from({ length: 24 }, (_, i) => {
     const a = (i * (360 / 24) * Math.PI) / 180;
@@ -273,13 +259,9 @@ const STARS: [number, number, number, number][] = [
 const BACK_RIDGE =
     "M0 108 C55 84 115 86 180 104 C245 122 300 100 345 88 C365 83 380 84 390 88";
 
-// The scene is a full-page layer behind all content. Geometry is authored in a
-// 390-wide "design" space and scaled to the screen; `ty` pins the hills to the
-// empty slot between the header and the cards.
 type SceneGeo = { w: number; h: number; s: number; ty: number; bottomVu: number };
 const SceneCtx = React.createContext<SceneGeo>({ w: 390, h: 844, s: 1, ty: 0, bottomVu: 1000 });
 
-// Every layer is a full-page SVG with the same transform, so they line up exactly.
 function LayerSvg({ children }: { children: React.ReactNode }) {
     const g = React.useContext(SceneCtx);
     return (
@@ -383,8 +365,6 @@ const Moon = React.memo(function Moon() {
 const Hills = React.memo(function Hills({ mode }: { mode: Mode }) {
     const p = HILLS[mode];
     const { bottomVu: B } = React.useContext(SceneCtx);
-    // Gradients are in design space so the hills can run to the bottom of the page
-    // and settle into the flat background colour behind the cards.
     return (
         <LayerSvg>
             <Defs>
@@ -437,19 +417,11 @@ const Hills = React.memo(function Hills({ mode }: { mode: Mode }) {
     );
 });
 
-// Unified celestial & chrome crossfade window (centered at 0.50):
-//   0.00–0.55  sun arcs up-right and fades out
-//   0.15–0.85  sky, hills, clouds, and persistent chrome blend day ↔ night
-//   0.40–1.00  moon rises smoothly from behind the hills
-//   0.45–0.95  stars fade in once twilight crosses midpoint
 export const SKY_THEME_FROM = 0.15;
 export const SKY_THEME_TO = 0.85;
 
-// Smooth paths: the sun follows a quarter-ellipse (up first, then curving right)
-// and the moon eases up with a slow finish. Sampled densely so the piecewise-linear
-// interpolation reads as a true curve instead of a kinked line.
-const SUN_END = 0.55; // progress at which the sun has finished its arc
-const SUN_ARC_X = 175; // design units
+const SUN_END = 0.55;
+const SUN_ARC_X = 175;
 const SUN_ARC_Y = 150;
 const PATH_STEPS = 28;
 
@@ -475,14 +447,13 @@ function moonRise(s: number) {
     const y: number[] = [RISE_DISTANCE * s];
     for (let i = 0; i <= PATH_STEPS; i++) {
         const t = i / PATH_STEPS;
-        const e = 1 - Math.pow(1 - t, 3); // ease-out
+        const e = 1 - Math.pow(1 - t, 3);
         input.push(0.4 + t * 0.6);
         y.push(RISE_DISTANCE * s * (1 - e));
     }
     return { input, y };
 }
 
-// Full-page scene that sits BEHIND the screen content (nothing is clipped).
 function SkyScene({
     progress,
     box,
@@ -493,7 +464,7 @@ function SkyScene({
     slot: { y: number; h: number };
 }) {
     const s = box.w / 390;
-    const ty = slot.y + slot.h - 200 * s; // design y=200 sits at the bottom of the slot
+    const ty = slot.y + slot.h - 200 * s;
     const geo = useMemo<SceneGeo>(
         () => ({ w: box.w, h: box.h, s, ty, bottomVu: (box.h - ty) / s + 20 }),
         [box.w, box.h, s, ty]
@@ -535,8 +506,6 @@ function SkyScene({
         return { opacity: nightMix };
     });
 
-    // Day clouds/hills stay opaque underneath while night clouds/hills blend in,
-    // preventing midpoint star bleed-through and resting edge fringing.
     const dayUnderlayAnimatedStyle = useAnimatedStyle(() => {
         'worklet';
         const dayOpacity = interpolate(progress.value, [SKY_THEME_TO, 1], [1, 0], Extrapolation.CLAMP);
@@ -576,7 +545,6 @@ function SkyScene({
     );
 }
 
-// Full-screen background that follows the same progress value.
 export function SkyBackground({ progress }: { progress: SharedValue<number> }) {
     const baseStyle = useAnimatedStyle(() => {
         'worklet';
@@ -735,7 +703,6 @@ const TimeDigitColumn = React.memo(function TimeDigitColumn({
     );
 });
 
-// Time picker card
 export function InteractiveTimeCard({
     time,
     onChange,
@@ -906,7 +873,6 @@ export function InteractiveTimeCard({
 const DAY_PRESETS = ["06:00 AM", "06:30 AM", "07:00 AM", "07:30 AM", "08:00 AM"] as const;
 const NIGHT_PRESETS = ["10:00 PM", "10:30 PM", "11:00 PM", "11:30 PM", "12:00 AM"] as const;
 
-// ─── The screen (decoupled sky canvas + dual-themed foreground layers) ───────
 export function StepTime({
     mode,
     wakeTime,
@@ -1355,14 +1321,12 @@ export function StepTime({
     );
 }
 
-// ─── Styles ──────────────────────────────────────────────────────────────────
 const makeStyles = (theme: Theme) => {
     const fonts = theme.fonts;
     return StyleSheet.create({
         screen: { flex: 1 }, // transparent: SkyBackground paints behind it
         scrollContent: { flexGrow: 1, paddingBottom: 12 },
 
-        // Header
         header: { paddingHorizontal: 22, paddingTop: Platform.OS === "android" ? 16 : 14 },
         headerTop: {
             flexDirection: "row",
@@ -1434,7 +1398,6 @@ const makeStyles = (theme: Theme) => {
             maxWidth: 300,
         },
 
-        // Illustration (full-bleed)
         illustrationWrap: {
             width: SCREEN_WIDTH,
             height: FIXED_SLOT_HEIGHT,
@@ -1442,7 +1405,6 @@ const makeStyles = (theme: Theme) => {
         },
         cards: { paddingHorizontal: 20, gap: 12 },
 
-        // Time card – day
         timeCardDay: {
             backgroundColor: "#FFFFFF",
             borderRadius: 26,
@@ -1477,7 +1439,6 @@ const makeStyles = (theme: Theme) => {
             gap: 14,
         },
 
-        // Time card – night
         timeCardNight: {
             backgroundColor: "#0D0F17",
             borderRadius: 26,
@@ -1507,7 +1468,6 @@ const makeStyles = (theme: Theme) => {
             borderColor: "#1B1F2C",
         },
 
-        // Digits
         digitCol: { alignItems: "center" },
         chevronBtn: { paddingVertical: 2, paddingHorizontal: 14 },
         digitBoxDay: { paddingHorizontal: 6 },
@@ -1562,7 +1522,6 @@ const makeStyles = (theme: Theme) => {
         ampmTextDay: { fontSize: themeTokens.fonts.size.sm, fontFamily: fonts.bold, color: theme.colors.primaryText },
         ampmTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.primaryText },
 
-        // Insight cards
         insightDay: {
             minHeight: 104,
             backgroundColor: hexToRgba(theme.colors.primary, 0.08),
@@ -1625,7 +1584,6 @@ const makeStyles = (theme: Theme) => {
             borderColor: hexToRgba(theme.colors.warning, 0.45),
         },
 
-        // Quick presets
         presetsRowDay: {
             flexDirection: "row",
             alignItems: "center",
@@ -1687,7 +1645,6 @@ const makeStyles = (theme: Theme) => {
             fontFamily: fonts.bold,
         },
 
-        // Bottom bar
         bottomBar: {
             flexDirection: "row",
             alignItems: "center",

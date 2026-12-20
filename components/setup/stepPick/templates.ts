@@ -1,7 +1,6 @@
 import { ActivityTemplate } from "./types";
 
 export const TEMPLATES: ActivityTemplate[] = [
-    // Morning
     {
         task: "Wake Up",
         description: "Start your day with a clear mind.",
@@ -51,7 +50,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 5,
     },
 
-    // Meals
     {
         task: "Breakfast",
         description: "Nourish your body for the day ahead.",
@@ -117,7 +115,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 10,
     },
 
-    // Fitness
     {
         task: "Strength training",
         description: "Build power and physical resilience.",
@@ -191,7 +188,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 30,
     },
 
-    // Productivity
     {
         task: "Plan the day",
         description: "Align priorities and set your target outcomes.",
@@ -257,7 +253,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 20,
     },
 
-    // Mindfulness
     {
         task: "Meditate",
         description: "Still your mind, find your center.",
@@ -307,7 +302,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 10,
     },
 
-    // Creative
     {
         task: "Draw",
         description: "Express yourself through lines and color.",
@@ -349,7 +343,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 30,
     },
 
-    // Social
     {
         task: "Call a friend",
         description: "Stay connected to the people you love.",
@@ -383,7 +376,6 @@ export const TEMPLATES: ActivityTemplate[] = [
         minutes: 60,
     },
 
-    // Evening
     {
         task: "Wind-down routine",
         description: "Gentle preparation for peaceful deep sleep.",
