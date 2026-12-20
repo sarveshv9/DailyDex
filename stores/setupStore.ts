@@ -46,7 +46,7 @@ interface SetupState {
 }
 
 const DEFAULT_WAKE_TIME = "07:00 AM";
-const DEFAULT_SLEEP_TIME = "11:00 PM";
+const DEFAULT_SLEEP_TIME = "10:30 PM";
 
 function persistDraftAsync(draft: SetupDraft) {
   AsyncStorage.setItem(SETUP_DRAFT_STORAGE_KEY, JSON.stringify(draft)).catch((err) => {

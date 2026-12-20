@@ -7,6 +7,20 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 
 jest.mock("lucide-react-native", () => ({}));
+jest.mock("react-native-worklets", () => ({}));
+jest.mock("react-native-reanimated", () => {
+    const { View, Text } = require("react-native");
+    return {
+        __esModule: true,
+        default: { View, Text, createAnimatedComponent: (component: any) => component },
+        View,
+        Text,
+        createAnimatedComponent: (component: any) => component,
+        useSharedValue: (initial: any) => ({ value: initial }),
+        useAnimatedStyle: () => ({}),
+        useReducedMotion: () => false,
+    };
+});
 jest.mock("@expo/vector-icons", () => {
     const { View } = require("react-native");
     return {

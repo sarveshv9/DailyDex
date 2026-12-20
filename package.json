@@ -67,8 +67,12 @@
   "jest": {
     "preset": "jest-expo",
     "watchman": false,
+    "moduleNameMapper": {
+      "^lucide-react-native$": "<rootDir>/__mocks__/lucide-react-native.js",
+      "^react-native-gesture-handler$": "<rootDir>/__mocks__/react-native-gesture-handler.js"
+    },
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|lucide-react-native)"
     ]
   },
   "private": true
