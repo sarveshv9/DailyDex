@@ -46,6 +46,7 @@ import {
   TIMER_STORAGE_KEY,
 } from "../../constants/storageKeys";
 import * as Haptics from "../../utils/haptics";
+import { isAllowedBackupKey } from "../../utils/storageBackup";
 import { RoutineItem } from "../../utils/utils";
 
 /**
@@ -127,7 +128,7 @@ export default function ProfileScreen() {
   const handleBackup = async () => {
     if (settings.hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
-      const keys = await AsyncStorage.getAllKeys();
+      const keys = (await AsyncStorage.getAllKeys()).filter(isAllowedBackupKey);
       const items = await AsyncStorage.multiGet(keys);
       const backupData = Object.fromEntries(items);
       const dataString = JSON.stringify(backupData, null, 2);
@@ -241,16 +242,7 @@ export default function ProfileScreen() {
 
     const performFullReset = async () => {
       try {
-        await AsyncStorage.multiRemove([
-          SETUP_STORAGE_KEY,
-          PROFILE_SETUP_STORAGE_KEY,
-          USER_PROFILE_STORAGE_KEY,
-          ROUTINE_STORAGE_KEY,
-          TASKS_STORAGE_KEY,
-          STORAGE_KEYS.LEGACY_TASKS,
-          STATS_STORAGE_KEY,
-          TIMER_STORAGE_KEY,
-        ]);
+        await AsyncStorage.multiRemove(Object.values(STORAGE_KEYS));
         await signOut();
         useSetupStore.getState().setIsSetupComplete(false);
         setUser({ name: "", avatar: "", role: "", email: "", bio: "" });

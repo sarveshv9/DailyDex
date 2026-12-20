@@ -16,6 +16,7 @@ import { Theme, getSharedStyles } from "../../styles/shared";
 import { showDialog } from "../../stores/dialogStore";
 import * as Haptics from "../../utils/haptics";
 import { scheduleRoutineNotifications } from "../../utils/notifications";
+import { parseAndValidateBackupPayload } from "../../utils/storageBackup";
 import { RoutineItem } from "../../utils/utils";
 import { ROUTINE_STORAGE_KEY } from "../../constants/storageKeys";
 import { DecisionModalHost } from "../ui/DecisionModal";
@@ -49,57 +50,41 @@ export function RestoreModal({
 
     setIsRestoring(true);
     try {
-      let parsed: Record<string, any>;
-      try {
-        parsed = JSON.parse(jsonText.trim());
-      } catch {
+      const validation = parseAndValidateBackupPayload(jsonText.trim(), {
+        allowFlatObject: true,
+      });
+
+      if (!validation.success) {
         showDialog({
-          title: "Invalid JSON",
-          message: "The pasted text is not valid JSON format. Please verify the content you exported.",
+          title: "Invalid Backup",
+          message: validation.error || "Could not validate backup JSON.",
           tone: "danger",
         });
         setIsRestoring(false);
         return;
       }
 
-      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        showDialog({
-          title: "Invalid Format",
-          message: "Backup data must be a JSON key-value object.",
-          tone: "danger",
-        });
-        setIsRestoring(false);
-        return;
-      }
+      // Write only validated, allowlisted app keys to AsyncStorage
+      await AsyncStorage.multiSet(validation.entries);
 
-      const keys = Object.keys(parsed);
-      const zenKeys = keys.filter((k) => k.startsWith("@zen_"));
-
-      if (zenKeys.length === 0) {
-        showDialog({
-          title: "Unrecognized Backup",
-          message: "No Zen App keys (such as routines, tasks, or stats) were detected in this JSON.",
-          tone: "warning",
-        });
-        setIsRestoring(false);
-        return;
-      }
-
-      // Write each key to AsyncStorage
-      for (const key of keys) {
-        const val = parsed[key];
-        const valStr = typeof val === "string" ? val : JSON.stringify(val);
-        await AsyncStorage.setItem(key, valStr);
-      }
-
-      // If routines were included, re-schedule notifications
-      if (parsed[ROUTINE_STORAGE_KEY]) {
+      // If routines were included, validate shape before re-scheduling notifications
+      const routineEntry = validation.entries.find(
+        ([k]) => k === ROUTINE_STORAGE_KEY
+      );
+      if (routineEntry) {
         try {
-          const raw = parsed[ROUTINE_STORAGE_KEY];
-          const routines: RoutineItem[] =
-            typeof raw === "string" ? JSON.parse(raw) : raw;
+          const routines: unknown = JSON.parse(routineEntry[1]);
           if (Array.isArray(routines)) {
-            await scheduleRoutineNotifications(routines);
+            const validRoutines = routines.filter(
+              (item): item is RoutineItem =>
+                Boolean(item) &&
+                typeof item === "object" &&
+                typeof (item as RoutineItem).task === "string" &&
+                typeof (item as RoutineItem).time === "string"
+            );
+            if (validRoutines.length > 0) {
+              await scheduleRoutineNotifications(validRoutines);
+            }
           }
         } catch (e) {
           console.warn("Could not re-schedule routine notifications after restore:", e);
@@ -109,7 +94,7 @@ export function RestoreModal({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showDialog({
         title: "Restore Complete",
-        message: `Successfully restored ${zenKeys.length} categories of app data!`,
+        message: `Successfully restored ${validation.entries.length} categories of app data!`,
         tone: "success",
         buttons: [
           {

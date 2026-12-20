@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
     exportZenDataToJson,
     importZenDataFromJson,
+    MAX_BACKUP_BYTES,
+    parseAndValidateBackupPayload,
     ZenBackupEnvelope,
 } from '../utils/storageBackup';
 import { pruneOldHistory } from '../utils/stats';
@@ -77,5 +79,46 @@ describe('Storage Backup & Restore Utility', () => {
         };
         pruneOldHistory(history, 2);
         expect(Object.keys(history)).toEqual(['2024-01-02', '2024-01-03']);
+    });
+
+    it('rejects foreign keys and prototype-pollution keys during import', async () => {
+        const maliciousPayload = JSON.stringify({
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            keysCount: 3,
+            data: {
+                '@zen_tasks': JSON.stringify([{ id: '1', title: 'Safe Task' }]),
+                foreign_arbitrary_key: 'should_not_be_written',
+                __proto__: '{"polluted":true}',
+                constructor: 'bad',
+            },
+        });
+
+        const result = await importZenDataFromJson(maliciousPayload);
+        expect(result.success).toBe(true);
+        expect(result.restoredCount).toBe(1);
+        expect(await AsyncStorage.getItem('@zen_tasks')).toBe(
+            JSON.stringify([{ id: '1', title: 'Safe Task' }])
+        );
+        expect(await AsyncStorage.getItem('foreign_arbitrary_key')).toBeNull();
+    });
+
+    it('rejects oversized backup payloads exceeding MAX_BACKUP_BYTES', async () => {
+        const oversized = 'a'.repeat(MAX_BACKUP_BYTES + 1);
+        const result = await importZenDataFromJson(oversized);
+        expect(result.success).toBe(false);
+        expect(result.error).toContain('2 MB');
+    });
+
+    it('validates flat backup objects for RestoreModal while skipping unknown keys', () => {
+        const flatPayload = JSON.stringify({
+            '@zen_routine': [{ task: 'Wake Up', time: '07:00 AM' }],
+            unrelated_key: 'ignored',
+        });
+        const result = parseAndValidateBackupPayload(flatPayload, { allowFlatObject: true });
+        expect(result.success).toBe(true);
+        expect(result.entries).toHaveLength(1);
+        expect(result.entries[0][0]).toBe('@zen_routine');
+        expect(result.skippedKeys).toEqual(['unrelated_key']);
     });
 });
