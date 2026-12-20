@@ -22,6 +22,7 @@ import {
     ALL_DAYS,
     DraftActivity,
     expandToDay,
+    generateSetupId,
     getDefaultFlexibility,
     mergeParsedIntoDraft,
     minutesToTime12h,
@@ -68,7 +69,6 @@ export function StepDayCapture({
     onSkipAll,
 }: StepDayCaptureProps) {
     const { theme } = useTheme();
-    const mode = theme.isDarkMode ? "dark" : "light";
 
     const [customOpen, setCustomOpen] = useState(false);
     const [customName, setCustomName] = useState("");
@@ -161,7 +161,7 @@ export function StepDayCapture({
             norm === "work" || norm === "college" || norm === "study" || norm === "commute";
 
         const newAct: DraftActivity = {
-            id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            id: generateSetupId("act"),
             title: title.slice(0, 48),
             kind: shortcut.isCustom ? "custom" : "preset",
             source: "chip",
@@ -169,7 +169,7 @@ export function StepDayCapture({
             imageKey,
             slots: [
                 {
-                    id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                    id: generateSetupId("slot"),
                     days: isWeekdayDefault ? [...WEEKDAYS] : [...ALL_DAYS],
                     start: defaultStart,
                     duration: shortcut.defaultDuration,
@@ -468,7 +468,7 @@ export function StepDayCapture({
                                                 size={18}
                                                 color={
                                                     alreadyAdded
-                                                        ? "#FFFFFF"
+                                                        ? themeTokens.colors.white
                                                         : shortcut.isCustom
                                                         ? theme.colors.primary
                                                         : accentColor
@@ -490,7 +490,7 @@ export function StepDayCapture({
                                                 size={13}
                                                 color={
                                                     alreadyAdded
-                                                        ? "#FFFFFF"
+                                                        ? themeTokens.colors.white
                                                         : theme.colors.textSecondary
                                                 }
                                             />

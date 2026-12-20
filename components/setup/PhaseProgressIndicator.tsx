@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated, {
     Easing,
     SharedValue,
@@ -135,18 +135,19 @@ export function PhaseProgressIndicator({
 }: PhaseProgressIndicatorProps) {
     const activeIndex = SETUP_PHASES.indexOf(currentPhase);
     const prevPhaseRef = useRef<SetupPhase | null>(null);
-    const maxFillByPhaseRef = useRef<Record<SetupPhase, number>>({
+    const [maxFillByPhase, setMaxFillByPhase] = useState<Record<SetupPhase, number>>({
         "Your day": 0,
         "Your routine": 0,
         Review: 0,
     });
 
     // Monotonic guard: fill within a phase never jumps backwards if conditional steps appear
-    const clampedProgress = Math.max(
-        maxFillByPhaseRef.current[currentPhase] ?? 0,
-        Math.min(1, phaseProgress)
-    );
-    maxFillByPhaseRef.current[currentPhase] = clampedProgress;
+    const clampedTarget = Math.min(1, phaseProgress);
+    const prevMax = maxFillByPhase[currentPhase] ?? 0;
+    const clampedProgress = Math.max(prevMax, clampedTarget);
+    if (clampedTarget > prevMax) {
+        setMaxFillByPhase((prev) => ({ ...prev, [currentPhase]: clampedTarget }));
+    }
 
     useEffect(() => {
         if (prevPhaseRef.current !== currentPhase) {

@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { AccentSwatch, getTaskAccent } from "../../constants/categoryColors";
 import { GeneratedTheme } from "../../constants/themeGenerator";
+import { themeTokens } from "../../constants/themeTokens";
 import { hexToRgba } from "../../utils/color";
 
 /**
@@ -9,7 +10,7 @@ import { hexToRgba } from "../../utils/color";
  */
 export function getSetupCardShadow(
     isDarkMode: boolean,
-    shadowColor: string = "#000000",
+    shadowColor: string = themeTokens.colors.shadow,
     level: "sm" | "md" = "md"
 ) {
     const isSm = level === "sm";

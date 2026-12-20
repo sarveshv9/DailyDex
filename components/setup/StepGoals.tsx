@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import {
-    LayoutAnimation,
     Platform,
     Pressable,
     ScrollView,
@@ -11,7 +10,6 @@ import {
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
 import { getTaskAccent } from "../../constants/categoryColors";
 import { themeTokens } from "../../constants/themeTokens";
@@ -23,6 +21,7 @@ import {
     DraftGoal,
     DraftGoalPlacement,
     expandToDay,
+    generateSetupId,
     minutesToTime12h,
     normalizeActivityTitle,
     PreferredWindow,
@@ -93,7 +92,6 @@ export function StepGoals({
     onSkipAll,
 }: StepGoalsProps) {
     const { theme } = useTheme();
-    const mode = theme.isDarkMode ? "dark" : "light";
 
     const [subStep, setSubStep] = useState<"entry" | "pick" | "freq" | "window" | "suggest">(
         draft.goals.length > 0 ? "pick" : "entry"
@@ -146,7 +144,7 @@ export function StepGoals({
         }
 
         const newGoal: DraftGoal = {
-            id: `goal-${preset.id}-${Date.now()}`,
+            id: generateSetupId(`goal-${preset.id}`),
             title: preset.title,
             imageKey: preset.imageKey,
             timesPerWeek: preset.defaultDays,
@@ -230,7 +228,7 @@ export function StepGoals({
     );
 
     const ghostPlacementsForDay = useMemo(() => {
-        const list: Array<{ goal: DraftGoal; placement: DraftGoalPlacement }> = [];
+        const list: { goal: DraftGoal; placement: DraftGoalPlacement }[] = [];
         for (const g of draft.goals) {
             for (const p of g.placements) {
                 if (p.day === selectedDayTab) {
@@ -778,7 +776,7 @@ export function StepGoals({
                                 { key: "afternoon", label: "Afternoon", icon: "partly-sunny-outline" },
                                 { key: "evening", label: "Evening", icon: "moon-outline" },
                                 { key: "any", label: "No preference", icon: "sparkles-outline" },
-                            ] as Array<{ key: PreferredWindow; label: string; icon: keyof typeof Ionicons.glyphMap }>
+                            ] as { key: PreferredWindow; label: string; icon: keyof typeof Ionicons.glyphMap }[]
                         ).map((opt) => {
                             const active = currentGoal.preferredWindow === opt.key;
                             return (

@@ -3,7 +3,6 @@ import {
   Platform,
   StyleProp,
   StyleSheet,
-  View,
   ViewStyle,
 } from "react-native";
 import { useTheme } from "../../context/ThemeContext";

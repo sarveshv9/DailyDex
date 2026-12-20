@@ -90,8 +90,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
   const [showIconPicker, setShowIconPicker] = useState(false);
   const reduceMotion = useReducedMotion();
 
-  const isDark = theme.isDarkMode;
-
   /* ── Harmonious Theme & Pokémon Category Color ── */
   const taskSwatch = useMemo(
     () => getTaskAccent(theme, editedTask.imageKey || editedTask.task),

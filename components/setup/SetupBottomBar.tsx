@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
+import { themeTokens } from "../../constants/themeTokens";
 import { Button } from "../ui/Button";
 
 export interface SetupBottomBarProps {
@@ -106,14 +107,14 @@ export const SetupBottomBar: React.FC<SetupBottomBarProps> = ({
                         pointerEvents="none"
                         style={[
                             styles.leftCountCircle,
-                            { backgroundColor: "#FFFFFF" },
+                            { backgroundColor: themeTokens.colors.white },
                         ]}
                     >
                         <Text
                             style={[
                                 styles.leftCountText,
                                 {
-                                    color: "#111827",
+                                    color: themeTokens.colors.ink,
                                     fontFamily: theme.fonts.bold,
                                 },
                             ]}

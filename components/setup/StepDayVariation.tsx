@@ -11,7 +11,7 @@ import {
     UIManager,
     View,
 } from "react-native";
-import { themeTokens } from "../../constants/themeTokens";
+import { ANCHOR_SKY_GRADIENT, themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { showDialog } from "../../stores/dialogStore";
 import * as Haptics from "../../utils/haptics";
@@ -41,7 +41,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
     }
 }
 
-const DAY_CHIPS: Array<{ day: DayIndex; label: string; short: string }> = [
+const DAY_CHIPS: { day: DayIndex; label: string; short: string }[] = [
     { day: 1, label: "Mon", short: "M" },
     { day: 2, label: "Tue", short: "T" },
     { day: 3, label: "Wed", short: "W" },
@@ -206,33 +206,20 @@ export function StepDayVariation({
                             ]}
                         >
                             <LinearGradient
-                                colors={[
-                                    "#FCD34D",
-                                    "#FDE68A",
-                                    "#FDECC8",
-                                    "#EFF6FF",
-                                    "#DBEAFE",
-                                    "#BFDBFE",
-                                    "#93C5FD",
-                                    "#60A5FA",
-                                    "#3B82F6",
-                                    "#2563EB",
-                                    "#1E3A8A",
-                                    "#0F172A",
-                                ]}
-                                locations={[0, 0.09, 0.17, 0.25, 0.34, 0.43, 0.52, 0.62, 0.72, 0.82, 0.91, 1]}
+                                colors={[...ANCHOR_SKY_GRADIENT.colors]}
+                                locations={[...ANCHOR_SKY_GRADIENT.locations]}
                                 start={{ x: 0, y: 0.5 }}
                                 end={{ x: 1, y: 0.5 }}
                                 style={styles.anchorHeroGradient}
                             >
                                 <View style={styles.anchorCol}>
                                     <View style={styles.anchorLabelRow}>
-                                        <Ionicons name="sunny-outline" size={14} color="#111827" />
-                                        <Text style={[styles.anchorLabel, { color: "#111827", fontFamily: theme.fonts.bold }]}>
+                                        <Ionicons name="sunny-outline" size={14} color={themeTokens.colors.ink} />
+                                        <Text style={[styles.anchorLabel, { color: themeTokens.colors.ink, fontFamily: theme.fonts.bold }]}>
                                             Wake
                                         </Text>
                                     </View>
-                                    <Text style={[styles.anchorTime, { color: "#111827", fontFamily: theme.fonts.bold }]}>
+                                    <Text style={[styles.anchorTime, { color: themeTokens.colors.ink, fontFamily: theme.fonts.bold }]}>
                                         {minutesToTime12h(dayProfile.default.wake)}
                                     </Text>
                                 </View>
@@ -245,7 +232,7 @@ export function StepDayVariation({
                                         },
                                     ]}
                                 >
-                                    <Text style={[styles.awakeBadgeText, { color: "#1F2937", fontFamily: theme.fonts.medium }]}>
+                                    <Text style={[styles.awakeBadgeText, { color: themeTokens.colors.gray[700], fontFamily: theme.fonts.medium }]}>
                                         {(() => {
                                             const diff = (dayProfile.default.sleep - dayProfile.default.wake + 1440) % 1440;
                                             const hrs = Math.round(diff / 60);
@@ -256,12 +243,12 @@ export function StepDayVariation({
 
                                 <View style={[styles.anchorCol, styles.anchorColRight]}>
                                     <View style={styles.anchorLabelRow}>
-                                        <Ionicons name="moon-outline" size={14} color="#FFFFFF" />
-                                        <Text style={[styles.anchorLabel, { color: "#FFFFFF", fontFamily: theme.fonts.bold }]}>
+                                        <Ionicons name="moon-outline" size={14} color={themeTokens.colors.white} />
+                                        <Text style={[styles.anchorLabel, { color: themeTokens.colors.white, fontFamily: theme.fonts.bold }]}>
                                             Sleep
                                         </Text>
                                     </View>
-                                    <Text style={[styles.anchorTime, { color: "#FFFFFF", fontFamily: theme.fonts.bold }]}>
+                                    <Text style={[styles.anchorTime, { color: themeTokens.colors.white, fontFamily: theme.fonts.bold }]}>
                                         {minutesToTime12h(dayProfile.default.sleep)}
                                     </Text>
                                 </View>

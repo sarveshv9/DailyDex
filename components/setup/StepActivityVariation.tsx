@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, {
+import {
     useAnimatedStyle,
     useSharedValue,
     withSpring,
@@ -14,6 +14,7 @@ import {
     DayIndex,
     DraftActivity,
     DraftSlot,
+    generateSetupId,
     minutesToTime12h,
     timeStrToMinutes,
 } from "../../utils/setupDraft";
@@ -164,7 +165,7 @@ export function StepActivityVariation({
             if (rem.length > 0) nextSlots.push({ ...s, days: rem });
         }
         nextSlots.push({
-            id: `slot-d${day}-${Date.now()}`,
+            id: generateSetupId(`slot-d${day}`),
             days: [day],
             start,
             duration,
@@ -284,7 +285,7 @@ export function StepActivityVariation({
                                                         styles.summaryDotText,
                                                         {
                                                             color: active
-                                                                ? "#FFFFFF"
+                                                                ? themeTokens.colors.white
                                                                 : theme.colors.textSecondary,
                                                             fontFamily: active
                                                                 ? theme.fonts.bold

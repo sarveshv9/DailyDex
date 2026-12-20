@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { DayTimelineView, TASK_COLORS } from "../components/dashboard/DayTimelineView";
+import { DayTimelineView } from "../components/dashboard/DayTimelineView";
 import { TaskForm } from "../components/dashboard/TaskForm";
 import TaskModal from "../components/dashboard/TaskModal";
 import { RoutineDayList } from "../components/routine/RoutineDayList";

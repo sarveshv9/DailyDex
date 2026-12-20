@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
@@ -20,7 +20,7 @@ import { G2View } from "../ui/G2View";
 import { PressableScale } from "../ui/PressableScale";
 import { getRoutineIcon } from "../../utils/utils";
 
-const DAY_CHIPS: Array<{ day: DayIndex; short: string; label: string }> = [
+const DAY_CHIPS: { day: DayIndex; short: string; label: string }[] = [
     { day: 1, short: "M", label: "Mon" },
     { day: 2, short: "T", label: "Tue" },
     { day: 3, short: "W", label: "Wed" },

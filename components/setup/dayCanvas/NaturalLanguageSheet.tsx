@@ -52,7 +52,6 @@ export function NaturalLanguageSheet({
     onEditDraftBlock,
 }: NaturalLanguageSheetProps) {
     const { theme } = useTheme();
-    const mode = theme.isDarkMode ? "dark" : "light";
 
     const [text, setText] = useState("");
     const [previewBlocks, setPreviewBlocks] = useState<ParsedDayBlock[] | null>(null);

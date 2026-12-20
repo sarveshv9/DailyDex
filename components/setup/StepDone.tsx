@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { THEME_ACCENTS } from "../../constants/themeRegistry";
+import { themeTokens } from "../../constants/themeTokens";
 import { useTheme } from "../../context/ThemeContext";
 import { hexToRgba } from "../../utils/color";
 import * as Haptics from "../../utils/haptics";
@@ -199,7 +200,7 @@ export function StepDone({
                                         },
                                     ]}
                                 >
-                                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                                    <Ionicons name="checkmark" size={14} color={themeTokens.colors.white} />
                                 </View>
                             ) : null}
                         </Animated.View>

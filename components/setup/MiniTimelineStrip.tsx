@@ -63,7 +63,7 @@ export function MiniTimelineStrip({
             scheduledMinutes: scheduled,
             freeMinutes: Math.max(0, totalWaking - scheduled),
         };
-    }, [blocks, wakeTime, sleepTime, theme.isDarkMode, theme.colors.primary]);
+    }, [blocks, wakeTime, sleepTime, theme]);
 
     return (
         <G2View

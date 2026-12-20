@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
     Keyboard,
+    Platform,
     Pressable,
     StyleSheet,
     Text,
@@ -17,7 +18,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Platform } from "react-native";
 import { useTheme } from "../../context/ThemeContext";
 import { themeTokens } from "../../constants/themeTokens";
 import { useSpeechToText } from "../../hooks/useSpeechToText";
@@ -41,7 +41,7 @@ interface DayComposerProps {
     onParsed: (items: ParsedActivityInput[], unparsedNotes: string[]) => void;
 }
 
-const DAY_WORD_MAP: Array<{ regex: RegExp; day: DayIndex }> = [
+const DAY_WORD_MAP: { regex: RegExp; day: DayIndex }[] = [
     { regex: /\b(sun|sunday|sundays)\b/i, day: 0 },
     { regex: /\b(mon|monday|mondays)\b/i, day: 1 },
     { regex: /\b(tue|tues|tuesday|tuesdays)\b/i, day: 2 },

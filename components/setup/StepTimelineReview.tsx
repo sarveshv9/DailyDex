@@ -52,7 +52,7 @@ const DAY_SHORT: Record<DayIndex, string> = {
     6: "Sat",
 };
 
-const DAY_TABS: Array<{ day: DayIndex; label: string }> = [
+const DAY_TABS: { day: DayIndex; label: string }[] = [
     { day: 1, label: "Mon" },
     { day: 2, label: "Tue" },
     { day: 3, label: "Wed" },

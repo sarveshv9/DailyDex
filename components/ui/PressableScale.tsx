@@ -6,7 +6,7 @@ import {
   StyleProp,
   ViewStyle,
 } from "react-native";
-import Animated, {
+import {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,

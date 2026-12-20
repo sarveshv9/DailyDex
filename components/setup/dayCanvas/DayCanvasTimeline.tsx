@@ -48,7 +48,6 @@ export function DayCanvasTimeline({
     onAddCustom,
 }: DayCanvasTimelineProps) {
     const { theme } = useTheme();
-    const mode = theme.isDarkMode ? "dark" : "light";
 
     const { slots, totalWakingMinutes, scheduledMinutes, freeMinutes } = useMemo(
         () => buildDayCanvasSlots(blocks, wakeTime, sleepTime),

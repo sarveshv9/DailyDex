@@ -1,7 +1,3 @@
-jest.mock("@react-native-async-storage/async-storage", () =>
-  require("@react-native-async-storage/async-storage/jest/async-storage-mock")
-);
-
 import {
   CATEGORY_HUE,
   CATEGORY_POKEMON_SEEDS,
@@ -14,6 +10,10 @@ import { SPECTRUM } from "../constants/themeGenerator";
 import { DEFAULT_THEME_NAME, THEME_ACCENTS, themeNames } from "../constants/themeRegistry";
 import { computeTheme, useThemeStore } from "../stores/themeStore";
 import { darkThemes, lightThemes } from "../styles/shared";
+
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock")
+);
 
 describe("Kanto Spectrum & Trainer Violet Default Theme", () => {
   it("sets trainer as default and lists it first in themeNames", () => {

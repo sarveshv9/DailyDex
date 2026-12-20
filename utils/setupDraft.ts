@@ -145,11 +145,11 @@ export interface ParsedActivityInput {
   daysConfidence?: "confident" | "uncertain";
   timeConfidence?: "confident" | "uncertain";
   variationConfidence?: "confident" | "uncertain";
-  extraSlots?: Array<{
+  extraSlots?: {
     days: DayIndex[];
     start: number;
     duration: number;
-  }>;
+  }[];
 }
 
 export const ALL_DAYS: DayIndex[] = [0, 1, 2, 3, 4, 5, 6];
@@ -269,7 +269,7 @@ export function upsertDayOverride(
  */
 export function splitSlotWithBreaks(
   slot: DraftSlot
-): Array<{ start: number; duration: number; segIndex: number }> {
+): { start: number; duration: number; segIndex: number }[] {
   const breaks = (slot.breaks ?? [])
     .filter((b) => b.duration > 0)
     .map((b) => {
@@ -283,7 +283,7 @@ export function splitSlotWithBreaks(
     return [{ start: slot.start, duration: slot.duration, segIndex: 0 }];
   }
 
-  const segments: Array<{ start: number; duration: number; segIndex: number }> = [];
+  const segments: { start: number; duration: number; segIndex: number }[] = [];
   let cursor = 0;
   let segIndex = 0;
 
@@ -569,7 +569,7 @@ export function harmonizeDraft(draft: SetupDraft): {
 }
 
 function findFirstFittingGap(
-  occupied: Array<{ start: number; end: number }>,
+  occupied: { start: number; end: number }[],
   wakingDuration: number,
   neededDuration: number
 ): number | null {
@@ -744,7 +744,7 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
 
   // Track already accepted placements + newly placed ones per day so goals don't stack
   const dayGoalCount: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-  const extraOccupiedByDay: Record<number, Array<{ start: number; end: number }>> = {
+  const extraOccupiedByDay: Record<number, { start: number; end: number }[]> = {
     0: [],
     1: [],
     2: [],
@@ -815,7 +815,7 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
         ? Math.max(minStart, waking - 60)
         : waking;
 
-      const occupied: Array<{ start: number; end: number }> = [
+      const occupied: { start: number; end: number }[] = [
         ...expanded.blocks
           .filter((b) => b.startOffset < waking)
           .map((b) => {
@@ -834,7 +834,7 @@ export function suggestPlacements(draft: SetupDraft, seed = 0): DraftGoal[] {
       ].sort((a, b) => a.start - b.start);
 
       // Build free gaps inside [minStart, maxEnd]
-      const gaps: Array<{ start: number; end: number }> = [];
+      const gaps: { start: number; end: number }[] = [];
       let cursor = minStart;
       for (const occ of occupied) {
         if (occ.start > cursor) {
@@ -1088,4 +1088,8 @@ export function compileDraftToRoutines(draft: SetupDraft): RoutineItem[] {
   });
 
   return items.map((item, idx) => ({ ...item, insertionOrder: idx + 1 }));
+}
+
+export function generateSetupId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
 }

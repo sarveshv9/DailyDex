@@ -79,7 +79,6 @@ export function StepExtras({
     onSkipAll,
 }: StepExtrasProps) {
     const { theme } = useTheme();
-    const mode = theme.isDarkMode ? "dark" : "light";
 
     const [picker, setPicker] = useState<QuickPickerState | null>(null);
     const [describeOpen, setDescribeOpen] = useState(false);
@@ -362,7 +361,7 @@ export function StepExtras({
                                                 size={16}
                                                 color={
                                                     isSelected
-                                                        ? "#FFFFFF"
+                                                        ? themeTokens.colors.white
                                                         : shortcut.isCustom
                                                         ? theme.colors.primary
                                                         : accentColor

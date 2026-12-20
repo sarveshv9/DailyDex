@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { DimensionValue, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import Animated, {
+import {
   cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,

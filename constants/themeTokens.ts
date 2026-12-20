@@ -187,3 +187,24 @@ export const themeTokens = {
 } as const;
 
 export type ThemeTokens = typeof themeTokens;
+
+/**
+ * 12-stop sunrise-to-night gradient shared by the setup Wake/Sleep anchor cards.
+ */
+export const ANCHOR_SKY_GRADIENT = {
+  colors: [
+    "#FCD34D",
+    "#FDE68A",
+    "#FDECC8",
+    "#EFF6FF",
+    "#DBEAFE",
+    "#BFDBFE",
+    "#93C5FD",
+    "#60A5FA",
+    "#3B82F6",
+    "#2563EB",
+    "#1E3A8A",
+    "#0F172A",
+  ] as const,
+  locations: [0, 0.09, 0.17, 0.25, 0.34, 0.43, 0.52, 0.62, 0.72, 0.82, 0.91, 1] as const,
+};

@@ -12,7 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../context/ThemeContext";
-import { themeTokens } from "../../constants/themeTokens";
+import { ANCHOR_SKY_GRADIENT, themeTokens } from "../../constants/themeTokens";
 import * as Haptics from "../../utils/haptics";
 import { getRoutineIcon } from "../../utils/utils";
 import { Button } from "../ui/Button";
@@ -58,7 +58,7 @@ function formatDaysShort(days: DayIndex[]): string {
     return sorted.map((d) => DAY_SHORT[d]).join(", ");
 }
 
-const WEEKDAYS_ORDER: Array<{ label: string; short: string; day: DayIndex }> = [
+const WEEKDAYS_ORDER: { label: string; short: string; day: DayIndex }[] = [
     { label: "Mon", short: "M", day: 1 },
     { label: "Tue", short: "T", day: 2 },
     { label: "Wed", short: "W", day: 3 },
@@ -155,21 +155,8 @@ export function StepReview({
                     ]}
                 >
                     <LinearGradient
-                        colors={[
-                            "#FCD34D",
-                            "#FDE68A",
-                            "#FDECC8",
-                            "#EFF6FF",
-                            "#DBEAFE",
-                            "#BFDBFE",
-                            "#93C5FD",
-                            "#60A5FA",
-                            "#3B82F6",
-                            "#2563EB",
-                            "#1E3A8A",
-                            "#0F172A",
-                        ]}
-                        locations={[0, 0.09, 0.17, 0.25, 0.34, 0.43, 0.52, 0.62, 0.72, 0.82, 0.91, 1]}
+                        colors={[...ANCHOR_SKY_GRADIENT.colors]}
+                        locations={[...ANCHOR_SKY_GRADIENT.locations]}
                         start={{ x: 0, y: 0.5 }}
                         end={{ x: 1, y: 0.5 }}
                         style={styles.anchorGradient}
@@ -181,13 +168,13 @@ export function StepReview({
                                     <Ionicons
                                         name="sunny-outline"
                                         size={14}
-                                        color="#111827"
+                                        color={themeTokens.colors.ink}
                                     />
                                     <Text
                                         style={[
                                             styles.anchorColLabel,
                                             {
-                                                color: "#111827",
+                                                color: themeTokens.colors.ink,
                                                 fontFamily: theme.fonts.bold,
                                             },
                                         ]}
@@ -199,7 +186,7 @@ export function StepReview({
                                     style={[
                                         styles.anchorTimeText,
                                         {
-                                            color: "#111827",
+                                            color: themeTokens.colors.ink,
                                             fontFamily: theme.fonts.bold,
                                         },
                                     ]}
@@ -219,7 +206,7 @@ export function StepReview({
                             >
                                 <Text
                                     style={{
-                                        color: "#1F2937",
+                                        color: themeTokens.colors.gray[700],
                                         fontFamily: theme.fonts.medium,
                                         fontSize: 12,
                                         fontVariant: ["tabular-nums"],
@@ -235,13 +222,13 @@ export function StepReview({
                                     <Ionicons
                                         name="moon-outline"
                                         size={14}
-                                        color="#FFFFFF"
+                                        color={themeTokens.colors.white}
                                     />
                                     <Text
                                         style={[
                                             styles.anchorColLabel,
                                             {
-                                                color: "#FFFFFF",
+                                                color: themeTokens.colors.white,
                                                 fontFamily: theme.fonts.bold,
                                             },
                                         ]}
@@ -253,7 +240,7 @@ export function StepReview({
                                     style={[
                                         styles.anchorTimeText,
                                         {
-                                            color: "#FFFFFF",
+                                            color: themeTokens.colors.white,
                                             fontFamily: theme.fonts.bold,
                                         },
                                     ]}
@@ -266,7 +253,7 @@ export function StepReview({
                         {draft.dayProfile.overrides.length > 0 && (
                             <Text
                                 style={{
-                                    color: "#E5E7EB",
+                                    color: themeTokens.colors.gray[200],
                                     fontFamily: theme.fonts.regular,
                                     fontSize: 12,
                                     marginTop: 10,
