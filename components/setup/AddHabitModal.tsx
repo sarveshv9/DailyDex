@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     Pressable,
     ScrollView,
@@ -95,7 +95,7 @@ export function AddHabitModal({
                 showCloseButton={false}
                 contentContainerStyle={styles.sheetContainer}
             >
-                {/* Header */}
+
                 <View
                     style={[
                         styles.header,
@@ -134,7 +134,6 @@ export function AddHabitModal({
                     />
                 </View>
 
-                {/* Category Tabs + Search Toggle */}
                 <CategoryTabs
                     activeCategory={activeCategory}
                     isSearchActive={searchQuery.trim().length > 0}

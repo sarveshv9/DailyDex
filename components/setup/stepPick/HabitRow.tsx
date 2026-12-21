@@ -1,4 +1,3 @@
-import React from "react";
 import {
     Pressable,
     StyleSheet,
@@ -58,7 +57,7 @@ export function HabitRow({ template, isSelected, onToggle, index = 0 }: HabitRow
                 pressed && styles.rowPressed,
             ]}
         >
-            {/* Left: Icon bubble */}
+
             <G2View
                 style={[
                     styles.iconBox,
@@ -78,7 +77,6 @@ export function HabitRow({ template, isSelected, onToggle, index = 0 }: HabitRow
                 />
             </G2View>
 
-            {/* Center: Info */}
             <View style={styles.contentWrap}>
                 <Text
                     style={[
@@ -121,7 +119,6 @@ export function HabitRow({ template, isSelected, onToggle, index = 0 }: HabitRow
                 )}
             </View>
 
-            {/* Right: Check indicator */}
             <G2View
                 style={[
                     styles.checkIndicator,

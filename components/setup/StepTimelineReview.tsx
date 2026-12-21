@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     LayoutAnimation,
     Platform,
@@ -339,7 +339,6 @@ export function StepTimelineReview({
                     }}
                 />
 
-                {/* Mon - Sun Day Tabs + Tools Frame */}
                 <G2View
                     style={[
                         styles.dayControlsCard,

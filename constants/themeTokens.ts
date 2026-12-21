@@ -181,8 +181,6 @@ export const themeTokens = {
   },
 } as const;
 
-export type ThemeTokens = typeof themeTokens;
-
 export const ANCHOR_SKY_GRADIENT = {
   colors: [
     "#FCD34D",

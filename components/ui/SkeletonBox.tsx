@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { DimensionValue, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import {
   cancelAnimation,
@@ -79,7 +79,7 @@ export function DashboardSkeleton() {
   const { theme } = useTheme();
   return (
     <View style={skeletonStyles.screen}>
-      {/* Header row */}
+
       <View style={skeletonStyles.headerRow}>
         <View style={skeletonStyles.headerLeft}>
           <SkeletonBox width="62%" height={30} borderRadius={12} />
@@ -88,7 +88,6 @@ export function DashboardSkeleton() {
         <SkeletonBox width={54} height={54} borderRadius={27} />
       </View>
 
-      {/* Focus Hero Card skeleton */}
       <View
         style={[
           skeletonStyles.card,
@@ -111,14 +110,12 @@ export function DashboardSkeleton() {
         <SkeletonBox width="100%" height={50} borderRadius={999} />
       </View>
 
-      {/* Up Next skeleton */}
       <View style={skeletonStyles.section}>
         <SkeletonBox width={76} height={14} borderRadius={7} />
         <SkeletonBox width="100%" height={72} borderRadius={24} />
         <SkeletonBox width="100%" height={72} borderRadius={24} />
       </View>
 
-      {/* Intentions skeleton */}
       <View style={skeletonStyles.section}>
         <SkeletonBox width={128} height={14} borderRadius={7} />
         <SkeletonBox width="100%" height={150} borderRadius={24} />

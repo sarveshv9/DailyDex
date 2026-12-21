@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BackHandler,
   Pressable,
@@ -218,7 +218,7 @@ export default function FocusScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: sanctuaryBg }]}>
-      {/* Header */}
+
       <FocusHeader
         onBack={requestQuit}
         onOpenAudioModal={() => {
@@ -235,7 +235,7 @@ export default function FocusScreen() {
         contentContainerStyle={styles.scrollContent}
         bounces={false}
       >
-        {/* Currently Focusing Task Header */}
+
         <View style={styles.taskHero}>
           <View style={styles.taskBadge}>
             <Ionicons
@@ -250,13 +250,11 @@ export default function FocusScreen() {
           </Text>
         </View>
 
-        {/* Luminous Circular Timer Dial (Leaf component - ticks at 1Hz without re-rendering FocusScreen) */}
         <CircularTimerDial
           selectedDuration={selectedDuration}
           selectedMode={selectedMode}
         />
 
-        {/* Pomodoro Zen Cycle Indicator */}
         {pomodoroMode && !showDurationPicker && (
           <PomodoroCycleCard
             pomodoroSession={pomodoroSession}
@@ -266,7 +264,6 @@ export default function FocusScreen() {
           />
         )}
 
-        {/* Controls Area */}
         <Animated.View
           key={controlsPhaseKey}
           entering={
@@ -346,7 +343,6 @@ export default function FocusScreen() {
         </Pressable>
       ) : null}
 
-      {/* Confirmation Modal */}
       <FocusConfirmModal
         visible={confirmModalVisible}
         type={confirmModalType}
@@ -357,7 +353,6 @@ export default function FocusScreen() {
         isDarkMode={isDarkMode}
       />
 
-      {/* Ambient Music Selection Sheet */}
       <MusicSelectionModal
         visible={audioModalVisible}
         onClose={() => setAudioModalVisible(false)}

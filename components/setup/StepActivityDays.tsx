@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../../context/ThemeContext";
@@ -152,7 +152,6 @@ export function StepActivityDays({
                             </View>
                         </View>
 
-                        {/* Segmented Preset Pill Bar */}
                         <View
                             style={[
                                 styles.segmentedBar,
@@ -207,7 +206,6 @@ export function StepActivityDays({
                             })}
                         </View>
 
-                        {/* 7-Column Tall Tactile Calendar Day Tiles */}
                         <View style={styles.daysRow}>
                             {DAY_CHIPS.map((c) => {
                                 const active = selectedDays.includes(c.day);
@@ -266,7 +264,6 @@ export function StepActivityDays({
                         ]}
                     />
 
-                    {/* Repeat Cadence Settings-Style Row */}
                     <Pressable
                         onPress={() => {
                             Haptics.selectionAsync();

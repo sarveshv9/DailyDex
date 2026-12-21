@@ -1,4 +1,3 @@
-
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -99,7 +98,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Optional rest break gap with dashed spine */}
+
       {showBreakBefore && (
         <View style={styles.breakRow}>
           <View style={styles.timeCol} />
@@ -118,17 +117,15 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
         </View>
       )}
 
-      {/* Main Timeline Row */}
       <View style={styles.eventRow}>
-        {/* Column A: Time label */}
+
         <View style={styles.timeCol}>
           <Text style={styles.timeValText}>{timeVal}</Text>
           {ampm ? <Text style={styles.ampmText}>{ampm}</Text> : null}
         </View>
 
-        {/* Column B: Node & Vertical Spine */}
         <View style={styles.nodeCol}>
-          {/* Top spine segment */}
+
           <View
             style={[
               styles.spineSegment,
@@ -144,7 +141,6 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
             ]}
           />
 
-          {/* Node Circle */}
           <View style={styles.nodeHaloWrapper}>
             <View
               style={[
@@ -188,7 +184,6 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
             </View>
           </View>
 
-          {/* Bottom spine segment */}
           <View
             style={[
               styles.spineSegment,
@@ -205,7 +200,6 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           />
         </View>
 
-        {/* Column C: Content + 1-Tap Completion Checkmark */}
         <Pressable
           style={({ pressed }) => [
             styles.contentPressable,
@@ -500,13 +494,12 @@ const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?:
 
   return (
     <Animated.View style={[styles.eventRow, animatedStyle]}>
-      {/* Column A */}
+
       <View style={styles.timeCol}>
         <G2View style={[styles.skeletonBox, { width: 34, height: 12, marginBottom: 4 }]} />
         <G2View style={[styles.skeletonBox, { width: 20, height: 10 }]} />
       </View>
 
-      {/* Column B */}
       <View style={styles.nodeCol}>
         <View
           style={[
@@ -524,7 +517,6 @@ const SkeletonTimelineEventCardComponent: React.FC<{ isFirst?: boolean; isLast?:
         />
       </View>
 
-      {/* Column C */}
       <View style={styles.contentPressable}>
         <G2View style={[styles.skeletonBox, { width: 140, height: 16, marginBottom: 6 }]} />
         <G2View style={[styles.skeletonBox, { width: 190, height: 12 }]} />

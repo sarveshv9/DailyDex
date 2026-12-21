@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Animated,
   NativeScrollEvent,
@@ -256,7 +256,7 @@ export default function RoutineScreen() {
         try {
           localRoutines = JSON.parse(localDataStr);
         } catch {
-          // ignore parsing error
+
         }
       }
 
@@ -632,7 +632,7 @@ export default function RoutineScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} testID="routine-safe-area">
-      {/* ---- Day Timeline View (Unified with Calendar) ---- */}
+
       <View style={styles.panelWrapper}>
         <DayTimelineView
           selectedDate={selectedDate}
@@ -644,7 +644,6 @@ export default function RoutineScreen() {
         />
       </View>
 
-      {/* ---- Collapsed Task Modal (Styled Identically to Tab Bar Container) ---- */}
       <RoutinePeekBar
         bottomOffset={bottomOffset}
         tabBarWidth={tabBarWidth}
@@ -658,7 +657,6 @@ export default function RoutineScreen() {
         panHandlers={collapsedPanResponder.panHandlers}
       />
 
-      {/* ---- Dim Scrim behind Detail Task List ---- */}
       <Animated.View
         pointerEvents="none"
         style={[
@@ -667,7 +665,6 @@ export default function RoutineScreen() {
         ]}
       />
 
-      {/* ---- Detail Task List (Pager) ---- */}
       <RNAnimatedG2View
         style={[
           styles.listOverlay,
@@ -742,7 +739,6 @@ export default function RoutineScreen() {
           })()}
         </View>
 
-        {/* Floating Action Button (FAB) */}
         {listOpen && (
           <View style={styles.fabContainer}>
             <Pressable

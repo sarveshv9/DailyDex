@@ -1,4 +1,3 @@
-import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -72,7 +71,7 @@ jest.mock("../utils/haptics", () => ({
 
 import { ThemeProvider } from "../context/ThemeContext";
 import { DecisionModalHost } from "../components/ui/DecisionModal";
-import { hideDialog, showDialog, useDialogStore } from "../stores/dialogStore";
+import { showDialog, useDialogStore } from "../stores/dialogStore";
 import { useThemeStore } from "../stores/themeStore";
 
 describe("DecisionModalHost & dialogStore", () => {
@@ -190,7 +189,7 @@ describe("DecisionModalHost & dialogStore", () => {
     expect(getAllByTestId("decision-modal-card")).toHaveLength(1);
 
     await act(async () => {
-      hideDialog();
+      useDialogStore.getState().hideDialog();
     });
 
     await rerender(

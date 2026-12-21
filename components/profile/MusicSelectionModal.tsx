@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import {
   Pressable,
   ScrollView,
@@ -60,7 +60,7 @@ export function MusicSelectionModal({
         contentContainerStyle={styles.scrollContent}
       >
         <G2View style={styles.listContainer}>
-          {/* None Option */}
+
           <Pressable
             onPress={() => handleSelect(0)}
             accessibilityRole="button"
@@ -108,7 +108,6 @@ export function MusicSelectionModal({
 
           <View style={styles.separator} />
 
-          {/* Song Options */}
           {SONG_LIST.map((song, index) => {
             const isApplied = activeSongId === song.id;
             return (

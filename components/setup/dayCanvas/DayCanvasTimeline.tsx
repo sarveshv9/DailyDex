@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, LinearTransition } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -60,7 +60,7 @@ export function DayCanvasTimeline({
 
     return (
         <View style={styles.wrapper}>
-            {/* Canvas Header Summary */}
+
             <View style={styles.canvasHeader}>
                 <Text
                     style={[
@@ -91,7 +91,6 @@ export function DayCanvasTimeline({
                 </View>
             </View>
 
-            {/* Timeline Container */}
             <G2View
                 style={[
                     styles.canvasCard,
@@ -100,7 +99,7 @@ export function DayCanvasTimeline({
                     },
                 ]}
             >
-                {/* Wake Up Anchor */}
+
                 <View style={styles.anchorRow}>
                     <View style={styles.railCol}>
                         <View
@@ -133,7 +132,6 @@ export function DayCanvasTimeline({
                     </View>
                 </View>
 
-                {/* Empty State inside Canvas */}
                 {blocks.length === 0 ? (
                     <View style={styles.emptyRow}>
                         <View style={styles.railCol}>
@@ -302,7 +300,7 @@ export function DayCanvasTimeline({
                                     accessibilityRole="button"
                                     accessibilityLabel={`Edit ${block.task}, ${block.time} to ${endTime}, ${formatLongDuration(block.duration)}`}
                                 >
-                                    {/* Left color bar */}
+
                                     <View
                                         style={[
                                             styles.activityAccentBar,
@@ -398,7 +396,6 @@ export function DayCanvasTimeline({
                                             </View>
                                         )}
 
-                                        {/* Subtle visual duration proportion bar for multi-hour blocks */}
                                         {isMajor && block.duration >= 60 && (
                                             <View
                                                 style={[
@@ -424,7 +421,6 @@ export function DayCanvasTimeline({
                     })
                 )}
 
-                {/* Add another activity inline trigger */}
                 {blocks.length > 0 && (
                     <View style={styles.slotRow}>
                         <View style={styles.railCol}>
@@ -460,7 +456,6 @@ export function DayCanvasTimeline({
                     </View>
                 )}
 
-                {/* Sleep Anchor */}
                 <View style={styles.anchorRow}>
                     <View style={styles.railCol}>
                         <View

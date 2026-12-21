@@ -15,13 +15,8 @@ export default function Root({ children }: PropsWithChildren) {
                 <meta name="theme-color" content={darkBg} media="(prefers-color-scheme: dark)" />
                 <meta name="theme-color" content={lightBg} media="(prefers-color-scheme: light)" />
 
-                {/*
-                  Disable body scrolling on web. This makes ScrollView components work closer to how they do on native.
-                  However, body scrolling is often nice to have for mobile web. If you want to enable it, remove this line.
-                */}
                 <ScrollViewStyleReset />
 
-                {/* Force full-screen coverage on mobile browsers including safe areas */}
                 <style dangerouslySetInnerHTML={{ __html: `
                   html, body {
                     background-color: ${lightBg};

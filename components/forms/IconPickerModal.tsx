@@ -68,7 +68,6 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
             </Pressable>
           </View>
 
-          {/* Category Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -104,7 +103,6 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
             })}
           </ScrollView>
 
-          {/* Icon Grid */}
           <FlatList
             key={currentCategory.category}
             data={currentCategory.icons}

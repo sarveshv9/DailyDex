@@ -287,14 +287,8 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 }));
 
-export const useThemeOnly = (): Theme => useThemeStore((s) => s.theme);
-export const useIsDarkMode = (): boolean => useThemeStore((s) => s.isDarkMode);
 export const useAppTheme = (): { theme: Theme; isDarkMode: boolean } => {
   const theme = useThemeStore((s) => s.theme);
   const isDarkMode = useThemeStore((s) => s.isDarkMode);
   return { theme, isDarkMode };
 };
-export const useCustomThemes = () => useThemeStore((s) => s.customThemes);
-export const useThemeName = () => useThemeStore((s) => s.themeName);
-export const useIsAutoTheme = () => useThemeStore((s) => s.isAutoTheme);
-export const useThemeLoaded = () => useThemeStore((s) => s.isLoaded);

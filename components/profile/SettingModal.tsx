@@ -119,7 +119,7 @@ export const SettingModal = ({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 32, paddingTop: 8 }}
       >
-        {/* Avatar Squircle Preview */}
+
         <View style={{ alignItems: "center", marginBottom: 24 }}>
           <G2View
             style={{

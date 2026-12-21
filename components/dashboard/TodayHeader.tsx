@@ -52,7 +52,6 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
   totalIntentions,
   dailyProgressFraction,
   theme,
-  isDarkMode,
 }) => {
   const greetingInfo = useMemo(
     () => getGreetingDetails(currentTime.getHours()),
@@ -88,7 +87,6 @@ const TodayHeaderComponent: React.FC<TodayHeaderProps> = ({
           </View>
         </View>
 
-        {/* Daily Dashboard Completion Ring */}
         <View
           style={styles.headerRight}
           accessible={true}

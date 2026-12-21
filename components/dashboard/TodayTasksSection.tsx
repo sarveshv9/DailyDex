@@ -193,7 +193,6 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
           </View>
         )}
 
-        {/* Quick Add Bar */}
         <View style={[styles.quickAddRow, isFocused && styles.quickAddRowFocused]}>
           {(isFocused || newText.length > 0) && (
             <Ionicons

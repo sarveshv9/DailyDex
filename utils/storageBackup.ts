@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from '../constants/storageKeys';
 
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
@@ -6,13 +5,6 @@ export const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 export const ALLOWED_BACKUP_KEYS = new Set<string>(Object.values(STORAGE_KEYS));
 
 const FORBIDDEN_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype']);
-
-export interface ZenBackupEnvelope {
-    version: 1;
-    exportedAt: string;
-    keysCount: number;
-    data: Record<string, string>;
-}
 
 export interface BackupValidationResult {
     success: boolean;
@@ -107,57 +99,4 @@ export function parseAndValidateBackupPayload(
     }
 
     return { success: true, entries, skippedKeys };
-}
-
-export async function exportZenDataToJson(): Promise<string> {
-    const allKeys = await AsyncStorage.getAllKeys();
-    const zenKeys = allKeys.filter((key) => isAllowedBackupKey(key));
-
-    const pairs = await AsyncStorage.multiGet(zenKeys);
-    const data: Record<string, string> = {};
-
-    for (const [key, val] of pairs) {
-        if (val !== null) {
-            data[key] = val;
-        }
-    }
-
-    const envelope: ZenBackupEnvelope = {
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        keysCount: Object.keys(data).length,
-        data,
-    };
-
-    return JSON.stringify(envelope, null, 2);
-}
-
-export async function importZenDataFromJson(
-    jsonStr: string
-): Promise<{ success: boolean; restoredCount: number; error?: string }> {
-    const validated = parseAndValidateBackupPayload(jsonStr, { allowFlatObject: false });
-    if (!validated.success) {
-        return {
-            success: false,
-            restoredCount: 0,
-            error: validated.error,
-        };
-    }
-
-    try {
-        if (validated.entries.length > 0) {
-            await AsyncStorage.multiSet(validated.entries);
-        }
-
-        return {
-            success: true,
-            restoredCount: validated.entries.length,
-        };
-    } catch (e: unknown) {
-        return {
-            success: false,
-            restoredCount: 0,
-            error: e instanceof Error ? e.message : 'Failed to write backup data to storage',
-        };
-    }
 }

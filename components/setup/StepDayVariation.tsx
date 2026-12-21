@@ -197,7 +197,7 @@ export function StepDayVariation({
             >
                 {mode === "ask" ? (
                     <View style={styles.askStack}>
-                        {/* Wake & Sleep anchor summary */}
+
                         <G2View
                             style={[
                                 styles.anchorHeroOuter,
@@ -255,7 +255,6 @@ export function StepDayVariation({
                             </LinearGradient>
                         </G2View>
 
-                        {/* Two clean full-width tactile option cards */}
                         <View style={styles.optionsList}>
                             <Pressable
                                 onPress={() => {
@@ -320,7 +319,7 @@ export function StepDayVariation({
                     </View>
                 ) : (
                     <View style={styles.editWrap}>
-                        {/* Existing overrides */}
+
                         {dayProfile.overrides.length > 0 && (
                             <G2View
                                 style={[
@@ -383,7 +382,6 @@ export function StepDayVariation({
                             </G2View>
                         )}
 
-                        {/* Day selection card */}
                         <G2View
                             style={[
                                 styles.sectionCard,
@@ -399,7 +397,7 @@ export function StepDayVariation({
                             >
                                 Select days
                             </Text>
-                            {/* Presets */}
+
                             <View style={styles.presetRow}>
                                 {[
                                     { label: "Weekends", days: [...WEEKENDS] },
@@ -416,7 +414,6 @@ export function StepDayVariation({
                                 ))}
                             </View>
 
-                            {/* 7-column vertical day tile strip */}
                             <View style={styles.daysRow}>
                                 {DAY_CHIPS.map((c) => {
                                     const active = editingDays.includes(c.day);
@@ -469,7 +466,6 @@ export function StepDayVariation({
                             </View>
                         </G2View>
 
-                        {/* Wake / Sleep toggle + picker card wrapped in focal LinearGradient */}
                         <LinearGradient
                             colors={theme.gradients.hero}
                             locations={theme.gradients.heroLocations}

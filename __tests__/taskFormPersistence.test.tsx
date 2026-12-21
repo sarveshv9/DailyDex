@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { ThemeProvider } from "../context/ThemeContext";
 import { TaskForm } from "../components/dashboard/TaskForm";
@@ -118,7 +117,7 @@ describe("TaskForm Input Persistence on Parent Re-render", () => {
 
     const updatedParentFormData: RoutineFormData = {
       ...initialFormData,
-      time: "8:30 AM", // Parent updated a field during creation session
+      time: "8:30 AM",
     };
 
     await rerender(

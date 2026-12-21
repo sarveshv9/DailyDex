@@ -1,8 +1,6 @@
 
 import type { ThemeColors } from "./themeGenerator";
 
-export type ThemeMode = 'light' | 'dark';
-
 export interface DualColorToken {
   dark: string;
   light: string;

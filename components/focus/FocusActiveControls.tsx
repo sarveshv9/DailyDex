@@ -56,7 +56,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
   return (
     <View style={styles.activeControlsSection}>
       <View style={styles.controlsRow}>
-        {/* Primary Play / Pause Pill */}
+
         <PressableScale
           testID="focus-play-pause-btn"
           onPress={onToggleTimer}
@@ -91,7 +91,6 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
           </Animated.View>
         </PressableScale>
 
-        {/* Reset Pill: Enabled ONLY when timer is paused */}
         <AnimatedG2View style={[styles.pillFlex, animatedResetStyle]}>
           <PressableScale
             testID="focus-reset-btn"
@@ -124,7 +123,6 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
           </PressableScale>
         </AnimatedG2View>
 
-        {/* Pomodoro Advance Phase Pill */}
         {pomodoroMode && (
           <PressableScale
             onPress={onAdvancePomodoroPhase}
@@ -164,7 +162,6 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
         )}
       </View>
 
-      {/* End Session Button */}
       <PressableScale
         onPress={onEndSessionEarly}
         haptic="light"

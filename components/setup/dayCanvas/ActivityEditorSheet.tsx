@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     Pressable,
     ScrollView,
@@ -129,7 +129,7 @@ export function ActivityEditorSheet({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.content}
             >
-                {/* Activity Name */}
+
                 <View style={styles.fieldGroup}>
                     <Text
                         style={[
@@ -156,7 +156,6 @@ export function ActivityEditorSheet({
                     />
                 </View>
 
-                {/* Start / End Time Segmented Toggle */}
                 <View style={styles.fieldGroup}>
                     <View style={styles.timeSummaryRow}>
                         <Pressable
@@ -260,7 +259,6 @@ export function ActivityEditorSheet({
                         </Pressable>
                     </View>
 
-                    {/* Compact Single Time Picker */}
                     <View style={styles.pickerWrap}>
                         <TimePicker
                             value={activeTab === "start" ? startTime : endTime}
@@ -272,7 +270,6 @@ export function ActivityEditorSheet({
                         />
                     </View>
 
-                    {/* Quick Duration Helpers */}
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
@@ -314,7 +311,6 @@ export function ActivityEditorSheet({
                     </ScrollView>
                 </View>
 
-                {/* Optional Notes */}
                 <View style={styles.fieldGroup}>
                     <Text
                         style={[
@@ -343,7 +339,6 @@ export function ActivityEditorSheet({
 
             </ScrollView>
 
-            {/* Pinned Actions */}
             <View style={[styles.actionsRow, { borderTopColor: theme.colors.divider }]}>
                 {isEditing && onDelete && (
                     <Button

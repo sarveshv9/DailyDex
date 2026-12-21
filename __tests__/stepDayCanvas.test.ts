@@ -2,8 +2,6 @@ import {
     buildDayCanvasSlots,
     computeDurationBetween,
     formatLongDuration,
-    MAJOR_ACTIVITY_SHORTCUTS,
-    suggestDefaultRange,
 } from "../components/setup/dayCanvasUtils";
 import { parseRoutineDescription } from "../utils/routineParser";
 
@@ -14,7 +12,7 @@ describe("Day Canvas utilities", () => {
                 id: "b1",
                 task: "Work",
                 time: "09:00 AM",
-                duration: 540, // 9 hours -> 6:00 PM
+                duration: 540,
                 imageKey: "deep_work",
                 description: "",
                 isMajor: true,
@@ -23,7 +21,7 @@ describe("Day Canvas utilities", () => {
                 id: "b2",
                 task: "Gym",
                 time: "08:00 PM",
-                duration: 150, // 2h 30m -> 10:30 PM
+                duration: 150,
                 imageKey: "gym",
                 description: "",
                 isMajor: true,
@@ -32,7 +30,7 @@ describe("Day Canvas utilities", () => {
                 id: "b3",
                 task: "Dinner",
                 time: "10:30 PM",
-                duration: 30, // -> 11:00 PM
+                duration: 30,
                 imageKey: "dinner",
                 description: "",
                 isMajor: false,
@@ -72,13 +70,6 @@ describe("Day Canvas utilities", () => {
         expect(formatLongDuration(540)).toBe("9 hours");
         expect(formatLongDuration(150)).toBe("2 hours 30 minutes");
         expect(formatLongDuration(30)).toBe("30 minutes");
-    });
-
-    it("suggests default ranges within waking hours", () => {
-        const workShortcut = MAJOR_ACTIVITY_SHORTCUTS[0];
-        const range = suggestDefaultRange(workShortcut, [], "08:00 AM", "11:00 PM");
-        expect(range.startTime).toBe("09:00 AM");
-        expect(range.endTime).toBe("05:00 PM");
     });
 
     it("marks suggested times/durations when omitted in natural language input", () => {

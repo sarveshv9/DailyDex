@@ -296,7 +296,7 @@ export function useSpeechToText({
                 try {
                     mod.abort();
                 } catch {
-                    // Ignore cleanup errors if recognition is already inactive
+
                 }
             }
         };
@@ -366,7 +366,7 @@ export function useSpeechToText({
                     try {
                         mod.abort();
                     } catch {
-                        // Ignore
+
                     }
                     setError("Speech recognition took too long to start. Please try again.");
                 }, 7000);
@@ -413,7 +413,7 @@ export function useSpeechToText({
             try {
                 mod.abort();
             } catch {
-                // Ignore
+
             }
         }
         setIsListening(false);

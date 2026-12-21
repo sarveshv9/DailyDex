@@ -49,15 +49,6 @@ function formatDaysList(days: DayIndex[]): string {
     return sorted.map((d) => DAY_SHORT[d]).join(", ");
 }
 
-export function formatActivitySummaryLine(act: DraftActivity): string {
-    return act.slots
-        .map((s) => {
-            const end = (s.start + s.duration) % 1440;
-            return `${formatDaysList(s.days)} ${minutesToTime12h(s.start)}–${minutesToTime12h(end)}`;
-        })
-        .join(" · ");
-}
-
 interface StepActivityRecapProps {
     activity: DraftActivity;
     activityIndex: number;
@@ -74,7 +65,6 @@ export function StepActivityRecap({
     activityIndex,
     totalActivities,
     onUpdateActivity,
-    onEditField,
     onConfirm,
     onBack,
     onSkipAll,
@@ -235,7 +225,6 @@ export function StepActivityRecap({
                             </View>
                         )}
 
-                        {/* Single-line Time Bar(s) + 7-Day Strip */}
                         <G2View
                             style={[
                                 styles.recapInfoCard,
@@ -307,7 +296,6 @@ export function StepActivityRecap({
 
                             <View style={[styles.innerDivider, { backgroundColor: theme.colors.divider }]} />
 
-                            {/* Visual 7-Day Strip */}
                             <View style={styles.weekDotsRow}>
                                 {WEEK_PILLS.map((d) => {
                                     const active = allDays.includes(d.day);
@@ -374,7 +362,6 @@ export function StepActivityRecap({
                     </LinearGradient>
                 </G2View>
 
-                {/* Grouped Settings-Style Card: Flexibility + Edit Links */}
                 <G2View
                     style={[
                         styles.groupedCard,
@@ -609,7 +596,6 @@ export function StepActivityRecap({
                 accentTextColor={taskAccent.onFill}
             />
 
-            {/* Inline Edit Days Sheet */}
             <ModalSheet
                 visible={editSheet === "days"}
                 onClose={() => setEditSheet(null)}
@@ -720,7 +706,6 @@ export function StepActivityRecap({
                 })()}
             </ModalSheet>
 
-            {/* Inline Edit Time Sheet */}
             <ModalSheet
                 visible={editSheet === "time"}
                 onClose={() => setEditSheet(null)}
@@ -864,7 +849,6 @@ export function StepActivityRecap({
                 })()}
             </ModalSheet>
 
-            {/* Inline Day Variations Sheet */}
             <ModalSheet
                 visible={editSheet === "variation"}
                 onClose={() => setEditSheet(null)}

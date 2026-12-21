@@ -76,8 +76,8 @@ describe("setupDraft model & engine", () => {
         {
           id: "s1",
           days: [1],
-          start: 23 * 60, // 11 PM
-          duration: 90, // ends 12:30 AM (inside 1 AM sleep window)
+          start: 23 * 60,
+          duration: 90,
           repeat: { everyNWeeks: 1 },
         },
       ],
@@ -98,7 +98,7 @@ describe("setupDraft model & engine", () => {
       slots: [
         {
           id: "s-night",
-          days: [1], // Monday 10 PM -> Tuesday 6 AM
+          days: [1],
           start: 22 * 60,
           duration: 8 * 60,
           repeat: { everyNWeeks: 1 },
@@ -165,7 +165,7 @@ describe("setupDraft model & engine", () => {
         {
           id: "s-g",
           days: [2],
-          start: 16 * 60, // 4 PM overlaps Work 9-5
+          start: 16 * 60,
           duration: 60,
           repeat: { everyNWeeks: 1 },
         },
@@ -270,7 +270,7 @@ describe("setupDraft model & engine", () => {
     const res = mergeParsedIntoDraft(draft, [
       {
         title: "Office",
-        days: [0], // Sunday not in existing confirmed days
+        days: [0],
         start: 10 * 60,
         duration: 120,
       },
@@ -306,7 +306,7 @@ describe("setupDraft model & engine", () => {
         {
           id: "s-read",
           days: [1],
-          start: 10 * 60, // overlaps Work 9-5
+          start: 10 * 60,
           duration: 30,
           repeat: { everyNWeeks: 1 },
         },
@@ -335,7 +335,7 @@ describe("setupDraft model & engine", () => {
           id: "s-m",
           days: [0, 1, 2, 3, 4, 5, 6],
           start: 7 * 60,
-          duration: 6 * 60, // 7 AM - 1 PM
+          duration: 6 * 60,
           repeat: { everyNWeeks: 1 },
         },
       ],
@@ -349,7 +349,7 @@ describe("setupDraft model & engine", () => {
         imageKey: "gym",
         timesPerWeek: 3,
         durationMin: 45,
-        preferredWindow: "morning", // blocked! must fall back with note
+        preferredWindow: "morning",
         status: "pending",
         placements: [],
       },
@@ -358,7 +358,7 @@ describe("setupDraft model & engine", () => {
         title: "Marathon Prep",
         imageKey: "run",
         timesPerWeek: 2,
-        durationMin: 12 * 60, // longer than any remaining gap
+        durationMin: 12 * 60,
         preferredWindow: "any",
         status: "pending",
         placements: [],
@@ -414,7 +414,7 @@ describe("setupDraft model & engine", () => {
         {
           id: "s-lunch",
           days: [0, 1, 2, 3, 4, 5, 6],
-          start: 13 * 60, // 1:00 PM inside Work
+          start: 13 * 60,
           duration: 45,
           repeat: { everyNWeeks: 1 },
         },

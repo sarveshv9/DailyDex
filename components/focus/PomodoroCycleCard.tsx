@@ -17,23 +17,22 @@ const PomodoroCycleCardComponent: React.FC<PomodoroCycleCardProps> = ({
   pomodoroSession,
   pomodoroPhase,
   theme,
-  isDarkMode,
 }) => {
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const styles = useMemo(() => getStyles(theme), [theme]);
 
   const phaseTitle =
     pomodoroPhase === "work"
       ? "Deep Focus"
       : pomodoroPhase === "shortBreak"
-      ? "Short Rest"
-      : "Long Rest";
+        ? "Short Rest"
+        : "Long Rest";
 
   const phaseDuration =
     pomodoroPhase === "work"
       ? "25m"
       : pomodoroPhase === "shortBreak"
-      ? "5m"
-      : "15m";
+        ? "5m"
+        : "15m";
 
   return (
     <G2View style={styles.pomoCycleCard}>
@@ -104,7 +103,7 @@ const PomodoroCycleCardComponent: React.FC<PomodoroCycleCardProps> = ({
 
 export const PomodoroCycleCard = React.memo(PomodoroCycleCardComponent);
 
-const getStyles = (theme: Theme, isDarkMode: boolean) =>
+const getStyles = (theme: Theme) =>
   StyleSheet.create({
     pomoCycleCard: {
       width: "100%",

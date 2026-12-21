@@ -56,23 +56,6 @@ const NIGHT_BG = "#07080C";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-function parseTimeString(timeStr: string) {
-    const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
-    let hours = 7;
-    let minutes = 0;
-    let ampm = "AM";
-    if (match) {
-        hours = parseInt(match[1], 10);
-        minutes = parseInt(match[2], 10);
-        ampm = (match[3] || "AM").toUpperCase();
-    }
-    return { hours, minutes, ampm };
-}
-
-function formatTimeString(hours: number, minutes: number, ampm: string) {
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
-}
-
 function calculateSleepWindow(sleepStr: string, wakeStr: string) {
     let diff = timeToMinutes(wakeStr) - timeToMinutes(sleepStr);
     if (diff <= 0) diff += 24 * 60;
@@ -350,7 +333,7 @@ const Moon = React.memo(function Moon() {
                     <Stop offset="0.5" stopColor="#F8FAFC" />
                     <Stop offset="1" stopColor="#CBD5E1" />
                 </LinearGradient>
-                {/* Second circle is cut out of the first → crescent */}
+
                 <Mask id="crescent" x="0" y="0" width="390" height="200">
                     <Rect x="0" y="0" width="390" height="200" fill="white" />
                     <Circle cx={SKY_X + 24} cy={SKY_Y - 16} r={SKY_R - 6} fill="black" />
@@ -388,7 +371,6 @@ const Hills = React.memo(function Hills({ mode }: { mode: Mode }) {
             <Mound id={`mL-${mode}`} color={p.mound} d="M-5 112 C25 101 70 104 110 111 C140 117 160 124 178 134 L-5 134 Z" />
             <Mound id={`mR-${mode}`} color={p.mound} d="M395 100 C370 99 340 103 312 109 C290 114 270 124 252 134 L395 134 Z" />
 
-            {/* left cluster */}
             <Bush x={74} y={118} scale={1} fill={p.treeMid} hi={p.hi} />
             <Bush x={106} y={119} scale={0.6} fill={p.treeLight} hi={p.hi} />
             <Spike x={6} y={120} scale={0.5} fill={p.tree} hi={p.hi} />
@@ -397,7 +379,6 @@ const Hills = React.memo(function Hills({ mode }: { mode: Mode }) {
             <Tree x={33} y={117} scale={1.2} fill={p.tree} hi={p.hi} />
             <Spike x={128} y={121} scale={0.35} fill={p.treeMid} hi={p.hi} />
 
-            {/* right cluster */}
             <Bush x={304} y={108} scale={0.55} fill={p.treeMid} hi={p.hi} />
             <Bush x={348} y={107} scale={0.6} fill={p.treeLight} hi={p.hi} />
             <Tree x={312} y={108} scale={0.5} fill={p.tree} hi={p.hi} />
@@ -651,225 +632,6 @@ function CrossfadeIcon({
     );
 }
 
-interface TimeDigitColumnProps {
-    value: number;
-    onUp: () => void;
-    onDown: () => void;
-    label: string;
-    upColor: string;
-    downColor: string;
-    digitStyle: React.ComponentProps<typeof Text>["style"];
-    boxStyle: React.ComponentProps<typeof View>["style"];
-    styles: ReturnType<typeof makeStyles>;
-}
-
-const TimeDigitColumn = React.memo(function TimeDigitColumn({
-    value,
-    onUp,
-    onDown,
-    label,
-    upColor,
-    downColor,
-    digitStyle,
-    boxStyle,
-    styles,
-}: TimeDigitColumnProps) {
-    return (
-        <View style={styles.digitCol}>
-            <Pressable
-                style={styles.chevronBtn}
-                onPress={onUp}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={`Increase ${label}`}
-            >
-                <Ionicons name="chevron-up" size={22} color={upColor} />
-            </Pressable>
-            <View style={boxStyle}>
-                <Text style={digitStyle}>
-                    {String(value).padStart(2, "0")}
-                </Text>
-            </View>
-            <Pressable
-                style={styles.chevronBtn}
-                onPress={onDown}
-                hitSlop={12}
-                accessibilityRole="button"
-                accessibilityLabel={`Decrease ${label}`}
-            >
-                <Ionicons name="chevron-down" size={22} color={downColor} />
-            </Pressable>
-        </View>
-    );
-});
-
-export function InteractiveTimeCard({
-    time,
-    onChange,
-    isSleepStep,
-    isEmbedded = false,
-    theme: themeOverride,
-}: {
-    time: string;
-    onChange: (val: string) => void;
-    isSleepStep: boolean;
-    isEmbedded?: boolean;
-    theme?: Theme;
-}) {
-    const { theme: contextTheme } = useTheme();
-    const activeTheme = themeOverride ?? contextTheme;
-    const styles = useMemo(() => makeStyles(activeTheme), [activeTheme]);
-    const { hours, minutes, ampm } = useMemo(() => parseTimeString(time), [time]);
-
-    const militaryHour = ampm === "PM" ? (hours % 12) + 12 : hours % 12;
-    const displayHour = hours === 0 ? 12 : hours;
-
-    const changeHour = (delta: number) => {
-        Haptics.selectionAsync();
-        const nextMil = (militaryHour + delta + 24) % 24;
-        const nextAmPm = nextMil >= 12 ? "PM" : "AM";
-        const nextH = nextMil % 12 === 0 ? 12 : nextMil % 12;
-        onChange(formatTimeString(nextH, minutes, nextAmPm));
-    };
-
-    const changeMinute = (delta: number) => {
-        Haptics.selectionAsync();
-        let nextM = minutes + delta;
-        let hourDelta = 0;
-        if (nextM >= 60) {
-            nextM = nextM % 60;
-            hourDelta = 1;
-        } else if (nextM < 0) {
-            nextM = (nextM + 60) % 60;
-            hourDelta = -1;
-        }
-
-        if (hourDelta !== 0) {
-            const nextMil = (militaryHour + hourDelta + 24) % 24;
-            const nextAmPm = nextMil >= 12 ? "PM" : "AM";
-            const nextH = nextMil % 12 === 0 ? 12 : nextMil % 12;
-            onChange(formatTimeString(nextH, nextM, nextAmPm));
-        } else {
-            onChange(formatTimeString(hours, nextM, ampm));
-        }
-    };
-
-    const toggleAmPm = () => {
-        Haptics.selectionAsync();
-        onChange(formatTimeString(hours, minutes, ampm === "AM" ? "PM" : "AM"));
-    };
-
-    const isNightStyle = isSleepStep && !isEmbedded;
-
-    const up = isNightStyle
-        ? activeTheme.colors.primaryText
-        : isEmbedded
-        ? activeTheme.colors.primary
-        : "#1F2937";
-
-    const down = isNightStyle
-        ? "#8B90A0"
-        : isEmbedded
-        ? (activeTheme.isDarkMode ? "#9CA3AF" : "#4B5563")
-        : "#1F2937";
-
-    const digitStyle = isNightStyle
-        ? styles.digitNight
-        : isEmbedded
-        ? [styles.digitDay, { color: activeTheme.colors.text }]
-        : styles.digitDay;
-
-    const colonStyle = isNightStyle
-        ? styles.colonNight
-        : isEmbedded
-        ? [styles.colonDay, { color: activeTheme.colors.text }]
-        : styles.colonDay;
-
-    const boxStyle = isNightStyle
-        ? styles.digitBoxNight
-        : isEmbedded && activeTheme.isDarkMode
-        ? styles.digitBoxNight
-        : styles.digitBoxDay;
-
-    const cardStyle = isNightStyle
-        ? styles.timeCardNight
-        : isEmbedded
-        ? styles.timeCardEmbedded
-        : styles.timeCardDay;
-
-    const labelStyle = isNightStyle
-        ? styles.timeLabelNight
-        : isEmbedded
-        ? [styles.timeLabelDay, { color: activeTheme.colors.textSecondary }]
-        : styles.timeLabelDay;
-
-    const pillStyle = isNightStyle
-        ? styles.timePillNight
-        : isEmbedded
-        ? [
-              styles.timePillDay,
-              {
-                  backgroundColor: activeTheme.isDarkMode ? activeTheme.colors.surface : "rgba(255, 255, 255, 0.9)",
-                  borderColor: activeTheme.colors.border,
-              },
-          ]
-        : styles.timePillDay;
-
-    const ampmPillStyle = isNightStyle
-        ? styles.ampmNight
-        : isEmbedded
-        ? [styles.ampmDay, { backgroundColor: activeTheme.colors.primarySoft }]
-        : styles.ampmDay;
-
-    const ampmTextStyle = isNightStyle
-        ? styles.ampmTextNight
-        : isEmbedded
-        ? [styles.ampmTextDay, { color: activeTheme.colors.primaryText }]
-        : styles.ampmTextDay;
-
-    return (
-        <View style={cardStyle}>
-            <Text style={labelStyle}>Select Time</Text>
-
-            <View style={pillStyle}>
-                <TimeDigitColumn
-                    value={displayHour}
-                    onUp={() => changeHour(1)}
-                    onDown={() => changeHour(-1)}
-                    label="hours"
-                    upColor={up}
-                    downColor={down}
-                    digitStyle={digitStyle}
-                    boxStyle={boxStyle}
-                    styles={styles}
-                />
-                <Text style={colonStyle}>:</Text>
-                <TimeDigitColumn
-                    value={minutes}
-                    onUp={() => changeMinute(5)}
-                    onDown={() => changeMinute(-5)}
-                    label="minutes"
-                    upColor={up}
-                    downColor={down}
-                    digitStyle={digitStyle}
-                    boxStyle={boxStyle}
-                    styles={styles}
-                />
-
-                <Pressable
-                    style={ampmPillStyle}
-                    onPress={toggleAmPm}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Toggle AM or PM, currently ${ampm}`}
-                >
-                    <Text style={ampmTextStyle}>{ampm}</Text>
-                </Pressable>
-            </View>
-        </View>
-    );
-}
-
 const DAY_PRESETS = ["06:00 AM", "06:30 AM", "07:00 AM", "07:30 AM", "08:00 AM"] as const;
 const NIGHT_PRESETS = ["10:00 PM", "10:30 PM", "11:00 PM", "11:30 PM", "12:00 AM"] as const;
 
@@ -1029,7 +791,7 @@ export function StepTime({
                 });
             }}
         >
-            {/* Full-page animated scene, behind everything */}
+
             {box.h > 0 && slot.h > 0 && <SkyScene progress={skyProgress} box={box} slot={slot} />}
 
             <ScrollView
@@ -1039,7 +801,7 @@ export function StepTime({
                 showsVerticalScrollIndicator={false}
                 bounces={false}
             >
-                {/* Header */}
+
                 <View style={dayStyles.header}>
                     <View style={dayStyles.headerTop}>
                         <View style={dayStyles.eyebrowStage}>
@@ -1118,7 +880,6 @@ export function StepTime({
                     </View>
                 </View>
 
-                {/* Empty slot: the scene's hills are pinned to this spot */}
                 <View
                     style={dayStyles.illustrationWrap}
                     onLayout={(e) => {
@@ -1132,9 +893,8 @@ export function StepTime({
                     }}
                 />
 
-                {/* Dual-themed foreground card layers */}
                 <View style={[dayStyles.cardsStage, cardsStageMinHeight ? { minHeight: cardsStageMinHeight } : null]}>
-                    {/* Day Layer */}
+
                     <Animated.View
                         style={[
                             dayStyles.cards,
@@ -1198,7 +958,6 @@ export function StepTime({
                         </View>
                     </Animated.View>
 
-                    {/* Night Layer */}
                     <Animated.View
                         style={[
                             nightStyles.cards,
@@ -1285,7 +1044,6 @@ export function StepTime({
                 </View>
             </ScrollView>
 
-            {/* Persistent Bottom bar */}
             <View style={dayStyles.bottomBar}>
                 <AnimatedPressable
                     style={[dayStyles.backDay, animatedBackBtnStyle]}
@@ -1324,7 +1082,7 @@ export function StepTime({
 const makeStyles = (theme: Theme) => {
     const fonts = theme.fonts;
     return StyleSheet.create({
-        screen: { flex: 1 }, // transparent: SkyBackground paints behind it
+        screen: { flex: 1 },
         scrollContent: { flexGrow: 1, paddingBottom: 12 },
 
         header: { paddingHorizontal: 22, paddingTop: Platform.OS === "android" ? 16 : 14 },
@@ -1416,29 +1174,6 @@ const makeStyles = (theme: Theme) => {
             shadowRadius: 18,
             elevation: 4,
         },
-        timeCardEmbedded: {
-            backgroundColor: "transparent",
-            paddingVertical: 4,
-        },
-        timeLabelDay: {
-            fontSize: themeTokens.fonts.size.sm,
-            fontFamily: fonts.medium,
-            color: "#1F2937",
-            textAlign: "center",
-            marginBottom: 10,
-        },
-        timePillDay: {
-            backgroundColor: hexToRgba(theme.colors.primary, 0.08),
-            borderRadius: 20,
-            borderCurve: "continuous",
-            paddingVertical: 8,
-            paddingHorizontal: 18,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 14,
-        },
-
         timeCardNight: {
             backgroundColor: "#0D0F17",
             borderRadius: 26,
@@ -1447,80 +1182,6 @@ const makeStyles = (theme: Theme) => {
             borderWidth: 1,
             borderColor: "#1B1F2C",
         },
-        timeLabelNight: {
-            fontSize: themeTokens.fonts.size.sm,
-            fontFamily: fonts.medium,
-            color: "#C4C7D0",
-            textAlign: "center",
-            marginBottom: 10,
-        },
-        timePillNight: {
-            backgroundColor: "#0A0C13",
-            borderRadius: 20,
-            borderCurve: "continuous",
-            paddingVertical: 8,
-            paddingHorizontal: 18,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 14,
-            borderWidth: 1,
-            borderColor: "#1B1F2C",
-        },
-
-        digitCol: { alignItems: "center" },
-        chevronBtn: { paddingVertical: 2, paddingHorizontal: 14 },
-        digitBoxDay: { paddingHorizontal: 6 },
-        digitBoxNight: {
-            paddingHorizontal: 10,
-            borderRadius: 18,
-            borderCurve: "continuous",
-            backgroundColor: "#0F1119",
-        },
-        digitDay: {
-            fontSize: 50,
-            lineHeight: 58,
-            fontFamily: fonts.bold,
-            color: "#0F172A",
-            fontVariant: ["tabular-nums"],
-        },
-        digitNight: {
-            fontSize: 50,
-            lineHeight: 58,
-            fontFamily: fonts.bold,
-            color: "#FFFFFF",
-            fontVariant: ["tabular-nums"],
-        },
-        colonDay: {
-            fontSize: 44,
-            lineHeight: 50,
-            fontFamily: fonts.bold,
-            color: "#0F172A",
-            marginTop: -4,
-        },
-        colonNight: {
-            fontSize: 44,
-            lineHeight: 50,
-            fontFamily: fonts.bold,
-            color: "#FFFFFF",
-            marginTop: -4,
-        },
-        ampmDay: {
-            backgroundColor: hexToRgba(theme.colors.primary, 0.14),
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderRadius: 12,
-            borderCurve: "continuous",
-        },
-        ampmNight: {
-            backgroundColor: hexToRgba(theme.colors.primary, 0.22),
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            borderRadius: 12,
-            borderCurve: "continuous",
-        },
-        ampmTextDay: { fontSize: themeTokens.fonts.size.sm, fontFamily: fonts.bold, color: theme.colors.primaryText },
-        ampmTextNight: { fontSize: themeTokens.fonts.size.md, fontFamily: fonts.bold, color: theme.colors.primaryText },
 
         insightDay: {
             minHeight: 104,

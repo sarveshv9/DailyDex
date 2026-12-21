@@ -2,7 +2,6 @@ import {
   addMinutesToTime,
   calculateRemainingSeconds,
   formatDuration,
-  formatSecondsToMMSS,
   parseTime,
   timeToMinutes,
 } from "../utils/timeMath";
@@ -46,13 +45,6 @@ describe("Timer Math & Drift Prevention (calculateRemainingSeconds)", () => {
   it("handles null or undefined targetEndTime safely", () => {
     expect(calculateRemainingSeconds(null)).toBe(0);
     expect(calculateRemainingSeconds(undefined)).toBe(0);
-  });
-
-  it("formats seconds to MM:SS correctly", () => {
-    expect(formatSecondsToMMSS(1500)).toBe("25:00");
-    expect(formatSecondsToMMSS(65)).toBe("01:05");
-    expect(formatSecondsToMMSS(0)).toBe("00:00");
-    expect(formatSecondsToMMSS(-10)).toBe("00:00");
   });
 
   it("formats duration in minutes correctly", () => {

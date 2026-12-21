@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -131,7 +131,6 @@ export function StepActivitySplits({
                     skipLabel="Skip All"
                 />
 
-                {/* Visual Session Block Bar Card */}
                 <G2View
                     style={[
                         styles.blockCard,
@@ -246,7 +245,6 @@ export function StepActivitySplits({
                     </LinearGradient>
                 </G2View>
 
-                {/* 2-Column Side-by-Side Bento Grid */}
                 <View style={styles.bentoGrid}>
                     <Pressable
                         onPress={() => {

@@ -305,7 +305,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
 
   return (
     <View style={styles.dialWrapper}>
-      {/* Single slow breathing halo behind dial */}
+
       <Animated.View
         pointerEvents="none"
         style={[
@@ -315,7 +315,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
         ]}
       />
 
-      {/* Dial face with soft floating elevation */}
       <View
         style={[
           styles.dialShadowContainer,
@@ -328,7 +327,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
         ]}
       >
         <View style={styles.dialOuter}>
-          {/* Static Memoized Ticks + UI-thread Animated Progress Arc */}
+
           <Svg
             width={DIAL_SIZE}
             height={DIAL_SIZE}
@@ -354,7 +353,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
             />
           </Svg>
 
-          {/* Rotating Tip Indicator */}
           <Animated.View
             pointerEvents="none"
             style={[styles.tipOverlay, tipContainerStyle]}
@@ -370,7 +368,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
             />
           </Animated.View>
 
-          {/* Center Dial Content */}
           <View
             style={styles.dialContent}
             accessible={true}
@@ -380,7 +377,7 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
             } seconds remaining`}
             accessibilityValue={{ min: 0, max: totalDuration, now: displayTime }}
           >
-            {/* Session Status Tag */}
+
             <G2View
               style={[
                 styles.statusTag,
@@ -398,7 +395,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
               </Text>
             </G2View>
 
-            {/* Tabular Timer Text */}
             <Text
               style={[
                 styles.timerDigits,
@@ -411,7 +407,6 @@ export const CircularTimerDial: React.FC<CircularTimerDialProps> = ({
               {formatTime(displayTime)}
             </Text>
 
-            {/* Micro Subtitle */}
             <Text
               style={[
                 styles.timerSubtext,

@@ -951,7 +951,6 @@ export default function SetupScreen() {
                 </View>
             )}
 
-            {/* Resume Draft Modal */}
             <Modal
                 visible={resumeDraftCandidate !== null}
                 transparent
@@ -997,7 +996,6 @@ export default function SetupScreen() {
                 </View>
             </Modal>
 
-            {/* Skip Confirmation Modal */}
             <Modal
                 visible={skipModalVisible}
                 transparent

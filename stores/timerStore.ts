@@ -109,7 +109,7 @@ async function persistToStorage(state: {
     };
     await AsyncStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    // ignore persistence error
+
   }
 }
 

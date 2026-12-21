@@ -1,10 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-    exportZenDataToJson,
-    importZenDataFromJson,
     MAX_BACKUP_BYTES,
     parseAndValidateBackupPayload,
-    ZenBackupEnvelope,
 } from '../utils/storageBackup';
 import { pruneOldHistory } from '../utils/stats';
 
@@ -13,29 +9,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 describe('Storage Backup & Restore Utility', () => {
-    beforeEach(async () => {
-        await AsyncStorage.clear();
-    });
-
-    it('exports all @zen_* and @todo_* keys while ignoring foreign keys', async () => {
-        await AsyncStorage.setItem('@zen_tasks', JSON.stringify([{ id: '1', title: 'Task 1' }]));
-        await AsyncStorage.setItem('@zen_routine', JSON.stringify([{ id: 'wake', name: 'Wake Up' }]));
-        await AsyncStorage.setItem('@todo_tasks', JSON.stringify(['legacy']));
-        await AsyncStorage.setItem('foreign_unrelated_key', 'do_not_export');
-
-        const exportedJson = await exportZenDataToJson();
-        const envelope: ZenBackupEnvelope = JSON.parse(exportedJson);
-
-        expect(envelope.version).toBe(1);
-        expect(envelope.keysCount).toBe(3);
-        expect(envelope.data['@zen_tasks']).toBe(JSON.stringify([{ id: '1', title: 'Task 1' }]));
-        expect(envelope.data['@zen_routine']).toBe(JSON.stringify([{ id: 'wake', name: 'Wake Up' }]));
-        expect(envelope.data['@todo_tasks']).toBe(JSON.stringify(['legacy']));
-        expect(envelope.data['foreign_unrelated_key']).toBeUndefined();
-    });
-
-    it('restores all keys from a valid backup envelope', async () => {
-        const backupPayload: ZenBackupEnvelope = {
+    it('validates all entries from a valid backup envelope', () => {
+        const backupPayload = {
             version: 1,
             exportedAt: new Date().toISOString(),
             keysCount: 2,
@@ -45,33 +20,30 @@ describe('Storage Backup & Restore Utility', () => {
             },
         };
 
-        const result = await importZenDataFromJson(JSON.stringify(backupPayload));
+        const result = parseAndValidateBackupPayload(JSON.stringify(backupPayload));
         expect(result.success).toBe(true);
-        expect(result.restoredCount).toBe(2);
-
-        const restoredProfile = await AsyncStorage.getItem('@zen_user_profile');
-        const restoredSettings = await AsyncStorage.getItem('@zen_user_settings_v2');
-
-        expect(restoredProfile).toBe(backupPayload.data['@zen_user_profile']);
-        expect(restoredSettings).toBe(backupPayload.data['@zen_user_settings_v2']);
+        expect(result.entries).toEqual([
+            ['@zen_user_profile', backupPayload.data['@zen_user_profile']],
+            ['@zen_user_settings_v2', backupPayload.data['@zen_user_settings_v2']],
+        ]);
     });
 
-    it('rejects corrupted or unparseable JSON gracefully', async () => {
-        const result = await importZenDataFromJson('invalid { corrupted json');
+    it('rejects corrupted or unparseable JSON gracefully', () => {
+        const result = parseAndValidateBackupPayload('invalid { corrupted json');
         expect(result.success).toBe(false);
-        expect(result.restoredCount).toBe(0);
+        expect(result.entries).toEqual([]);
         expect(result.error).toBeDefined();
     });
 
-    it('rejects invalid envelope structure without version 1 or data payload', async () => {
-        const result = await importZenDataFromJson(JSON.stringify({ someField: 'value' }));
+    it('rejects invalid envelope structure without version 1 or data payload', () => {
+        const result = parseAndValidateBackupPayload(JSON.stringify({ someField: 'value' }));
         expect(result.success).toBe(false);
-        expect(result.restoredCount).toBe(0);
+        expect(result.entries).toEqual([]);
         expect(result.error).toContain('Invalid backup envelope');
     });
 
     it('prunes old history entries keeping only the latest maxDays entries', () => {
-        const history: Record<string, any> = {
+        const history: Record<string, { tasks: number; focusMinutes: number }> = {
             '2024-01-01': { tasks: 1, focusMinutes: 20 },
             '2024-01-02': { tasks: 2, focusMinutes: 40 },
             '2024-01-03': { tasks: 3, focusMinutes: 60 },
@@ -80,7 +52,7 @@ describe('Storage Backup & Restore Utility', () => {
         expect(Object.keys(history)).toEqual(['2024-01-02', '2024-01-03']);
     });
 
-    it('rejects foreign keys and prototype-pollution keys during import', async () => {
+    it('rejects foreign keys and prototype-pollution keys during validation', () => {
         const maliciousPayload = JSON.stringify({
             version: 1,
             exportedAt: new Date().toISOString(),
@@ -93,18 +65,17 @@ describe('Storage Backup & Restore Utility', () => {
             },
         });
 
-        const result = await importZenDataFromJson(maliciousPayload);
+        const result = parseAndValidateBackupPayload(maliciousPayload);
         expect(result.success).toBe(true);
-        expect(result.restoredCount).toBe(1);
-        expect(await AsyncStorage.getItem('@zen_tasks')).toBe(
-            JSON.stringify([{ id: '1', title: 'Safe Task' }])
-        );
-        expect(await AsyncStorage.getItem('foreign_arbitrary_key')).toBeNull();
+        expect(result.entries).toEqual([
+            ['@zen_tasks', JSON.stringify([{ id: '1', title: 'Safe Task' }])],
+        ]);
+        expect(result.skippedKeys).toContain('foreign_arbitrary_key');
     });
 
-    it('rejects oversized backup payloads exceeding MAX_BACKUP_BYTES', async () => {
+    it('rejects oversized backup payloads exceeding MAX_BACKUP_BYTES', () => {
         const oversized = 'a'.repeat(MAX_BACKUP_BYTES + 1);
-        const result = await importZenDataFromJson(oversized);
+        const result = parseAndValidateBackupPayload(oversized);
         expect(result.success).toBe(false);
         expect(result.error).toContain('2 MB');
     });

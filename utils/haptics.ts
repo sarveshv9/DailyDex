@@ -69,9 +69,6 @@ export const softAsync = (): Promise<void> =>
 export const rigidAsync = (): Promise<void> =>
   impactAsync(ImpactFeedbackStyle.Rigid ?? ImpactFeedbackStyle.Medium);
 
-export const successAsync = (): Promise<void> =>
-  notificationAsync(NotificationFeedbackType.Success);
-
 export const warningAsync = (): Promise<void> =>
   notificationAsync(NotificationFeedbackType.Warning);
 

@@ -23,9 +23,8 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
   onConfirmEnd,
   onMinimize,
   theme,
-  isDarkMode,
 }) => {
-  const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const styles = useMemo(() => getStyles(theme), [theme]);
 
   return (
     <Modal
@@ -190,7 +189,7 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
 
 export const FocusConfirmModal = React.memo(FocusConfirmModalComponent);
 
-const getStyles = (theme: Theme, isDarkMode: boolean) => {
+const getStyles = (theme: Theme) => {
   const shared = getSharedStyles(theme);
   return StyleSheet.create({
     modalOverlay: {

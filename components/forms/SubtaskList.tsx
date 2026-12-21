@@ -110,7 +110,6 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
         </View>
       ))}
 
-      {/* Add input */}
       <View style={styles.inputRow}>
         <TextInput
           style={[

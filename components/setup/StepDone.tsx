@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
@@ -108,7 +108,7 @@ export function StepDone({
                         end={{ x: 0.5, y: 1 }}
                         style={styles.heroGradient}
                     >
-                        {/* Top companion tag */}
+
                         <View
                             style={[
                                 styles.themePill,
@@ -144,7 +144,6 @@ export function StepDone({
                             </Text>
                         </View>
 
-                        {/* Floating Mascot / Pokéball Stage */}
                         <Animated.View style={[styles.mascotStage, floatStyle]}>
                             <View
                                 style={[
@@ -205,7 +204,6 @@ export function StepDone({
                             ) : null}
                         </Animated.View>
 
-                        {/* Editorial celebration copy */}
                         <View style={styles.copyBlock}>
                             <Text
                                 style={[
@@ -237,7 +235,6 @@ export function StepDone({
                             </Text>
                         </View>
 
-                        {/* Minimal stat pills */}
                         {status === "saved" ? (
                             <View style={styles.statsRow}>
                                 <View

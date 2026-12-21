@@ -404,6 +404,6 @@ export const cancelFocusTimerAlarm = async (): Promise<void> => {
   try {
     await Notifications.cancelScheduledNotificationAsync(FOCUS_NOTIFICATION_ID);
   } catch {
-    // ignore cancellation failure
+
   }
 };

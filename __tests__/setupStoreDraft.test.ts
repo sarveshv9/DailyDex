@@ -3,41 +3,40 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 
 import { useSetupStore } from "../stores/setupStore";
-import { OUTCOME_PACKS } from "../components/setup/stepPick/outcomeData";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
 
-describe("SetupStore In-Memory Draft & Derived Pack Selections (Phase 2)", () => {
+describe("SetupStore Draft & Setup Completion", () => {
   beforeEach(() => {
     useSetupStore.getState().resetDraft();
   });
 
-  it("initializes with default anchor times and empty selections", () => {
+  it("initializes with default empty draft and customActivities", () => {
     const state = useSetupStore.getState();
-    expect(state.wakeTime).toBe("07:00 AM");
-    expect(state.sleepTime).toBe("10:30 PM");
-    expect(state.selectedTasks).toEqual([]);
-    expect(state.routines).toEqual([]);
+    expect(state.draft.dayProfile.default.wake).toBe(420);
+    expect(state.draft.dayProfile.default.sleep).toBe(1380);
+    expect(state.draft.activities).toEqual([]);
     expect(state.customActivities).toEqual([]);
   });
 
-  it("updates wake and sleep times in memory", () => {
-    useSetupStore.getState().setWakeTime("06:00 AM");
-    useSetupStore.getState().setSleepTime("11:00 PM");
+  it("updates draft via setDraft", () => {
+    useSetupStore.getState().setDraft((prev) => ({
+      ...prev,
+      dayProfile: {
+        ...prev.dayProfile,
+        default: {
+          wake: 360,
+          sleep: 1380,
+        },
+      },
+    }));
 
-    expect(useSetupStore.getState().wakeTime).toBe("06:00 AM");
-    expect(useSetupStore.getState().sleepTime).toBe("11:00 PM");
+    const state = useSetupStore.getState();
+    expect(state.draft.dayProfile.default.wake).toBe(360);
+    expect(state.draft.dayProfile.default.sleep).toBe(1380);
   });
 
-  it("toggles tasks in and out of selectedTasks", () => {
-    useSetupStore.getState().toggleTask("Drink water");
-    expect(useSetupStore.getState().selectedTasks).toEqual(["Drink water"]);
-
-    useSetupStore.getState().toggleTask("Drink water");
-    expect(useSetupStore.getState().selectedTasks).toEqual([]);
-  });
-
-  it("adds custom activities to both customActivities and selectedTasks", () => {
+  it("adds custom activities to customActivities", () => {
     useSetupStore.getState().addCustomActivity({
       task: "Guitar practice",
       description: "Scales and chords",
@@ -50,40 +49,33 @@ describe("SetupStore In-Memory Draft & Derived Pack Selections (Phase 2)", () =>
     const state = useSetupStore.getState();
     expect(state.customActivities).toHaveLength(1);
     expect(state.customActivities[0].task).toBe("Guitar practice");
-    expect(state.selectedTasks).toContain("Guitar practice");
-  });
-
-  it("derives pack selections accurately from selectedTasks", () => {
-    const selected = ["Drink water", "Breakfast", "Lunch"];
-    const selectedLower = new Set(selected.map((s) => s.toLowerCase()));
-
-    const essentialsPack = OUTCOME_PACKS.find((p) => p.id === "daily_essentials")!;
-    const checked = essentialsPack.habits.filter((h) => selectedLower.has(h.toLowerCase()));
-
-    expect(checked).toEqual(["Drink water", "Breakfast", "Lunch"]);
-    expect(checked.length).toBe(3);
-    expect(checked.length === essentialsPack.habits.length).toBe(false);
-
-    const allEssentials = [...selected, "Dinner"];
-    const allEssentialsLower = new Set(allEssentials.map((s) => s.toLowerCase()));
-    const allChecked = essentialsPack.habits.filter((h) => allEssentialsLower.has(h.toLowerCase()));
-    expect(allChecked.length === essentialsPack.habits.length).toBe(true);
   });
 
   it("resets draft state completely when resetDraft is called", () => {
-    useSetupStore.getState().setWakeTime("08:00 AM");
-    useSetupStore.getState().setSelectedTasks(["Drink water", "Meditate"]);
-    useSetupStore.getState().setRoutines([
-      { id: "1", task: "Drink water", time: "08:15 AM", duration: 15 },
-    ]);
+    useSetupStore.getState().setDraft((prev) => ({
+      ...prev,
+      dayProfile: {
+        ...prev.dayProfile,
+        default: {
+          wake: 480,
+          sleep: 1380,
+        },
+      },
+    }));
+    useSetupStore.getState().addCustomActivity({
+      task: "Guitar practice",
+      description: "Scales and chords",
+      imageKey: "star",
+      defaultTime: "05:00 PM",
+      category: "creative",
+      minutes: 30,
+    });
 
     useSetupStore.getState().resetDraft();
 
     const state = useSetupStore.getState();
-    expect(state.wakeTime).toBe("07:00 AM");
-    expect(state.sleepTime).toBe("10:30 PM");
-    expect(state.selectedTasks).toEqual([]);
-    expect(state.routines).toEqual([]);
+    expect(state.draft.dayProfile.default.wake).toBe(420);
+    expect(state.draft.dayProfile.default.sleep).toBe(1380);
     expect(state.customActivities).toEqual([]);
   });
 

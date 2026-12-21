@@ -87,7 +87,7 @@ export const CrossPlatformSegmentedControl: React.FC<
       onLayout={onLayout}
       accessibilityRole="tablist"
     >
-      {/* Animated Sliding Pill */}
+
       {containerWidth > 0 && (
         <AnimatedG2View
           style={[
@@ -116,7 +116,6 @@ export const CrossPlatformSegmentedControl: React.FC<
         />
       )}
 
-      {/* Segments */}
       {values.map((value, index) => {
         const isSelected = index === selectedIndex;
         const Icon = icons?.[index];

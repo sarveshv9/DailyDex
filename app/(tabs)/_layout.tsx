@@ -188,7 +188,7 @@ function CustomTabBar({
               },
             ]}
           >
-            {/* Background icons (outlined) - each in their own position */}
+
             {state.routes.map((route: TabRoute, index: number) => {
               const { options } = descriptors[route.key];
               const icon = options.tabBarIcon as (props: {
@@ -214,7 +214,6 @@ function CustomTabBar({
               );
             })}
 
-            {/* Sliding pill indicator with foreground icons */}
             <RNAnimated.View
               style={[
                 styles.indicator,
@@ -225,7 +224,7 @@ function CustomTabBar({
                 },
               ]}
             >
-              {/* Foreground icons (filled) - revealed as the indicator moves */}
+
               {state.routes.map((route: TabRoute, index: number) => {
                 const { options } = descriptors[route.key];
                 const icon = options.tabBarIcon as (props: {
@@ -262,7 +261,6 @@ function CustomTabBar({
               })}
             </RNAnimated.View>
 
-            {/* Pressable hit areas, layered on top */}
             {state.routes.map((route: TabRoute, index: number) => {
               const isFocused = state.index === index;
 

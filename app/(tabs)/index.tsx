@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Dimensions,
   RefreshControl,
@@ -717,7 +717,7 @@ function HomeScreen() {
           />
         }
       >
-        {/* ======= HEADER & DAILY PROGRESS ======= */}
+
         <TodayHeader
           currentTime={currentMinuteTime}
           todayTasksDone={todayTasksDone}
@@ -727,7 +727,6 @@ function HomeScreen() {
           isDarkMode={isDarkMode}
         />
 
-        {/* ======= CURRENT FOCUS HERO CARD ======= */}
         <FocusHeroCard
           currentTaskItem={currentTaskItem}
           currentTaskText={currentTaskText}
@@ -743,7 +742,6 @@ function HomeScreen() {
           isDarkMode={isDarkMode}
         />
 
-        {/* ======= UP NEXT QUEUE ======= */}
         <UpNextSection
           tasks={nextTasks}
           onSelectTask={handlePressUpcoming}
@@ -753,7 +751,6 @@ function HomeScreen() {
           isDarkMode={isDarkMode}
         />
 
-        {/* ======= TODAY'S INTENTIONS / TODOS ======= */}
         <TodayTasksSection
           tasks={todoTasks}
           onToggleTask={handleToggleTodoTask}

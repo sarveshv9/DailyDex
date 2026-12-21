@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSettings } from "../context/SettingsContext";
@@ -27,7 +27,7 @@ export default function NotFoundScreen() {
       <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <View style={styles.container}>
           <G2View style={styles.card}>
-            {/* Luminous Logo Squircle */}
+
             <G2View style={styles.iconCircle}>
               <Ionicons
                 name="compass-outline"
@@ -41,7 +41,6 @@ export default function NotFoundScreen() {
               The screen you are looking for doesn&apos;t exist or may have been moved.
             </Text>
 
-            {/* Standard Primary CTA Button (height: 56, borderRadius: 22, borderCurve: "continuous", glowing drop shadow) */}
             <Pressable
               style={({ pressed }) => [
                 styles.primaryCtaButton,

@@ -308,7 +308,7 @@ export function StepDayCapture({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                {/* a. Combined Voice/Text Composer */}
+
                 <DayComposer
                     wakeTime={wakeStr}
                     sleepTime={sleepStr}
@@ -351,7 +351,6 @@ export function StepDayCapture({
                     </G2View>
                 )}
 
-                {/* b. Major Activity Quick-Pick Bento Grid (directly on canvas) */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeaderRow}>
                         <Text
@@ -583,7 +582,6 @@ export function StepDayCapture({
                     )}
                 </View>
 
-                {/* c. Added so far grouped routine list */}
                 {draft.activities.length > 0 && (
                     <View style={styles.section}>
                         <Text
@@ -751,7 +749,6 @@ export function StepDayCapture({
                 )}
             </ScrollView>
 
-            {/* d. Mini-timeline strip */}
             <View style={styles.stripWrap}>
                 <MiniTimelineStrip
                     wakeTime={wakeStr}

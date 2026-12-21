@@ -1,4 +1,3 @@
-import React from 'react';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { CollapsibleDateHeader, EXPANDED_ROWS, MONTH_GRID_HEIGHT, WEEK_STRIP_HEIGHT } from '../components/dashboard/CollapsibleDateHeader';
 import { DayTimelineView } from '../components/dashboard/DayTimelineView';

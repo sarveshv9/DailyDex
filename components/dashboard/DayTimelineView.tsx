@@ -9,7 +9,6 @@ import {
     Text,
     View,
 } from 'react-native';
-import { CATEGORY_COLORS } from '../../constants/categoryColors';
 import { useTheme } from '../../context/ThemeContext';
 import { Theme } from '../../styles/shared';
 import * as Haptics from '../../utils/haptics';
@@ -17,8 +16,6 @@ import { RoutineItem } from '../../utils/utils';
 import { AgendaView } from './AgendaView';
 import { MONTH_NAMES } from './calendarUtils';
 import { CollapsibleDateHeader } from './CollapsibleDateHeader';
-
-export const TASK_COLORS: Record<string, string> = CATEGORY_COLORS;
 
 const formatDateKey = (date: Date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -108,7 +105,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
 
     return (
         <View style={styles.outer} testID="day-timeline-view">
-            {/* ── Header ── */}
+
             <View style={styles.header}>
                 <Pressable
                     onPress={() => router.back()}
@@ -122,7 +119,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                     )}
                 </Pressable>
 
-                {/* Month/Year Dropdown Trigger (expands/collapses Week Strip <-> Month Grid) */}
                 <Pressable
                     style={styles.headerDateBlock}
                     onPress={() => {
@@ -151,7 +147,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                     )}
                 </Pressable>
 
-                {/* Right action: Today jump pill */}
                 {!isTodaySelected && (
                     <Pressable
                         onPress={handleJumpToToday}
@@ -175,7 +170,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                 )}
             </View>
 
-            {/* ── Collapsible Week Strip <-> Month Grid Header ── */}
             <CollapsibleDateHeader
                 selectedDate={selectedDate}
                 today={today}
@@ -188,7 +182,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps> = ({
                 theme={theme}
             />
 
-            {/* ── Teams-Style Synced Agenda View ── */}
             <Animated.View
                 style={[styles.viewModeContainer, { opacity: agendaOpacity }]}
                 testID="agenda-timeline-container"

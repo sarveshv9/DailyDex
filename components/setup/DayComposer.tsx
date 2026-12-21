@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Keyboard,
     Platform,
@@ -116,7 +116,7 @@ export function parseCaptureTextToInputs(
                       {
                           days: [6 as DayIndex],
                           start,
-                          duration: 240, // 4h half-day
+                          duration: 240,
                       },
                   ]
                 : undefined;

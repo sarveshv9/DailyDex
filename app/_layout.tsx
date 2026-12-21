@@ -88,7 +88,7 @@ function RootLayoutNav() {
             scheduleRoutineNotifications(routines).catch(() => {});
           }
         } catch {
-          // Leave malformed local data untouched.
+
         }
       })
       .catch(() => {});
@@ -111,17 +111,7 @@ function RootLayoutNav() {
   useEffect(() => {
     if (!isAppReady) return;
 
-    const inAuthGroup = (segments[0] as string | undefined) === "(auth)";
     const inTabsGroup = (segments[0] as string | undefined) === "(tabs)";
-
-    if (inAuthGroup) {
-      if (!isSetupComplete) {
-        router.replace("/setup" as Href);
-      } else {
-        router.replace("/(tabs)" as Href);
-      }
-      return;
-    }
 
     if (!isSetupComplete && inTabsGroup) {
       checkSetup()
@@ -161,7 +151,6 @@ function ThemedStackShell() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: "fade" }} />
-        <Stack.Screen name="(auth)/sign-in" options={{ headerShown: false }} />
         <Stack.Screen name="routine" options={{ headerShown: false }} />
         <Stack.Screen name="setup" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen
@@ -175,10 +164,6 @@ function ThemedStackShell() {
         <Stack.Screen
           name="focus"
           options={{ headerShown: false, presentation: "modal", animation: "fade_from_bottom" }}
-        />
-        <Stack.Screen
-          name="settings"
-          options={{ presentation: "modal", headerShown: false, animation: "fade_from_bottom" }}
         />
         <Stack.Screen name="+not-found" options={{ title: "Oops!" }} />
       </Stack>

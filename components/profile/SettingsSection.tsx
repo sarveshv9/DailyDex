@@ -249,7 +249,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* 1. Appearance & Preferences */}
+
       <Text
         style={[
           styles.sectionTitle,
@@ -307,7 +307,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         />
       </G2View>
 
-      {/* 2. Data Management */}
       <Text
         style={[
           styles.sectionTitle,
@@ -356,7 +355,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         />
       </G2View>
 
-      {/* 3. Legal & About */}
       <Text
         style={[
           styles.sectionTitle,
@@ -402,7 +400,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         />
       </G2View>
 
-      {/* Version Card Footnote */}
       <View style={styles.versionFooter}>
         <View style={[styles.versionIconCircle, { backgroundColor: theme.colors.primarySoft }]}>
           <Ionicons name="sparkles-outline" size={14} color={theme.colors.primaryText} />

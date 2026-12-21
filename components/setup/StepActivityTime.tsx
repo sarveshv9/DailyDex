@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -134,7 +134,6 @@ export function StepActivityTime({
                     skipLabel="Skip All"
                 />
 
-                {/* Visual Time Range Hero Card */}
                 <G2View
                     style={[
                         styles.heroCard,
@@ -219,7 +218,6 @@ export function StepActivityTime({
                             </View>
                         </View>
 
-                        {/* 24-hour visual day-span bar */}
                         <View style={styles.dayBarWrap}>
                             <View style={[styles.dayBarTrack, { backgroundColor: theme.colors.surfaceMuted }]}>
                                 <View
@@ -346,7 +344,6 @@ export function StepActivityTime({
                         />
                     </G2View>
 
-                    {/* 1-tap quick duration chips */}
                     <View style={styles.durChipsRow}>
                         {[
                             { mins: 15, label: "15m" },

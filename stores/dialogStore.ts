@@ -65,7 +65,3 @@ export const useDialogStore = create<DialogState>((set) => ({
 export function showDialog(options: DialogOptions): void {
   useDialogStore.getState().showDialog(options);
 }
-
-export function hideDialog(): void {
-  useDialogStore.getState().hideDialog();
-}

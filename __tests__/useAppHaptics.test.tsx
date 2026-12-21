@@ -1,4 +1,3 @@
-import React from "react";
 import renderer, { act } from "react-test-renderer";
 import { useAppHaptics } from "../hooks/useAppHaptics";
 import { useSettingsStore, DEFAULT_SETTINGS } from "../stores/settingsStore";

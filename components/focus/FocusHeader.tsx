@@ -58,10 +58,9 @@ const FocusHeaderComponent: React.FC<FocusHeaderProps> = ({
 
   return (
     <View style={styles.headerContainer}>
-      {/* Standard Sheet Pull Handle */}
+
       <View style={styles.handle} />
 
-      {/* Header Actions Row */}
       <View style={styles.headerRow}>
         <PressableScale
           onPress={onBack}

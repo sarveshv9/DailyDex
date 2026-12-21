@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
     Pressable,
     ScrollView,
@@ -107,7 +107,7 @@ function CustomHabitContent({
 
     return (
         <View style={styles.contentWrap}>
-            {/* Name Input */}
+
             <Text style={shared.inputLabel}>HABIT NAME</Text>
             <G2View style={shared.inputWrapper}>
                 <TextInput
@@ -122,7 +122,6 @@ function CustomHabitContent({
                 />
             </G2View>
 
-            {/* Category Selector */}
             <Text style={[shared.inputLabel, { marginTop: 14 }]}>CATEGORY</Text>
             <ScrollView
                 horizontal
@@ -179,7 +178,6 @@ function CustomHabitContent({
                 })}
             </ScrollView>
 
-            {/* Optional Icon Picker */}
             <Text style={[shared.inputLabel, { marginTop: 14 }]}>
                 ICON (OPTIONAL)
             </Text>
@@ -218,7 +216,6 @@ function CustomHabitContent({
                 })}
             </View>
 
-            {/* Actions */}
             <View style={styles.actionsRow}>
                 <View style={{ flex: 1 }}>
                     <Button

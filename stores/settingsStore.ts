@@ -190,21 +190,5 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 }));
 
-export const useHapticsEnabled = () =>
-  useSettingsStore((s) => s.settings.hapticsEnabled);
-
 export const useMusicPreference = () =>
   useSettingsStore((s) => s.settings.musicPreference);
-
-export const useTaskReminders = () =>
-  useSettingsStore((s) => s.settings.notifications.taskReminders);
-
-export const useSettingsLoading = () =>
-  useSettingsStore((s) => s.isLoading);
-
-export const useSettingsActions = () => {
-  const toggleNotification = useSettingsStore((s) => s.toggleNotification);
-  const setHapticsEnabled = useSettingsStore((s) => s.setHapticsEnabled);
-  const setMusicPreference = useSettingsStore((s) => s.setMusicPreference);
-  return { toggleNotification, setHapticsEnabled, setMusicPreference };
-};

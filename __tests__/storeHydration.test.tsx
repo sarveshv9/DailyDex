@@ -1,4 +1,3 @@
-import React from "react";
 import { View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { render, act } from "@testing-library/react-native";
@@ -7,9 +6,7 @@ import {
   useSettingsStore,
   DEFAULT_SETTINGS,
   _resetUserChangedSettings,
-  useHapticsEnabled,
   useMusicPreference,
-  useTaskReminders,
 } from "../stores/settingsStore";
 import { useThemeStore } from "../stores/themeStore";
 import {
@@ -176,12 +173,10 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
       expect(state.settings.musicPreference).toBe(2);
       expect(state.settings.notifications.taskReminders).toBe(false);
 
-      const captured: { haptics?: boolean; music?: number; reminders?: boolean } = {};
+      const captured: { music?: number } = {};
 
       const Consumer = () => {
-        captured.haptics = useHapticsEnabled();
         captured.music = useMusicPreference();
-        captured.reminders = useTaskReminders();
         return <View />;
       };
 
@@ -189,9 +184,7 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
         render(<Consumer />);
       });
 
-      expect(captured.haptics).toBe(false);
       expect(captured.music).toBe(2);
-      expect(captured.reminders).toBe(false);
     });
 
     it("falls back to DEFAULT_SETTINGS when storage is empty", async () => {
@@ -319,7 +312,7 @@ describe("Store Hydration from Legacy Storage Shapes", () => {
 
       const restoredPayload = {
         notifications: { taskReminders: false },
-        hapticsEnabled: true, // Should be true now from restore
+        hapticsEnabled: true,
         musicPreference: 5,
       };
       await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(restoredPayload));

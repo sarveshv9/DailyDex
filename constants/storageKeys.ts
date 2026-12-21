@@ -29,8 +29,6 @@ export const STORAGE_KEYS = {
   PROFILE_SETUP_COMPLETE: "@zen_profile_setup_complete",
 } as const;
 
-export type StorageKey = typeof STORAGE_KEYS[keyof typeof STORAGE_KEYS];
-
 export const TIMER_STORAGE_KEY = STORAGE_KEYS.ACTIVE_TIMER;
 export const ROUTINE_STORAGE_KEY = STORAGE_KEYS.ROUTINE;
 export const TASKS_STORAGE_KEY = STORAGE_KEYS.TASKS;

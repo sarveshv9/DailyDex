@@ -11,10 +11,3 @@ export interface UserStats {
   bestStreak: number;
   history: Record<string, DailyStats>;
 }
-
-export interface WeeklyStatItem {
-  dateStr: string;
-  dayOfWeek: string;
-  tasks: number;
-  focusMinutes: number;
-}

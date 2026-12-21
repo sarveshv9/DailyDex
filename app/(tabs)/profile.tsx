@@ -327,7 +327,7 @@ export default function ProfileScreen() {
           />
         }
       >
-        {/* Header Row */}
+
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.screenTitle}>Profile</Text>
@@ -335,7 +335,6 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Profile Hero Card */}
         <ProfileCard
           userProfile={user}
           isEditingProfile={isEditingProfile}
@@ -345,7 +344,6 @@ export default function ProfileScreen() {
           onOpenEditModal={() => setEditProfileModalOpen(true)}
         />
 
-        {/* App Configuration & Settings Section */}
         <SettingsSection
           theme={theme}
           onOpenThemeModal={() => setThemeModalOpen(true)}
@@ -355,7 +353,6 @@ export default function ProfileScreen() {
           handleResetTasks={handleResetTasks}
         />
 
-        {/* Reset / Log Out */}
         <Pressable
           style={({ pressed }) => [
             styles.logoutButton,
@@ -373,7 +370,6 @@ export default function ProfileScreen() {
         <View style={{ height: 40 }} />
       </Animated.ScrollView>
 
-      {/* -------------------- Modals & Sheets -------------------- */}
       <SettingModal
         visible={editProfileModalOpen}
         onClose={() => setEditProfileModalOpen(false)}

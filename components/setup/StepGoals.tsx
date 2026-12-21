@@ -858,7 +858,7 @@ export function StepGoals({
                             >
                                 Weekly preview
                             </Text>
-                            {/* 7-column weekly strip */}
+
                             <View style={styles.dayTabsRow}>
                                 {([1, 2, 3, 4, 5, 6, 0] as DayIndex[]).map((d) => {
                                     const active = selectedDayTab === d;
@@ -908,7 +908,6 @@ export function StepGoals({
                                 })}
                             </View>
 
-                            {/* Ghost preview for selected day */}
                             <G2View
                                 style={[
                                     styles.dayPreviewBox,
@@ -959,7 +958,6 @@ export function StepGoals({
                             </G2View>
                         </G2View>
 
-                        {/* Per-goal suggestion list */}
                         {draft.goals.map((goal) => {
                             const taskAccent = getTaskAccent(theme, goal.imageKey || goal.title);
                             const accentColor = taskAccent.text;

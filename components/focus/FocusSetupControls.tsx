@@ -40,7 +40,7 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
 
   return (
     <View style={styles.setupSection}>
-      {/* Segmented Mode Selector */}
+
       <View style={styles.segmentWrapper}>
         <CrossPlatformSegmentedControl
           values={["Free Timer", "Pomodoro"]}
@@ -75,7 +75,6 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
             <Text style={styles.sectionLabel}>How long?</Text>
           </View>
 
-          {/* Quick Duration Pills */}
           <View style={styles.durationPillsRow}>
             {durationOptions.map((d) => {
               const isSelected = selectedDuration === d.value;
@@ -109,7 +108,6 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
             })}
           </View>
 
-          {/* Standardized 56px Primary Action Button */}
           <PressableScale
             testID="focus-start-timer-btn"
             onPress={onStartFreeTimer}
@@ -146,7 +144,6 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
             </Text>
           </G2View>
 
-          {/* Standardized 56px Primary Action Button */}
           <PressableScale
             onPress={onStartPomodoro}
             haptic="medium"

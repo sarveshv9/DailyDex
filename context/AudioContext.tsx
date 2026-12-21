@@ -43,7 +43,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
           playsInSilentMode: true,
         });
       } catch {
-        // Ignore silent-mode setup failures on unsupported platforms
+
       }
     };
     setupAudio();
@@ -56,7 +56,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
         try {
           soundRef.current.remove();
         } catch {
-          // Ignore unmount cleanup error
+
         }
       }
     };
@@ -113,7 +113,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
         current.pause();
         current.remove();
       } catch {
-        // Ignore unload error
+
       }
     });
   }, [rampVolume]);
@@ -130,7 +130,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
         soundRef.current.pause();
         soundRef.current.remove();
       } catch {
-        // Ignore unload error
+
       }
       soundRef.current = null;
     }
@@ -143,7 +143,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
         try {
           (player as { volume: number }).volume = 0;
         } catch {
-          // Ignore if player volume is read-only
+
         }
       }
       player.play();

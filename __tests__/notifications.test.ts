@@ -124,7 +124,7 @@ describe("notifications", () => {
       time: "00:02",
       task: "Late Check",
       description: "",
-      daysOfWeek: [0], // Sunday 00:02 -> Saturday (6) 23:57
+      daysOfWeek: [0],
     };
 
     await scheduleRoutineNotifications([item]);
@@ -134,7 +134,7 @@ describe("notifications", () => {
     expect(countdownNotif.trigger).toEqual(
       expect.objectContaining({
         type: "weekly",
-        weekday: 7, // Saturday (6 + 1)
+        weekday: 7,
         hour: 23,
         minute: 57,
       })

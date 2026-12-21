@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
     Platform,
     Pressable,
@@ -134,7 +134,7 @@ export function StepReview({
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                {/* Split 2-Column Wake & Sleep Hero Card */}
+
                 <G2View
                     style={[
                         styles.anchorSummary,
@@ -162,7 +162,7 @@ export function StepReview({
                         style={styles.anchorGradient}
                     >
                         <View style={styles.anchorSplitRow}>
-                            {/* Wake Column */}
+
                             <View style={styles.anchorCol}>
                                 <View style={styles.anchorColHeader}>
                                     <Ionicons
@@ -195,7 +195,6 @@ export function StepReview({
                                 </Text>
                             </View>
 
-                            {/* Central Awake-Hours Pill */}
                             <View
                                 style={[
                                     styles.awakePill,
@@ -216,7 +215,6 @@ export function StepReview({
                                 </Text>
                             </View>
 
-                            {/* Sleep Column */}
                             <View style={[styles.anchorCol, { alignItems: "flex-end" }]}>
                                 <View style={styles.anchorColHeader}>
                                     <Ionicons

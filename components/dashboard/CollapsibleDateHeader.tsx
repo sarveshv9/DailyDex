@@ -536,7 +536,7 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
             style={[styles.wrapper, { borderBottomColor: theme.colors.border }]}
             {...panResponder.panHandlers}
         >
-            {/* Persistent S M T W T F S Header Row */}
+
             <View style={[styles.weekdayRow, { paddingHorizontal: horizontalPadding }]}>
                 {DAY_HEADERS.map((label, idx) => {
                     const isWeekend = idx === 0 || idx === 6;
@@ -558,9 +558,8 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                 })}
             </View>
 
-            {/* Collapsible 1-Row Week Strip / 4-Row Continuous Week Grid Container */}
             <Animated.View style={[styles.animatedBody, animatedContainerStyle]}>
-                {/* 4-Row Continuous Week Grid (always rendered underneath to prevent highlight flicker) */}
+
                 <View
                     style={styles.pagerLayer}
                     pointerEvents={isExpanded ? 'auto' : 'none'}
@@ -586,7 +585,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                     />
                 </View>
 
-                {/* Week Strip (sits on top only when collapsed) */}
                 <Animated.View
                     style={[
                         styles.collapsedLayer,
@@ -617,7 +615,6 @@ export const CollapsibleDateHeader: React.FC<CollapsibleDateHeaderProps> = memo(
                 </Animated.View>
             </Animated.View>
 
-            {/* Teams-style Drag Handle Pill */}
             <View {...handlePanResponder.panHandlers}>
                 <Pressable
                     onPress={() => triggerToggle(!isExpanded)}

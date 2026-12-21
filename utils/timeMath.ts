@@ -9,13 +9,6 @@ export function calculateRemainingSeconds(
   return Math.max(0, Math.ceil((targetEndTime - now) / 1000));
 }
 
-export function formatSecondsToMMSS(totalSeconds: number): string {
-  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-  const minutes = Math.floor(safeSeconds / 60);
-  const seconds = safeSeconds % 60;
-  return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-}
-
 export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
   const h = Math.floor(minutes / 60);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -212,7 +212,7 @@ export function StepActivityVariation({
 
                 {mode === "ask" && (
                     <View style={styles.askStack}>
-                        {/* Current Schedule Summary Card */}
+
                         <G2View
                             style={[
                                 styles.summaryCard,
@@ -301,7 +301,6 @@ export function StepActivityVariation({
                             </LinearGradient>
                         </G2View>
 
-                        {/* Full-width Tactile Option Cards */}
                         <Pressable
                             onPress={() => {
                                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

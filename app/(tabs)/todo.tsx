@@ -194,7 +194,7 @@ const TaskItemComponent = ({
       accessibilityRole="button"
       accessibilityLabel={`${task.text}, ${task.category === "today" ? "Today priority" : "Later"}, ${task.completed ? "completed" : "not completed"}. Tap to edit, long press to delete.`}
     >
-      {/* Tactile Checkbox */}
+
       <AnimatedCheckbox
         checked={task.completed}
         onToggle={handleToggle}
@@ -203,7 +203,6 @@ const TaskItemComponent = ({
         accessibilityLabel={task.completed ? "Mark incomplete" : "Mark complete"}
       />
 
-      {/* Task Content */}
       <View style={styles.taskContentCol}>
         <View style={styles.taskTextRow}>
           <View style={styles.strikeContainer}>
@@ -224,7 +223,6 @@ const TaskItemComponent = ({
           </View>
         </View>
 
-        {/* Priority & Category Tag Row */}
         <View style={styles.taskMetaRow}>
           <View
             style={[
@@ -258,7 +256,6 @@ const TaskItemComponent = ({
         </View>
       </View>
 
-      {/* Action Buttons: Focus Timer & Discreet Options/Edit */}
       <View style={styles.taskActionsRow}>
         {!task.completed && (
           <ActiveTimerBadge
@@ -287,7 +284,6 @@ const TaskItemComponent = ({
           />
         )}
 
-        {/* Discreet Edit / Options icon */}
         <Pressable
           style={styles.iconActionButton}
           onPress={(e) => {
@@ -376,10 +372,9 @@ const TaskModalInner = ({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 16 }}
             >
-            {/* Top Handle */}
+
             <View style={styles.sheetHandle} />
 
-            {/* Header */}
             <View style={styles.modalHeaderRow}>
               <View>
                 <Text style={styles.modalHeaderTitle}>
@@ -405,7 +400,6 @@ const TaskModalInner = ({
               </Pressable>
             </View>
 
-            {/* Task Text Input */}
             <G2View style={styles.modalInputWrapper}>
               <TextInput
                 style={styles.modalInput}
@@ -434,7 +428,6 @@ const TaskModalInner = ({
               )}
             </G2View>
 
-            {/* Category Chips */}
             <Text style={styles.modalSectionLabel}>Priority & Timeline</Text>
             <View style={styles.categoryChipsRow}>
               <Pressable
@@ -502,7 +495,6 @@ const TaskModalInner = ({
               </Pressable>
             </View>
 
-            {/* Primary Action Button - 48px height, 16px border radius */}
             <Pressable
               style={({ pressed }) => [
                 styles.modalSaveButton,
@@ -520,7 +512,6 @@ const TaskModalInner = ({
               </Text>
             </Pressable>
 
-            {/* Delete Task Button if editing an existing task */}
             {task && onDeleteTask && (
               <Pressable
                 style={({ pressed }) => [
@@ -650,7 +641,7 @@ const TodoHeaderComponent = ({
 
   return (
     <View style={styles.heroHeader}>
-      {/* Title & Action */}
+
       <View style={styles.headerTitleRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Tasks</Text>
@@ -677,7 +668,6 @@ const TodoHeaderComponent = ({
         )}
       </View>
 
-      {/* Category Filter Tabs */}
       <View style={styles.filterTabsRow} accessibilityRole="tablist">
         {(
           [
@@ -697,7 +687,6 @@ const TodoHeaderComponent = ({
         ))}
       </View>
 
-      {/* Quick-Add Inline Input */}
       <View
         style={[styles.quickAddBar, isInputFocused && styles.quickAddBarFocused]}
       >
@@ -1059,7 +1048,6 @@ export default function TodoScreen() {
         />
       </KeyboardAvoidingView>
 
-      {/* ── 3. Add / Edit Task Modal ── */}
       <TaskModal
         visible={modalVisible}
         task={editingTask}

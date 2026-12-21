@@ -113,10 +113,9 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
           end={theme.gradients.direction.end}
           style={styles.focusCardInner}
         >
-          {/* Specular top rim highlight in dark mode */}
+
           {isDarkMode && <View style={styles.specularRim} pointerEvents="none" />}
 
-          {/* Top: Icon (tap to complete when task present) + Name + Description + Duration / Focus Timer */}
           <View style={styles.focusTopRow}>
             {(() => {
               const iconCircle = (
@@ -240,7 +239,6 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
             </View>
           </View>
 
-          {/* Dynamic Active Task Progress Indicator */}
           {hasActiveTask && (
             <View
               style={styles.progressSection}
@@ -265,7 +263,6 @@ const FocusHeroCardComponent: React.FC<FocusHeroCardProps> = ({
             </View>
           )}
 
-          {/* Main Action Pill Button */}
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel="View daily flow"

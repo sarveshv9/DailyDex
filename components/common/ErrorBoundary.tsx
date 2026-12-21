@@ -124,7 +124,7 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
 
   return (
     <View style={[styles.container, shared.centeredContainer, { backgroundColor: colors.background }]}>
-      {/* Ambient background glow ring */}
+
       <View
         pointerEvents="none"
         style={[
@@ -147,7 +147,7 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
           },
         ]}
       >
-        {/* Glowing Icon Header */}
+
         <G2View
           style={[
             shared.iconTile,
@@ -167,7 +167,6 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
           />
         </G2View>
 
-        {/* Title & Description */}
         <Text
           style={[
             styles.title,
@@ -194,7 +193,6 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
           Zen encountered an unexpected issue. Don&apos;t worry, your routines and data are safely stored.
         </Text>
 
-        {/* Action Buttons */}
         <View style={styles.actionGroup}>
           <Pressable
             onPress={onReset}
@@ -249,7 +247,6 @@ function ErrorFallbackView({ error, errorInfo, onReset }: ErrorFallbackProps) {
           </Pressable>
         </View>
 
-        {/* Technical Error Accordion */}
         {error && (
           <View style={[styles.detailsContainer, { marginTop: spacing.lg }]}>
             <Pressable

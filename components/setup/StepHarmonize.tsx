@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -193,7 +193,7 @@ export function StepHarmonize({
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Focal Summary Banner */}
+
                 <G2View
                     style={[
                         styles.bannerCard,
@@ -272,7 +272,6 @@ export function StepHarmonize({
                     </LinearGradient>
                 </G2View>
 
-                {/* Structured Before -> After Time Comparison Cards */}
                 <View style={styles.issuesList}>
                     {comparisonRows.map((row) => (
                         <G2View

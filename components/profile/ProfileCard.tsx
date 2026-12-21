@@ -172,7 +172,7 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
 
   return (
     <G2View style={styles.cardContainer}>
-      {/* Top Action Affordance */}
+
       <Pressable
         style={({ pressed }) => [
           styles.editButton,
@@ -190,7 +190,6 @@ export function ProfileCard<T extends ProfileUserData = ProfileUserData>({
         />
       </Pressable>
 
-      {/* Edit Mode Content */}
       <View style={styles.editModeContainer}>
         <Text style={styles.inputSectionLabel}>Quick Edit</Text>
 

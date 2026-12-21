@@ -1086,7 +1086,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                         animated: false,
                     });
                 } catch {
-                    // Ignore if list not yet measured
+
                 }
 
                 if (anchorSettleTimerRef.current) clearTimeout(anchorSettleTimerRef.current);
@@ -1140,7 +1140,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                     animated,
                 });
             } catch {
-                // Ignore if list not yet measured
+
             }
         },
         [dateIndexMap, baseDay, routineIndex]
@@ -1177,7 +1177,7 @@ export const AgendaView: React.FC<AgendaViewProps> = memo(({
                 animated: pending.animated,
             });
         } catch {
-            // Ignore if list not yet measured
+
         }
     }, [sections, dateIndexMap]);
 

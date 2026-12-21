@@ -74,7 +74,7 @@ interface PokemonMascotConfig {
 
 const POKEMON_MASCOTS: PokemonMascotConfig[] = [
     {
-        id: 1, // Bulbasaur - Top Left
+        id: 1,
         name: "Bulbasaur",
         size: Math.round(104 * SCALE),
         left: Math.round(10 * SCALE),
@@ -83,7 +83,7 @@ const POKEMON_MASCOTS: PokemonMascotConfig[] = [
         borderColor: "#74D7B8",
     },
     {
-        id: 6, // Charizard - Top Right
+        id: 6,
         name: "Charizard",
         size: Math.round(116 * SCALE),
         right: Math.round(8 * SCALE),
@@ -92,7 +92,7 @@ const POKEMON_MASCOTS: PokemonMascotConfig[] = [
         borderColor: "#FFB3A8",
     },
     {
-        id: 25, // Pikachu - Center Hero
+        id: 25,
         name: "Pikachu",
         size: Math.round(120 * SCALE),
         left: (STAGE_WIDTH - Math.round(120 * SCALE)) / 2 - 2,
@@ -101,7 +101,7 @@ const POKEMON_MASCOTS: PokemonMascotConfig[] = [
         borderColor: "#FFD85B",
     },
     {
-        id: 7, // Squirtle - Mid Left
+        id: 7,
         name: "Squirtle",
         size: Math.round(104 * SCALE),
         left: Math.round(12 * SCALE),
@@ -110,7 +110,7 @@ const POKEMON_MASCOTS: PokemonMascotConfig[] = [
         borderColor: "#9CCFFF",
     },
     {
-        id: 143, // Snorlax - Mid Right
+        id: 143,
         name: "Snorlax",
         size: Math.round(110 * SCALE),
         right: Math.round(10 * SCALE),
@@ -119,7 +119,7 @@ const POKEMON_MASCOTS: PokemonMascotConfig[] = [
         borderColor: "#A9DCDC",
     },
     {
-        id: 94, // Gengar - Bottom Center
+        id: 94,
         name: "Gengar",
         size: Math.round(108 * SCALE),
         left: (STAGE_WIDTH - Math.round(108 * SCALE)) / 2 + Math.round(8 * SCALE),
@@ -239,7 +239,7 @@ export function PokemonWelcome({
 
     return (
         <View style={[styles.container, { backgroundColor: bgColor }]}>
-            {/* 1:1 Pixel-Accurate SVG Background: No distortion, true circles, seamless edges */}
+
             <Svg
                 pointerEvents="none"
                 style={StyleSheet.absoluteFill}
@@ -247,10 +247,9 @@ export function PokemonWelcome({
                 height={SCREEN_HEIGHT}
                 viewBox={`0 0 ${SCREEN_WIDTH} ${SCREEN_HEIGHT}`}
             >
-                {/* Red Top Half Filling Edge-to-Edge */}
+
                 <Path d={redPath} fill="#F9343D" />
 
-                {/* Dark Charcoal Separator Arc (Extends past screen boundaries) */}
                 <Path
                     d={blackArcPath}
                     fill="none"
@@ -258,7 +257,6 @@ export function PokemonWelcome({
                     strokeWidth={18}
                 />
 
-                {/* Top-Right */}
                 <PokeballWatermark
                     cx={SCREEN_WIDTH * 0.82}
                     cy={SCREEN_HEIGHT * 0.07}
@@ -271,7 +269,6 @@ export function PokemonWelcome({
                     ringR={27}
                 />
 
-                {/* Top-Left */}
                 <PokeballWatermark
                     cx={SCREEN_WIDTH * 0.07}
                     cy={SCREEN_HEIGHT * 0.14}
@@ -284,7 +281,6 @@ export function PokemonWelcome({
                     ringR={18}
                 />
 
-                {/* Mid-Left */}
                 <PokeballWatermark
                     cx={SCREEN_WIDTH * 0.09}
                     cy={SCREEN_HEIGHT * 0.57}
@@ -297,7 +293,6 @@ export function PokemonWelcome({
                     ringR={19}
                 />
 
-                {/* Mid-Right */}
                 <PokeballWatermark
                     cx={SCREEN_WIDTH * 0.90}
                     cy={SCREEN_HEIGHT * 0.63}
@@ -310,7 +305,6 @@ export function PokemonWelcome({
                     ringR={21}
                 />
 
-                {/* Bottom-Left (plain disc) */}
                 <PokeballWatermark
                     cx={SCREEN_WIDTH * 0.11}
                     cy={SCREEN_HEIGHT * 0.89}
@@ -320,7 +314,6 @@ export function PokemonWelcome({
                     detail={false}
                 />
 
-                {/* Bottom-Right (plain disc) */}
                 <PokeballWatermark
                     cx={SCREEN_WIDTH * 0.91}
                     cy={SCREEN_HEIGHT * 0.91}
@@ -332,7 +325,6 @@ export function PokemonWelcome({
 
             </Svg>
 
-            {/* Top Navigation: 5 Quick Steps & Skip All */}
             <View style={styles.topNav}>
                 <G2View style={styles.stepBadge}>
                     <Text style={styles.stepBadgeText}>5 Quick Steps</Text>
@@ -350,14 +342,12 @@ export function PokemonWelcome({
                 </Pressable>
             </View>
 
-            {/* Hero Headline */}
             <View style={styles.heroCopy}>
                 <Text style={styles.title}>
                     Welcome! Want to get on{"\n"}good terms with your{"\n"}daily routine?
                 </Text>
             </View>
 
-            {/* Perfectly Circular Center Pokéball Button */}
             <View
                 pointerEvents="none"
                 style={[
@@ -396,7 +386,6 @@ export function PokemonWelcome({
                 </View>
             </View>
 
-            {/* Scattered Pokémon Stage */}
             <View
                 style={[
                     styles.centerStage,
@@ -406,7 +395,7 @@ export function PokemonWelcome({
                 ]}
             >
                 <View style={[styles.constellationCard, { width: STAGE_WIDTH, height: STAGE_HEIGHT }]}>
-                    {/* Decorative Star Sparkles */}
+
                     <Text pointerEvents="none" style={[styles.sparkle, styles.sparkleCoral]}>
                         ✦
                     </Text>
@@ -417,7 +406,6 @@ export function PokemonWelcome({
                         ✦
                     </Text>
 
-                    {/* 6 Scattered Big Pokémon Badges */}
                     {POKEMON_MASCOTS.map((mascot) => (
                         <MascotBadge
                             key={mascot.id}
@@ -429,7 +417,6 @@ export function PokemonWelcome({
                 </View>
             </View>
 
-            {/* Bottom Call To Action */}
             <View style={styles.bottomBar}>
                 <Pressable
                     style={({ pressed }) => [

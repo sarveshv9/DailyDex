@@ -1,14 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Animated,
   Dimensions,
-  GestureResponderEvent,
   Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   PanResponder,
-  PanResponderGestureState,
   Platform,
   Pressable,
   ScrollView,
@@ -39,7 +37,7 @@ import { DaysOfWeekPicker, DurationPicker, IconPickerModal, SubtaskList } from "
 import { DecisionModalHost } from "../ui/DecisionModal";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
-import { formatDuration } from "../../hooks/useRoutineTaskForm";
+import { formatDuration } from "../../utils/timeMath";
 import { getTaskAccent } from "../../constants/categoryColors";
 import { G2View, AnimatedG2View } from "../ui/G2View";
 
@@ -127,11 +125,10 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
 
   return (
     <>
-      {/* ── Draggable Header Zone ── */}
+
           <View {...headerPanResponder.panHandlers} style={styles.headerSection}>
             <View style={styles.handle} />
 
-            {/* Top Navigation Row */}
             <View style={styles.topActionsRow}>
               <TouchableOpacity
                 style={styles.circleBtn}
@@ -141,7 +138,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <Ionicons name="close" size={20} color={theme.colors.text} />
               </TouchableOpacity>
 
-              {/* Time Range Pill Header */}
               <G2View style={styles.timeRangePill}>
                 <Ionicons name="time-outline" size={13} color={taskColor} style={{ marginRight: 5 }} />
                 <Text style={styles.timeRangeText}>{getDisplayTime()}</Text>
@@ -157,9 +153,8 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               />
             </View>
 
-            {/* ── Hero Ritual Card: Icon Ring + Editable Title ── */}
             <View style={styles.heroRow}>
-              {/* Icon Ring Button */}
+
               <TouchableOpacity
                 style={[
                   styles.heroIconRing,
@@ -186,7 +181,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 </View>
               </TouchableOpacity>
 
-              {/* Title & Subtle Category Hint */}
               <View style={styles.heroTitleWrap}>
                 <TextInput
                   style={styles.heroTitleInput}
@@ -212,9 +206,8 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               </View>
             </View>
 
-            {/* ── Sleek Interactive Pills Row ── */}
             <View style={styles.pillsRow}>
-              {/* Time Pill */}
+
               <Pressable
                 style={[
                   styles.controlPill,
@@ -247,7 +240,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 />
               </Pressable>
 
-              {/* Duration Pill */}
               <Pressable
                 style={[
                   styles.controlPill,
@@ -280,7 +272,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 />
               </Pressable>
 
-              {/* Repeat Pill */}
               <Pressable
                 style={[
                   styles.controlPill,
@@ -313,7 +304,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 />
               </Pressable>
 
-              {/* Icon Palette Pill */}
               <Pressable
                 style={[styles.controlPill, styles.iconPillFlex]}
                 onPress={() => {
@@ -327,7 +317,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               </Pressable>
             </View>
 
-            {/* ── Accordion: Inline Time Picker ── */}
             {activeAccordion === "time" && (
               <Reanimated.View
                 entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
@@ -341,14 +330,13 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               </Reanimated.View>
             )}
 
-            {/* ── Accordion: Duration Stepper & Presets ── */}
             {activeAccordion === "duration" && (
               <Reanimated.View
                 entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
                 layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.duration.normal)}
                 style={styles.accordionContainer}
               >
-                {/* Stepper */}
+
                 <View style={styles.stepperRow}>
                   <TouchableOpacity
                     style={styles.stepperBtn}
@@ -371,7 +359,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   </TouchableOpacity>
                 </View>
 
-                {/* Preset Chips */}
                 <DurationPicker
                   selectedDuration={editedTask.duration || 30}
                   onChange={(dur) => setEditedTask((prev) => ({ ...prev, duration: dur }))}
@@ -380,7 +367,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               </Reanimated.View>
             )}
 
-            {/* ── Accordion: Repeat Schedule ── */}
             {activeAccordion === "repeat" && (
               <Reanimated.View
                 entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
@@ -393,7 +379,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   activeColor={taskColor}
                 />
 
-                {/* Quick Presets */}
                 <View style={styles.repeatPresetRow}>
                   {[
                     { label: "Daily", days: [0, 1, 2, 3, 4, 5, 6] },
@@ -435,7 +420,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
             )}
           </View>
 
-          {/* ── Scrollable Body Section ── */}
           <View style={{ flex: 1 }}>
             <ScrollView
               style={styles.bodyScroll}
@@ -445,7 +429,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               onScroll={handleScroll}
               scrollEventThrottle={16}
             >
-              {/* ── Subtasks Card ── */}
+
               <Reanimated.View
                 layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.duration.normal)}
                 style={styles.card}
@@ -473,7 +457,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 />
               </Reanimated.View>
 
-              {/* ── Notes / Intention Card ── */}
               <Card style={styles.card}>
                 <View style={styles.cardHeaderRow}>
                   <View style={styles.cardTitleWithIcon}>
@@ -497,7 +480,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               <View style={{ height: 20 }} />
             </ScrollView>
 
-            {/* ── Bottom Action Controls ── */}
             <View
               style={[
                 styles.bottomBar,
@@ -548,9 +530,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
             </View>
           </View>
 
-          {/* ══════════════════════════════════════════════════════════
-              ICON PICKER MODAL (CATEGORIZED 50+ ICONS)
-             ══════════════════════════════════════════════════════════ */}
           {showIconPicker && (
             <IconPickerModal
               visible={showIconPicker}
@@ -563,7 +542,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               }}
             />
           )}
-        
+
     </>
   );
 });
@@ -581,19 +560,15 @@ const TaskModal: React.FC<TaskModalProps> = ({
   const styles = useMemo(() => getCachedStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const [slideAnim] = useState(() => new Animated.Value(SCREEN_HEIGHT));
-  const latestTaskToSaveRef = useRef<RoutineItem | null>(null);
 
   const closeAndSave = useCallback((taskToSave?: RoutineItem) => {
-    if (taskToSave) {
-      latestTaskToSaveRef.current = taskToSave;
-    }
     Animated.timing(slideAnim, {
       toValue: SCREEN_HEIGHT,
       duration: 180,
       useNativeDriver: true,
     }).start(() => {
-      if (latestTaskToSaveRef.current && onSaveTask) {
-        onSaveTask(latestTaskToSaveRef.current);
+      if (taskToSave && onSaveTask) {
+        onSaveTask(taskToSave);
       }
       onClose();
     });
@@ -609,25 +584,6 @@ const TaskModal: React.FC<TaskModalProps> = ({
     });
   }, [slideAnim, onClose]);
 
-  const handlePanResponderMove = useCallback((_: GestureResponderEvent, gestureState: PanResponderGestureState) => {
-    if (gestureState.dy > 0) {
-      slideAnim.setValue(gestureState.dy);
-    }
-  }, [slideAnim]);
-
-  const handlePanResponderRelease = useCallback((_: GestureResponderEvent, gestureState: PanResponderGestureState) => {
-    if (gestureState.dy > 90 || gestureState.vy > 0.9) {
-      closeAndSave();
-    } else {
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        tension: 90,
-        friction: 12,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [closeAndSave, slideAnim]);
-
   const headerPanResponder = useMemo(
     () =>
       Platform.OS === "web"
@@ -635,8 +591,23 @@ const TaskModal: React.FC<TaskModalProps> = ({
         : PanResponder.create({
             onStartShouldSetPanResponder: () => true,
             onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dy) > 10,
-            onPanResponderMove: handlePanResponderMove,
-            onPanResponderRelease: handlePanResponderRelease,
+            onPanResponderMove: (_, gestureState) => {
+              if (gestureState.dy > 0) {
+                slideAnim.setValue(gestureState.dy);
+              }
+            },
+            onPanResponderRelease: (_, gestureState) => {
+              if (gestureState.dy > 90 || gestureState.vy > 0.9) {
+                closeAndSave();
+              } else {
+                Animated.spring(slideAnim, {
+                  toValue: 0,
+                  tension: 90,
+                  friction: 12,
+                  useNativeDriver: true,
+                }).start();
+              }
+            },
           }),
     [slideAnim, closeAndSave]
   );

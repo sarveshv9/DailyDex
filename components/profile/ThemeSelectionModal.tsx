@@ -136,8 +136,7 @@ export function ThemeSelectionModal({
             title="Appearance"
         >
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-                
-                {/* Mode Toggles */}
+
                 <G2View style={styles.togglesContainer}>
                     <View style={styles.toggleRow}>
                         <View style={styles.toggleLabelGroup}>
@@ -158,7 +157,6 @@ export function ThemeSelectionModal({
                     </View>
                 </G2View>
 
-                {/* Theme List from Central Registry */}
                 <Text style={styles.sectionTitle}>Themes</Text>
                 <G2View style={styles.listContainer}>
                     {themeNames.map((tName, index) => {
@@ -198,7 +196,7 @@ export function ThemeSelectionModal({
                                             </View>
                                         ) : null}
                                     </G2View>
-                                    
+
                                     <View style={styles.themeInfo}>
                                         <Text style={[styles.themeLabel, isApplied && { color: currentTheme.colors.primaryText, fontFamily: currentTheme.fonts.bold }]}>
                                             {preset.label}
@@ -216,8 +214,7 @@ export function ThemeSelectionModal({
                             </View>
                         );
                     })}
-                    
-                    {/* Custom Themes in List */}
+
                     {Object.entries(customThemes).map(([id, config]) => {
                         const isApplied = baseActiveTheme === `custom_${id}`;
                         const accent = config.accentHex || config.primaryColor;
@@ -239,12 +236,12 @@ export function ThemeSelectionModal({
                                         ]}
                                     >
                                         <G2View style={[styles.dot, { backgroundColor: accent }]}>
-                                            <Image 
-                                                source={{ uri: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${config.pokemonId}.png` }} 
-                                                style={styles.dotSprite} resizeMode="contain" 
+                                            <Image
+                                                source={{ uri: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${config.pokemonId}.png` }}
+                                                style={styles.dotSprite} resizeMode="contain"
                                             />
                                         </G2View>
-                                        
+
                                         <View style={styles.themeInfo}>
                                             <Text style={[styles.themeLabel, isApplied && { color: currentTheme.colors.primaryText, fontFamily: currentTheme.fonts.bold }]}>
                                                 {config.name || "Custom"}
@@ -272,11 +269,10 @@ export function ThemeSelectionModal({
                         );
                     })}
 
-                    {/* Custom Theme Builder */}
                     <View style={styles.separator} />
                     {!showCustomForm ? (
-                        <Pressable 
-                            style={styles.addCustomButton} 
+                        <Pressable
+                            style={styles.addCustomButton}
                             onPress={() => {
                                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                                 setShowCustomForm(true);
@@ -296,7 +292,6 @@ export function ThemeSelectionModal({
                                 </Pressable>
                             </View>
 
-                            {/* Live Preview Card with Guaranteed Contrast */}
                             <G2View style={[styles.previewCard, { borderColor: previewTheme.colors.border, backgroundColor: previewTheme.colors.surface }]}>
                                 <G2View style={[styles.previewAvatar, { backgroundColor: previewTheme.colors.primarySoft }]}>
                                     {previewSprite ? (
@@ -322,7 +317,6 @@ export function ThemeSelectionModal({
                                 </View>
                             </G2View>
 
-                            {/* Search Input */}
                             <Text style={styles.inputLabel}>Search Pokémon</Text>
                             <G2View style={styles.searchRow}>
                                 <Ionicons name="search-outline" size={18} color={currentTheme.colors.textSecondary} />
@@ -336,8 +330,7 @@ export function ThemeSelectionModal({
                                     autoCorrect={false}
                                 />
                             </G2View>
-                            
-                            {/* Custom Hex */}
+
                             <Text style={[styles.inputLabel, { marginTop: currentTheme.spacing.md }]}>Custom Hex Color (Optional)</Text>
                             <TextInput
                                 style={[styles.input, cCustomHex.match(/^#[0-9A-Fa-f]{6}$/) && { borderColor: previewTheme.colors.primary, borderWidth: 2 }]}
@@ -349,8 +342,8 @@ export function ThemeSelectionModal({
                             />
 
                             <View style={styles.customFormActions}>
-                                <Pressable 
-                                    style={[styles.customFormBtnSave, { backgroundColor: previewTheme.colors.primary }, !previewId && { opacity: 0.4 }]} 
+                                <Pressable
+                                    style={[styles.customFormBtnSave, { backgroundColor: previewTheme.colors.primary }, !previewId && { opacity: 0.4 }]}
                                     onPress={handleSaveCustom}
                                     disabled={!previewId}
                                 >

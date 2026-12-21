@@ -1,4 +1,4 @@
-import React, { createContext, ReactNode, useContext, useEffect, useMemo } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo } from "react";
 import { Platform, UIManager } from 'react-native';
 import { useThemeStore, computeTheme, CustomThemeConfig } from '../stores/themeStore';
 import { Theme, ThemeName } from '../styles/shared';

@@ -13,14 +13,14 @@ describe("parseRoutineDescription", () => {
         expect(blocks[0]).toMatchObject({
             task: "WFH",
             time: "09:00 AM",
-            duration: 540, // 9 hours
+            duration: 540,
             imageKey: "deep_work",
         });
 
         expect(blocks[1]).toMatchObject({
             task: "Gym",
             time: "08:00 PM",
-            duration: 150, // 2h 30m
+            duration: 150,
             imageKey: "gym",
         });
 

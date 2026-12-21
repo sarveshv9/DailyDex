@@ -26,13 +26,9 @@ import {
   guessRoutineIconKey,
 } from "../../utils/utils";
 import { TimePicker } from "../ui/TimePicker";
-import { DaysOfWeekPicker, DurationPicker, IconPickerModal } from "../forms";
+import { DaysOfWeekPicker, DAYS_OF_WEEK, DurationPicker, DURATION_PRESETS, IconPickerModal } from "../forms";
 import { DecisionModalHost } from "../ui/DecisionModal";
-import {
-  DAYS_OF_WEEK,
-  DURATION_PRESETS,
-  formatDuration,
-} from "../../hooks/useRoutineTaskForm";
+import { formatDuration } from "../../utils/timeMath";
 import { G2View, AnimatedG2View } from "../ui/G2View";
 
 export interface TaskFormProps {
@@ -335,10 +331,9 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
           style={[styles.sheet, { transform: [{ translateY: slideAnim }] }]}
           testID="task-form-content"
         >
-          {/* ── Drag Handle ── */}
+
           <View style={styles.handle} />
 
-          {/* ── Minimal Header ── */}
           <View style={styles.header}>
             <Pressable
               onPress={onClose}
@@ -367,14 +362,13 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
             </Pressable>
           </View>
 
-          {/* ── Scrollable Body ── */}
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* ── Subtle Inspiration Bar (New Task only) ── */}
+
             {!isEditing && (
               <View style={styles.inspirationSection}>
                 <Text style={styles.inspirationLabel}>
@@ -407,13 +401,10 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
               </View>
             )}
 
-            {/* ══════════════════════════════════════════════════════════
-                MODE A: EDITING AN EXISTING TASK
-               ══════════════════════════════════════════════════════════ */}
             {isEditing ? (
               <G2View style={styles.taskCard}>
                 <View style={styles.taskInputRow}>
-                  {/* Tap icon circle to choose any custom icon */}
+
                   <Pressable
                     style={styles.iconCircle}
                     onPress={() => {
@@ -445,7 +436,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   />
                 </View>
 
-                {/* Pill Controls */}
                 <View style={styles.pillsRow}>
                   <Pressable
                     style={[
@@ -508,7 +498,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   </Pressable>
                 </View>
 
-                {/* Time Picker Accordion */}
                 {editActivePicker === "time" && (
                   <View style={styles.accordionBox}>
                     <TimePicker
@@ -518,7 +507,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   </View>
                 )}
 
-                {/* Duration Picker Accordion */}
                 {editActivePicker === "duration" && (
                   <View style={styles.accordionBox}>
                     <DurationPicker
@@ -529,7 +517,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   </View>
                 )}
 
-                {/* Repeat Days */}
                 <View style={styles.repeatRow}>
                   <DaysOfWeekPicker
                     selectedDays={formData.daysOfWeek ?? []}
@@ -538,7 +525,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   />
                 </View>
 
-                {/* Notes Input */}
                 <TextInput
                   style={styles.notesInput}
                   value={formData.description}
@@ -548,7 +534,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   multiline
                 />
 
-                {/* Save for this date only */}
                 {isEditing && (formData.daysOfWeek?.length ?? 0) > 0 && onSaveInstance && (
                   <Pressable
                     style={({ pressed }) => [
@@ -567,7 +552,7 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
               </G2View>
             ) : (
               <View style={styles.stackedList}>
-                {/* Consecutive Sequence summary pill if more than 1 task */}
+
                 {sequenceSummary && (
                   <G2View style={styles.sequenceSummaryBar}>
                     <Ionicons name="sparkles" size={14} color={theme.colors.primary} />
@@ -583,9 +568,9 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
 
                   return (
                     <G2View key={item.id} style={styles.taskCard}>
-                      {/* Top Row: Icon + Task Title + Delete */}
+
                       <View style={styles.taskInputRow}>
-                        {/* Tap icon circle to pick ANY icon */}
+
                         <Pressable
                           style={styles.iconCircle}
                           onPress={() => {
@@ -633,9 +618,8 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                         )}
                       </View>
 
-                      {/* Pill Controls: Time & Duration */}
                       <View style={styles.pillsRow}>
-                        {/* Time Pill */}
+
                         <Pressable
                           style={[
                             styles.controlPill,
@@ -668,7 +652,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                           />
                         </Pressable>
 
-                        {/* Duration Pill */}
                         <Pressable
                           style={[
                             styles.controlPill,
@@ -701,7 +684,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                           />
                         </Pressable>
 
-                        {/* Repeat Pill (shows on EVERY task) */}
                         <Pressable
                           style={[
                             styles.controlPill,
@@ -743,7 +725,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                         </Pressable>
                       </View>
 
-                      {/* Expandable Time Picker */}
                       {item.activePicker === "time" && (
                         <View style={styles.accordionBox}>
                           <TimePicker
@@ -753,7 +734,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                         </View>
                       )}
 
-                      {/* Expandable Duration Presets */}
                       {item.activePicker === "duration" && (
                         <View style={styles.accordionBox}>
                           <View style={styles.durPresetRow}>
@@ -786,7 +766,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                         </View>
                       )}
 
-                      {/* Expandable Repeat Days */}
                       {item.activePicker === "repeat" && (
                         <View style={styles.accordionBox}>
                           <View style={styles.repeatRow}>
@@ -821,7 +800,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                             })}
                           </View>
 
-                          {/* Quick Presets for Days */}
                           <View style={styles.repeatPresetRow}>
                             {[
                               { label: "Daily", days: [0, 1, 2, 3, 4, 5, 6] },
@@ -861,7 +839,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
                   );
                 })}
 
-                {/* ── "+ Add another ritual" button ── */}
                 <Pressable
                   style={({ pressed }) => [
                     styles.addAnotherCardBtn,
@@ -883,9 +860,6 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
             <View style={{ height: 40 }} />
           </ScrollView>
 
-          {/* ══════════════════════════════════════════════════════════
-              ICON PICKER MODAL (FOR ANY CUSTOM RITUAL)
-             ══════════════════════════════════════════════════════════ */}
           <IconPickerModal
             visible={!!iconPickerTarget}
             onClose={() => setIconPickerTarget(null)}

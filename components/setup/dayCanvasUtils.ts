@@ -164,39 +164,3 @@ export function buildDayCanvasSlots(
     const freeMinutes = Math.max(0, totalWakingMinutes - scheduledMinutes);
     return { slots, totalWakingMinutes, scheduledMinutes, freeMinutes };
 }
-
-export function suggestDefaultRange(
-    shortcut: ActivityShortcut,
-    existingBlocks: ParsedDayBlock[],
-    wakeTime: string,
-    sleepTime: string
-): { startTime: string; endTime: string } {
-    const wakeMin = parseToMinutes(wakeTime);
-    const totalWaking = getWakingWindowMinutes(wakeTime, sleepTime);
-    const duration = Math.min(shortcut.defaultDuration, Math.max(30, totalWaking - 30));
-
-    if (shortcut.preferredStartHour24 !== undefined) {
-        const prefMin = shortcut.preferredStartHour24 * 60;
-        const offset = (prefMin - wakeMin + 1440) % 1440;
-        if (offset >= 0 && offset + duration <= totalWaking) {
-            const startTime = formatMinutesToTime(wakeMin + offset);
-            return { startTime, endTime: computeEndTime(startTime, duration) };
-        }
-    }
-
-    const { slots } = buildDayCanvasSlots(existingBlocks, wakeTime, sleepTime);
-    const firstGap = slots.find((s) => s.type === "gap" && s.duration >= 30);
-    if (firstGap && firstGap.type === "gap") {
-        const dur = Math.min(duration, firstGap.duration);
-        return {
-            startTime: firstGap.startTime,
-            endTime: computeEndTime(firstGap.startTime, dur),
-        };
-    }
-
-    const fallbackStart = formatMinutesToTime(wakeMin + 30);
-    return {
-        startTime: fallbackStart,
-        endTime: computeEndTime(fallbackStart, duration),
-    };
-}

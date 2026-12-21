@@ -138,7 +138,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
         </View>
       </G2View>
 
-      {/* Primary Action Button */}
       <PressableScale
         onPress={primaryButtonAction}
         haptic="medium"
@@ -155,7 +154,6 @@ const FocusCompletionCardComponent: React.FC<FocusCompletionCardProps> = ({
         <Text style={styles.primaryActionButtonText}>{primaryButtonText}</Text>
       </PressableScale>
 
-      {/* Secondary Action Button */}
       <PressableScale
         onPress={secondaryButtonAction}
         haptic="light"

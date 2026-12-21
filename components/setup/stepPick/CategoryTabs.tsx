@@ -1,4 +1,3 @@
-import React from "react";
 import {
     Pressable,
     ScrollView,
@@ -48,7 +47,7 @@ export function CategoryTabs({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
             >
-                {/* Search Icon Button at the start */}
+
                 <Pressable
                     onPress={() => {
                         Haptics.selectionAsync();
