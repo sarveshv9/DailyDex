@@ -3,12 +3,19 @@ import React, { useState } from "react";
 import {
   StyleSheet,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppHaptics } from "../../hooks/useAppHaptics";
 import type { SubTask } from "../../types/task";
+import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
+import { PressableScale } from "../ui/PressableScale";
 
 export interface SubtaskListProps {
   subtasks: SubTask[];
@@ -23,6 +30,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
 }) => {
   const { theme } = useTheme();
   const { light, selection } = useAppHaptics();
+  const reduceMotion = useReducedMotion();
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
   const highlightColor = activeColor || theme.colors.primary;
 
@@ -62,23 +70,24 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
   return (
     <View style={styles.container}>
       {subtasks.map((st) => (
-        <View key={st.id} style={styles.subtaskRow}>
-          <TouchableOpacity
-            style={[
-              styles.checkbox,
-              { borderColor: theme.colors.border },
-              st.completed && {
-                backgroundColor: highlightColor,
-                borderColor: highlightColor,
-              },
-            ]}
-            onPress={() => handleToggle(st.id)}
-            hitSlop={8}
-          >
-            {st.completed && (
-              <Ionicons name="checkmark" size={14} color={theme.colors.onPrimary} />
-            )}
-          </TouchableOpacity>
+        <Animated.View
+          key={st.id}
+          entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
+          layout={
+            reduceMotion
+              ? undefined
+              : LinearTransition.springify().damping(20).stiffness(240)
+          }
+          style={styles.subtaskRow}
+        >
+          <AnimatedCheckbox
+            checked={st.completed}
+            onToggle={() => handleToggle(st.id)}
+            color={highlightColor}
+            ringColor={theme.colors.border}
+            checkColor={theme.colors.onPrimary}
+            size={22}
+          />
 
           <TextInput
             style={[
@@ -96,9 +105,10 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
             onChangeText={(t) => handleEditTitle(st.id, t)}
           />
 
-          <TouchableOpacity
+          <PressableScale
+            scaleTo={0.88}
             onPress={() => handleRemove(st.id)}
-            style={styles.deleteBtn}
+            contentStyle={styles.deleteBtn}
             hitSlop={8}
           >
             <Ionicons
@@ -106,8 +116,8 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
               size={16}
               color={theme.colors.textSecondary}
             />
-          </TouchableOpacity>
-        </View>
+          </PressableScale>
+        </Animated.View>
       ))}
 
       <View style={styles.inputRow}>
@@ -128,8 +138,9 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           onSubmitEditing={handleAdd}
           returnKeyType="done"
         />
-        <TouchableOpacity
-          style={[
+        <PressableScale
+          scaleTo={0.9}
+          contentStyle={[
             styles.addBtn,
             { backgroundColor: highlightColor },
             !newSubtaskTitle.trim() && { opacity: 0.5 },
@@ -138,7 +149,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           disabled={!newSubtaskTitle.trim()}
         >
           <Ionicons name="add" size={20} color={theme.colors.onPrimary} />
-        </TouchableOpacity>
+        </PressableScale>
       </View>
     </View>
   );

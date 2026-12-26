@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -12,10 +12,10 @@ import Animated, {
 import { MOTION } from '../../constants/motion';
 import { Theme } from '../../styles/shared';
 import { useTheme } from '../../context/ThemeContext';
-import * as Haptics from '../../utils/haptics';
 import { RoutineItem, ICON_MAP, formatDuration, isWakeupOrSleep } from '../../utils/utils';
 import { themeTokens } from '../../constants/themeTokens';
 import { AnimatedCheckbox } from '../ui/AnimatedCheckbox';
+import { PressableScale } from '../ui/PressableScale';
 
 import { getTaskAccent } from '../../constants/categoryColors';
 import { G2View } from "../ui/G2View";
@@ -61,8 +61,35 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
 }) => {
   const { theme, isDarkMode } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
 
   const routineData = item;
+  const shouldPulse = isCurrentOrNext && !routineData.completed && !reduceMotion;
+  const haloProgress = useSharedValue(0);
+
+  useEffect(() => {
+    if (shouldPulse) {
+      haloProgress.value = withRepeat(
+        withTiming(1, {
+          duration: MOTION.duration.breath / 2,
+          easing: MOTION.easing.easeInOut,
+        }),
+        -1,
+        true
+      );
+    } else {
+      cancelAnimation(haloProgress);
+      haloProgress.value = 0;
+    }
+    return () => {
+      cancelAnimation(haloProgress);
+    };
+  }, [shouldPulse, haloProgress]);
+
+  const haloAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: 0.14 + haloProgress.value * 0.24,
+    transform: [{ scale: 1 + haloProgress.value * 0.12 }],
+  }));
   const isWakeupSleep = isWakeupOrSleep(routineData);
   const effectiveChain = isWakeupSleep ? 'none' : chainPosition;
 
@@ -142,6 +169,19 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           />
 
           <View style={styles.nodeHaloWrapper}>
+            {isCurrentOrNext && !routineData.completed && (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    borderRadius: (NODE_SIZE + 8) / 2,
+                    backgroundColor: categorySwatch.fill,
+                  },
+                  haloAnimatedStyle,
+                ]}
+              />
+            )}
             <View
               style={[
                 styles.nodeCircle,
@@ -200,15 +240,16 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           />
         </View>
 
-        <Pressable
-          style={({ pressed }) => [
+        <PressableScale
+          scaleTo={0.985}
+          haptic={onPress ? "light" : "none"}
+          style={{ flex: 1 }}
+          contentStyle={[
             styles.contentPressable,
             routineData.completed && styles.contentCompleted,
-            pressed && onPress && { opacity: 0.82, transform: [{ scale: 0.985 }] },
           ]}
           onPress={() => {
             if (onPress) {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onPress();
             }
           }}
@@ -263,7 +304,7 @@ const TimelineEventCardComponent: React.FC<TimelineEventCardProps> = ({
           <Text style={styles.metaText} numberOfLines={1}>
             {subtitleText}
           </Text>
-        </Pressable>
+        </PressableScale>
       </View>
     </View>
   );

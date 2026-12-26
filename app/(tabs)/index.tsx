@@ -384,12 +384,10 @@ function HomeScreen() {
   }, [currentTaskItem, setThemeName, themeName, isAutoTheme, isLoading, isReady]);
 
   const handleOpenTimeline = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/routine" as any);
   }, [router]);
 
   const handleOpenFocus = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (currentTaskItem) {
       router.push({
         pathname: "/focus" as any,
@@ -403,7 +401,6 @@ function HomeScreen() {
   }, [currentTaskItem, router]);
 
   const handlePressUpcoming = useCallback((task: RoutineItem) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedTask(task);
     setModalVisible(true);
   }, []);
@@ -414,7 +411,6 @@ function HomeScreen() {
   }, []);
 
   const handleStartSetup = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push("/setup");
   }, [router]);
 
@@ -533,13 +529,11 @@ function HomeScreen() {
   );
 
   const handleOpenTasks = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push("/(tabs)/todo" as any);
   }, [router]);
 
   const handleOpenFocusForTodo = useCallback(
     (task: Task) => {
-      Haptics.rigidAsync();
       router.push({
         pathname: "/focus" as any,
         params: {

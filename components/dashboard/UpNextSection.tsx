@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useMemo } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  FadeInDown,
+  LinearTransition,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { getTaskAccent } from "../../constants/categoryColors";
 import { MOTION } from "../../constants/motion";
 import { Theme, getSharedStyles } from "../../styles/shared";
@@ -10,6 +14,7 @@ import { hexToRgba } from "../../utils/color";
 import { getRoutineIcon, RoutineItem } from "../../utils/utils";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
 import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -61,12 +66,11 @@ const UpNextRowComponent = ({
   const handlePress = useCallback(() => onPress(task), [onPress, task]);
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.upNextCard,
-        task.completed && styles.upNextCardCompleted,
-        pressed && { opacity: 0.82, transform: [{ scale: 0.985 }] },
-      ]}
+    <PressableScale
+      scaleTo={0.985}
+      haptic="light"
+      style={task.completed && styles.upNextCardCompleted}
+      contentStyle={styles.upNextCard}
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${task.task} at ${formatTaskTime(task.time)}${
@@ -126,7 +130,7 @@ const UpNextRowComponent = ({
         <Ionicons name="time-outline" size={12} color={hue.text} />
         <Text style={[styles.timeBadgeText, { color: hue.text }]}>{formatTaskTime(task.time)}</Text>
       </G2View>
-    </Pressable>
+    </PressableScale>
   );
 };
 
@@ -175,6 +179,11 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
                   ? undefined
                   : FadeInDown.duration(MOTION.duration.normal).delay(idx * 50)
               }
+              layout={
+                reduceMotion
+                  ? undefined
+                  : LinearTransition.springify().damping(20).stiffness(240)
+              }
             >
               <UpNextRow
                 task={task}
@@ -201,11 +210,12 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
               You have finished all scheduled rituals for today. Take time to
               relax, breathe, and recharge.
             </Text>
-            <Pressable
+            <PressableScale
               accessibilityRole="button"
               accessibilityLabel="View full routine timeline"
-              style={styles.emptyActionButton}
+              contentStyle={styles.emptyActionButton}
               onPress={onOpenRoutineTimeline}
+              haptic="soft"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons
@@ -214,7 +224,7 @@ const UpNextSectionComponent: React.FC<UpNextSectionProps> = ({
                 color={theme.colors.primaryText}
               />
               <Text style={styles.emptyActionText}>View Full Timeline</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </G2View>
       )}

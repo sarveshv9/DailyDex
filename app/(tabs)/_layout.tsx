@@ -265,9 +265,6 @@ function CustomTabBar({
               const isFocused = state.index === index;
 
               const onPress = () => {
-                if (!isFocused) {
-                  haptics.light();
-                }
                 const event = emitter.emit({
                   type: 'tabPress',
                   target: route.key,

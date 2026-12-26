@@ -151,6 +151,7 @@ interface SettingSwitchItemProps {
   subtext?: string;
   value: boolean;
   onValueChange: (val: boolean) => void;
+  haptic?: boolean;
   isLast?: boolean;
 }
 
@@ -162,6 +163,7 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
     subtext,
     value,
     onValueChange,
+    haptic = true,
     isLast = false,
   }) => {
     const styles = React.useMemo(() => getStyles(theme), [theme]);
@@ -173,7 +175,9 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
             pressed && { backgroundColor: theme.colors.surfaceMuted },
           ]}
           onPress={() => {
-            Haptics.selectionAsync();
+            if (haptic) {
+              Haptics.selectionAsync();
+            }
             onValueChange(!value);
           }}
           accessibilityRole="switch"
@@ -220,6 +224,7 @@ const SettingSwitchItem: React.FC<SettingSwitchItemProps> = React.memo(
           <AppSwitch
             value={value}
             onValueChange={onValueChange}
+            haptic={haptic}
             trackColor={{
               false: theme.colors.switchTrackOff,
               true: theme.colors.primary,
@@ -299,6 +304,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           text="Haptic Feedback"
           subtext="Tactile vibrations on tap"
           value={settings.hapticsEnabled}
+          haptic={false}
           onValueChange={async (val) => {
             await setHapticsEnabled(val);
             if (val) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

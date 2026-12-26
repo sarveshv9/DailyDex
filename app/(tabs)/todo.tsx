@@ -19,15 +19,21 @@ import { FlashList } from "@shopify/flash-list";
 import Animated, {
   Easing,
   Extrapolation,
+  FadeIn,
+  FadeOut,
   interpolate,
+  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../context/ThemeContext";
+import { MOTION } from "../../constants/motion";
 import { TASKS_STORAGE_KEY, STORAGE_KEYS } from "../../constants/storageKeys";
 import { useTimerStore } from "../../stores/timerStore";
 import { showDialog } from "../../stores/dialogStore";
@@ -36,6 +42,7 @@ import { ActiveTimerBadge } from "../../components/common/ActiveTimerBadge";
 import { EmptyState as SharedEmptyState } from "../../components/ui/EmptyState";
 import { AnimatedCheckbox } from "../../components/ui/AnimatedCheckbox";
 import { Chip } from "../../components/ui/Chip";
+import { PressableScale } from "../../components/ui/PressableScale";
 import { TodoSkeleton } from "../../components/ui/SkeletonBox";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme } from "../../styles/shared";
@@ -182,11 +189,9 @@ const TaskItemComponent = ({
   }, [onDelete, task.id]);
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.taskCard,
-        pressed && { transform: [{ scale: 0.985 }] },
-      ]}
+    <PressableScale
+      scaleTo={0.985}
+      contentStyle={styles.taskCard}
       onPress={handleEditPress}
       onLongPress={handleDeletePress}
       delayLongPress={450}
@@ -265,8 +270,9 @@ const TaskItemComponent = ({
             badgeStyle={styles.activeTimerBadge}
             textStyle={styles.activeTimerText}
             fallback={
-              <Pressable
-                style={styles.timerActionButton}
+              <PressableScale
+                scaleTo={0.9}
+                contentStyle={styles.timerActionButton}
                 onPress={(e) => {
                   e.stopPropagation();
                   handleOpenFocus();
@@ -279,13 +285,14 @@ const TaskItemComponent = ({
                   size={18}
                   color={theme.colors.primaryText}
                 />
-              </Pressable>
+              </PressableScale>
             }
           />
         )}
 
-        <Pressable
-          style={styles.iconActionButton}
+        <PressableScale
+          scaleTo={0.9}
+          contentStyle={styles.iconActionButton}
           onPress={(e) => {
             e.stopPropagation();
             handleEditPress();
@@ -298,9 +305,9 @@ const TaskItemComponent = ({
             size={16}
             color={theme.colors.textSecondary}
           />
-        </Pressable>
+        </PressableScale>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 };
 
@@ -325,7 +332,12 @@ const TaskModalInner = ({
   onClose,
   theme,
   isDarkMode,
-}: Omit<TaskModalProps, "visible">) => {
+  backdropStyle,
+  sheetStyle,
+}: Omit<TaskModalProps, "visible"> & {
+  backdropStyle?: any;
+  sheetStyle?: any;
+}) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
   const [taskText, setTaskText] = useState(task ? task.text : "");
   const [category, setCategory] = useState<TaskCategory>(
@@ -350,10 +362,11 @@ const TaskModalInner = ({
 
   return (
     <View style={styles.modalBackdrop}>
-      <View
+      <Animated.View
         style={[
           StyleSheet.absoluteFill,
           { backgroundColor: theme.colors.scrim },
+          backdropStyle,
         ]}
       />
 
@@ -362,9 +375,9 @@ const TaskModalInner = ({
         style={styles.modalKeyboardAvoid}
       >
         <Pressable style={styles.modalOverlayDismiss} onPress={onClose}>
-          <Pressable
-            style={styles.modalCard}
-            onPress={(e) => e.stopPropagation()}
+          <Animated.View
+            style={[styles.modalCard, sheetStyle]}
+            onStartShouldSetResponder={() => true}
           >
             <ScrollView
               bounces={false}
@@ -495,11 +508,10 @@ const TaskModalInner = ({
               </Pressable>
             </View>
 
-            <Pressable
-              style={({ pressed }) => [
-                styles.modalSaveButton,
-                pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-              ]}
+            <PressableScale
+              scaleTo={0.98}
+              haptic="none"
+              contentStyle={styles.modalSaveButton}
               onPress={handleSave}
             >
               <Ionicons
@@ -510,14 +522,13 @@ const TaskModalInner = ({
               <Text style={styles.modalSaveButtonText}>
                 {task ? "Update Task" : "Save Task"}
               </Text>
-            </Pressable>
+            </PressableScale>
 
             {task && onDeleteTask && (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.modalDeleteButton,
-                  pressed && { opacity: 0.8 },
-                ]}
+              <PressableScale
+                scaleTo={0.98}
+                haptic="none"
+                contentStyle={styles.modalDeleteButton}
                 onPress={() => {
                   onClose();
                   onDeleteTask(task.id);
@@ -529,10 +540,10 @@ const TaskModalInner = ({
                   color={themeTokens.colors.danger}
                 />
                 <Text style={styles.modalDeleteButtonText}>Delete Task</Text>
-              </Pressable>
+              </PressableScale>
             )}
             </ScrollView>
-          </Pressable>
+          </Animated.View>
         </Pressable>
       </KeyboardAvoidingView>
     </View>
@@ -549,24 +560,90 @@ const TaskModal = ({
   theme,
   isDarkMode,
 }: TaskModalProps) => {
-  if (!visible) return null;
+  const reducedMotion = useReducedMotion();
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [isExiting, setIsExiting] = useState(false);
+  const [lastTask, setLastTask] = useState<Task | null>(task);
+
+  if (task !== lastTask && visible) {
+    setLastTask(task);
+  }
+
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible && prevVisible && !reducedMotion) {
+      setIsExiting(true);
+    } else if (visible && isExiting) {
+      setIsExiting(false);
+    }
+  }
+
+  const backdropOpacity = useSharedValue(visible ? 1 : 0);
+  const sheetTranslateY = useSharedValue(visible ? 0 : 420);
+
+  useEffect(() => {
+    if (visible) {
+      backdropOpacity.value = 0;
+      sheetTranslateY.value = reducedMotion ? 0 : 420;
+      backdropOpacity.value = withTiming(1, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeOut,
+      });
+      if (!reducedMotion) {
+        sheetTranslateY.value = withSpring(0, MOTION.spring.snappy);
+      }
+    } else if (isExiting) {
+      backdropOpacity.value = withTiming(0, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeInOut,
+      });
+      sheetTranslateY.value = withTiming(
+        420,
+        {
+          duration: MOTION.duration.fast,
+          easing: MOTION.easing.easeInOut,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(setIsExiting)(false);
+          }
+        }
+      );
+    }
+  }, [visible, isExiting, backdropOpacity, sheetTranslateY, reducedMotion]);
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }));
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: sheetTranslateY.value }],
+  }));
+
+  const showModal = visible || isExiting;
+  if (!showModal) return null;
+
+  const activeTask = visible ? task : lastTask;
 
   return (
     <Modal
-      visible={visible}
+      visible={showModal}
       transparent
-      animationType="fade"
+      animationType="none"
+      statusBarTranslucent
       onRequestClose={onClose}
     >
       <TaskModalInner
-        key={task?.id ?? "new"}
-        task={task}
+        key={activeTask?.id ?? "new"}
+        task={activeTask}
         defaultCategory={defaultCategory}
         onSave={onSave}
         onDeleteTask={onDeleteTask}
         onClose={onClose}
         theme={theme}
         isDarkMode={isDarkMode}
+        backdropStyle={backdropStyle}
+        sheetStyle={sheetStyle}
       />
       <DecisionModalHost />
     </Modal>
@@ -627,6 +704,7 @@ const TodoHeaderComponent = ({
   isDarkMode,
 }: TodoHeaderProps) => {
   const styles = useMemo(() => getStyles(theme, isDarkMode), [theme, isDarkMode]);
+  const reduceMotion = useReducedMotion();
   const [quickInputText, setQuickInputText] = useState("");
   const [isInputFocused, setIsInputFocused] = useState(false);
   const quickInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -651,20 +729,27 @@ const TodoHeaderComponent = ({
         </View>
 
         {completedCount > 0 && (
-          <Pressable
-            style={styles.clearDoneBtn}
-            onPress={onClearCompleted}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Clear completed tasks"
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.fast)}
+            exiting={reduceMotion ? undefined : FadeOut.duration(MOTION.duration.instant)}
           >
-            <Ionicons
-              name="trash-outline"
-              size={14}
-              color={theme.colors.primaryText}
-            />
-            <Text style={styles.clearDoneBtnText}>Clear done</Text>
-          </Pressable>
+            <PressableScale
+              scaleTo={0.95}
+              haptic="soft"
+              contentStyle={styles.clearDoneBtn}
+              onPress={onClearCompleted}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Clear completed tasks"
+            >
+              <Ionicons
+                name="trash-outline"
+                size={14}
+                color={theme.colors.primaryText}
+              />
+              <Text style={styles.clearDoneBtnText}>Clear done</Text>
+            </PressableScale>
+          </Animated.View>
         )}
       </View>
 
@@ -714,26 +799,40 @@ const TodoHeaderComponent = ({
           maxLength={240}
         />
         {quickInputText.length > 0 && (
-          <Pressable
-            style={styles.quickAddClearBtn}
-            onPress={() => setQuickInputText("")}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Clear input"
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.instant)}
+            exiting={reduceMotion ? undefined : FadeOut.duration(MOTION.duration.instant)}
           >
-            <Ionicons name="close-circle" size={18} color={theme.colors.textSecondary} />
-          </Pressable>
+            <PressableScale
+              scaleTo={0.9}
+              haptic="soft"
+              contentStyle={styles.quickAddClearBtn}
+              onPress={() => setQuickInputText("")}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Clear input"
+            >
+              <Ionicons name="close-circle" size={18} color={theme.colors.textSecondary} />
+            </PressableScale>
+          </Animated.View>
         )}
         {quickInputText.trim().length > 0 && (
-          <Pressable
-            style={styles.quickAddSubmitBtn}
-            onPress={handleSubmit}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Add task"
+          <Animated.View
+            entering={reduceMotion ? undefined : FadeIn.duration(MOTION.duration.instant)}
+            exiting={reduceMotion ? undefined : FadeOut.duration(MOTION.duration.instant)}
           >
-            <Ionicons name="arrow-up" size={18} color={theme.colors.onPrimary} />
-          </Pressable>
+            <PressableScale
+              scaleTo={0.9}
+              haptic="none"
+              contentStyle={styles.quickAddSubmitBtn}
+              onPress={handleSubmit}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Add task"
+            >
+              <Ionicons name="arrow-up" size={18} color={theme.colors.onPrimary} />
+            </PressableScale>
+          </Animated.View>
         )}
       </View>
     </View>

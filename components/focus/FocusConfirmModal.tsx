@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useMemo } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { themeTokens } from "../../constants/themeTokens";
 import { getSharedStyles, Theme } from "../../styles/shared";
 import * as Haptics from "../../utils/haptics";
+import { AnimatedDialog } from "../ui/AnimatedDialog";
 import { G2View } from "../ui/G2View";
 
 export interface FocusConfirmModalProps {
@@ -27,22 +28,13 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
   const styles = useMemo(() => getStyles(theme), [theme]);
 
   return (
-    <Modal
+    <AnimatedDialog
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      backdropColor={theme.colors.scrim}
+      overlayStyle={styles.modalOverlay}
     >
-      <View style={styles.modalOverlay}>
-        <Pressable
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.scrim },
-          ]}
-          onPress={onClose}
-        />
-
-        <G2View style={styles.modalCard}>
+      <G2View style={styles.modalCard}>
           <View
             style={[
               styles.modalIconCircle,
@@ -182,8 +174,7 @@ const FocusConfirmModalComponent: React.FC<FocusConfirmModalProps> = ({
             )}
           </View>
         </G2View>
-      </View>
-    </Modal>
+    </AnimatedDialog>
   );
 };
 

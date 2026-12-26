@@ -110,7 +110,6 @@ export default function ProfileScreen() {
   }, [loadProfileData, settings.hapticsEnabled]);
 
   const handleBackup = async () => {
-    if (settings.hapticsEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
       const keys = (await AsyncStorage.getAllKeys()).filter(isAllowedBackupKey);
       const items = await AsyncStorage.multiGet(keys);
@@ -144,7 +143,6 @@ export default function ProfileScreen() {
   };
 
   const handleRestore = () => {
-    if (settings.hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRestoreModalOpen(true);
   };
 
@@ -162,8 +160,6 @@ export default function ProfileScreen() {
   };
 
   const handleResetTasks = async () => {
-    if (settings.hapticsEnabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
     const performReset = async () => {
       try {
         const data = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);

@@ -111,7 +111,7 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
           <PressableScale
             testID="focus-start-timer-btn"
             onPress={onStartFreeTimer}
-            haptic="medium"
+            haptic="none"
             accessibilityRole="button"
             accessibilityLabel={`Begin focus session for ${Math.round(
               selectedDuration / 60
@@ -146,7 +146,7 @@ const FocusSetupControlsComponent: React.FC<FocusSetupControlsProps> = ({
 
           <PressableScale
             onPress={onStartPomodoro}
-            haptic="medium"
+            haptic="none"
             accessibilityRole="button"
             accessibilityLabel="Begin Pomodoro cycle"
             style={styles.primaryActionWrap}

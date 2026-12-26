@@ -3,8 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -19,6 +17,7 @@ import { scheduleRoutineNotifications } from "../../utils/notifications";
 import { parseAndValidateBackupPayload } from "../../utils/storageBackup";
 import { RoutineItem } from "../../utils/utils";
 import { ROUTINE_STORAGE_KEY } from "../../constants/storageKeys";
+import { AnimatedDialog } from "../ui/AnimatedDialog";
 import { DecisionModalHost } from "../ui/DecisionModal";
 
 interface RestoreModalProps {
@@ -119,18 +118,13 @@ export function RestoreModal({
   };
 
   return (
-    <Modal
+    <AnimatedDialog
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      overlayStyle={styles.overlay}
     >
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.card}>
+      <View style={styles.card}>
           <View style={styles.header}>
             <View style={styles.iconCircle}>
               <Ionicons
@@ -197,8 +191,7 @@ export function RestoreModal({
           </View>
         </View>
         {visible && <DecisionModalHost />}
-      </KeyboardAvoidingView>
-    </Modal>
+    </AnimatedDialog>
   );
 }
 

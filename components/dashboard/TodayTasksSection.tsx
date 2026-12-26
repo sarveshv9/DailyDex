@@ -1,15 +1,25 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import {
   Keyboard,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { MOTION } from "../../constants/motion";
 import { themeTokens } from "../../constants/themeTokens";
 import { Theme, getSharedStyles } from "../../styles/shared";
@@ -17,6 +27,7 @@ import { hexToRgba } from "../../utils/color";
 import { Task } from "../../app/(tabs)/todo";
 import { AnimatedCheckbox } from "../ui/AnimatedCheckbox";
 import { G2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 export interface TodayTasksSectionProps {
   tasks: Task[];
@@ -50,6 +61,28 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
     return todayTasks.filter((t) => t.completed).length;
   }, [todayTasks]);
 
+  const badgeScale = useSharedValue(1);
+  const prevCompletedRef = useRef(completedCount);
+
+  useEffect(() => {
+    if (prevCompletedRef.current !== completedCount) {
+      prevCompletedRef.current = completedCount;
+      if (!reduceMotion) {
+        badgeScale.value = withSequence(
+          withTiming(1.12, {
+            duration: MOTION.duration.instant,
+            easing: MOTION.easing.easeOut,
+          }),
+          withSpring(1, MOTION.spring.tactile)
+        );
+      }
+    }
+  }, [completedCount, reduceMotion, badgeScale]);
+
+  const badgeAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: badgeScale.value }],
+  }));
+
   const displayedTasks = useMemo(() => {
     const pending = todayTasks.filter((t) => !t.completed);
     const completed = todayTasks.filter((t) => t.completed);
@@ -80,23 +113,27 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
         <View style={styles.headerTitleGroup}>
           <Text style={styles.sectionLabel}>Today&apos;s intentions</Text>
           {todayTasks.length > 0 && (
-            <G2View style={styles.counterBadge}>
-              <Text style={styles.counterBadgeText}>
-                {completedCount}/{todayTasks.length}
-              </Text>
-            </G2View>
+            <Animated.View style={badgeAnimStyle}>
+              <G2View style={styles.counterBadge}>
+                <Text style={styles.counterBadgeText}>
+                  {completedCount}/{todayTasks.length}
+                </Text>
+              </G2View>
+            </Animated.View>
           )}
         </View>
 
-        <Pressable
+        <PressableScale
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={onOpenTasks}
+          haptic="soft"
+          scaleTo={0.95}
           accessibilityRole="button"
           accessibilityLabel="View all tasks"
-          style={({ pressed }) => [styles.viewAllButton, pressed && { opacity: 0.7 }]}
+          contentStyle={styles.viewAllButton}
         >
           <Text style={styles.viewAllText}>See all →</Text>
-        </Pressable>
+        </PressableScale>
       </View>
 
       <G2View style={styles.contentContainer}>
@@ -111,7 +148,19 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             {displayedTasks.map((task, index) => {
               const isLast = index === displayedTasks.length - 1 && remainingCount <= 0;
               return (
-                <View key={task.id}>
+                <Animated.View
+                  key={task.id}
+                  entering={
+                    reduceMotion
+                      ? undefined
+                      : FadeIn.duration(MOTION.duration.fast)
+                  }
+                  layout={
+                    reduceMotion
+                      ? undefined
+                      : LinearTransition.springify().damping(20).stiffness(240)
+                  }
+                >
                   <View style={styles.taskRow}>
                     <AnimatedCheckbox
                       testID={`task-checkbox-${task.id}`}
@@ -148,37 +197,35 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
                     </Text>
 
                     {!task.completed && onOpenFocusForTask && (
-                      <Pressable
+                      <PressableScale
                         testID={`task-timer-${task.id}`}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         onPress={() => onOpenFocusForTask(task)}
+                        haptic="light"
+                        scaleTo={0.9}
                         accessibilityRole="button"
                         accessibilityLabel={`Start focus timer for ${task.text}`}
-                        style={({ pressed }) => [
-                          styles.timerButton,
-                          pressed && { opacity: 0.7 },
-                        ]}
+                        contentStyle={styles.timerButton}
                       >
                         <Ionicons
                           name="timer-outline"
                           size={18}
                           color={theme.colors.primaryText}
                         />
-                      </Pressable>
+                      </PressableScale>
                     )}
                   </View>
                   {!isLast && <View style={styles.divider} />}
-                </View>
+                </Animated.View>
               );
             })}
 
             {remainingCount > 0 && (
-              <Pressable
+              <PressableScale
                 onPress={onOpenTasks}
-                style={({ pressed }) => [
-                  styles.moreRow,
-                  pressed && { opacity: 0.7 },
-                ]}
+                haptic="soft"
+                scaleTo={0.98}
+                contentStyle={styles.moreRow}
               >
                 <Text style={styles.moreText}>
                   +{remainingCount} more {remainingCount === 1 ? "intention" : "intentions"} in Tasks
@@ -188,7 +235,7 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
                   size={14}
                   color={theme.colors.textSecondary}
                 />
-              </Pressable>
+              </PressableScale>
             )}
           </View>
         )}
@@ -221,21 +268,29 @@ const TodayTasksSectionComponent: React.FC<TodayTasksSectionProps> = ({
             maxLength={140}
           />
           {newText.trim().length > 0 && (
-            <Pressable
-              testID="today-tasks-quick-add-submit"
-              onPress={handleSubmit}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              style={({ pressed }) => [
-                styles.quickAddSubmit,
-                pressed && { opacity: 0.8 },
-              ]}
+            <Animated.View
+              entering={
+                reduceMotion ? undefined : FadeIn.duration(MOTION.duration.instant)
+              }
+              exiting={
+                reduceMotion ? undefined : FadeOut.duration(MOTION.duration.instant)
+              }
             >
-              <Ionicons
-                name="arrow-up"
-                size={16}
-                color={theme.colors.onPrimary}
-              />
-            </Pressable>
+              <PressableScale
+                testID="today-tasks-quick-add-submit"
+                onPress={handleSubmit}
+                haptic="light"
+                scaleTo={0.9}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                contentStyle={styles.quickAddSubmit}
+              >
+                <Ionicons
+                  name="arrow-up"
+                  size={16}
+                  color={theme.colors.onPrimary}
+                />
+              </PressableScale>
+            </Animated.View>
           )}
         </View>
       </G2View>

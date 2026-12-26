@@ -60,7 +60,7 @@ const FocusActiveControlsComponent: React.FC<FocusActiveControlsProps> = ({
         <PressableScale
           testID="focus-play-pause-btn"
           onPress={onToggleTimer}
-          haptic="medium"
+          haptic="none"
           accessibilityRole="button"
           accessibilityLabel={isActive ? "Pause focus timer" : "Resume focus timer"}
           style={styles.pillFlex}

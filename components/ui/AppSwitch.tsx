@@ -28,6 +28,7 @@ export interface AppSwitchProps {
   };
   thumbColor?: string;
   disabled?: boolean;
+  haptic?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }
@@ -38,6 +39,7 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
   trackColor,
   thumbColor = themeTokens.colors.white,
   disabled = false,
+  haptic = true,
   style,
   accessibilityLabel,
 }) => {
@@ -55,7 +57,9 @@ export const AppSwitch: React.FC<AppSwitchProps> = ({
 
   const handlePress = () => {
     if (disabled) return;
-    selection();
+    if (haptic) {
+      selection();
+    }
     onValueChange(!value);
   };
 

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useSettingsStore } from "../stores/settingsStore";
 import * as Haptics from "../utils/haptics";
 import { ImpactFeedbackStyle, NotificationFeedbackType } from "../utils/haptics";
@@ -62,19 +62,36 @@ export function useAppHaptics() {
     }, 140);
   }, [isEnabled, notification, soft]);
 
-  return {
-    isEnabled,
-    impact,
-    light,
-    medium,
-    heavy,
-    soft,
-    rigid,
-    selection,
-    notification,
-    success,
-    warning,
-    error,
-    celebrate,
-  };
+  return useMemo(
+    () => ({
+      isEnabled,
+      impact,
+      light,
+      medium,
+      heavy,
+      soft,
+      rigid,
+      selection,
+      notification,
+      success,
+      warning,
+      error,
+      celebrate,
+    }),
+    [
+      isEnabled,
+      impact,
+      light,
+      medium,
+      heavy,
+      soft,
+      rigid,
+      selection,
+      notification,
+      success,
+      warning,
+      error,
+      celebrate,
+    ]
+  );
 }

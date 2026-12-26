@@ -155,7 +155,6 @@ export default function FocusScreen() {
   }, [isActive, pauseTimer, resumeTimer]);
 
   const requestQuit = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!isSessionInProgress) {
       router.back();
       return;
@@ -165,7 +164,6 @@ export default function FocusScreen() {
   }, [isSessionInProgress, router]);
 
   const handleEndSessionPress = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setConfirmModalType("end");
     setConfirmModalVisible(true);
   }, []);
@@ -184,13 +182,11 @@ export default function FocusScreen() {
   }, [isSessionInProgress, requestQuit]);
 
   const handleComplete = useCallback(() => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     stopTimer();
     router.back();
   }, [stopTimer, router]);
 
   const handleRestart = useCallback(() => {
-    Haptics.rigidAsync();
     stopTimer();
   }, [stopTimer]);
 
@@ -222,7 +218,6 @@ export default function FocusScreen() {
       <FocusHeader
         onBack={requestQuit}
         onOpenAudioModal={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           setAudioModalVisible(true);
         }}
         isPlayingAudio={isPlaying}

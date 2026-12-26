@@ -26,9 +26,22 @@ jest.mock("react-native-reanimated", () => {
       Text,
       createAnimatedComponent: (c: any) => c,
     },
+    FadeIn: {
+      duration: () => ({}),
+    },
+    FadeOut: {
+      duration: () => ({}),
+    },
     FadeInDown: {
       duration: () => ({
         delay: () => ({}),
+      }),
+    },
+    LinearTransition: {
+      springify: () => ({
+        damping: () => ({
+          stiffness: () => ({}),
+        }),
       }),
     },
     useSharedValue: (init: any) => ({ value: init }),
@@ -36,6 +49,7 @@ jest.mock("react-native-reanimated", () => {
     useReducedMotion: () => false,
     withTiming: (val: any) => val,
     withSpring: (val: any) => val,
+    withSequence: (...vals: any[]) => vals[vals.length - 1],
     interpolateColor: (_val: number, _input: number[], output: string[]) => output[0],
     Easing: {
       out: () => () => {},

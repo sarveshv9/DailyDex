@@ -5,7 +5,6 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     BackHandler,
-    Modal,
     Pressable,
     StyleSheet,
     Text,
@@ -41,6 +40,7 @@ import { StepReview } from "../components/setup/StepReview";
 import { StepTimelineReview } from "../components/setup/StepTimelineReview";
 import { TEMPLATES } from "../components/setup/stepPick/templates";
 import { ActivityTemplate } from "../components/setup/stepPick/types";
+import { AnimatedDialog } from "../components/ui/AnimatedDialog";
 import { Button } from "../components/ui/Button";
 import { MOTION } from "../constants/motion";
 import { ROUTINE_STORAGE_KEY, SETUP_STORAGE_KEY } from "../constants/storageKeys";
@@ -951,13 +951,12 @@ export default function SetupScreen() {
                 </View>
             )}
 
-            <Modal
+            <AnimatedDialog
                 visible={resumeDraftCandidate !== null}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setResumeDraftCandidate(null)}
+                onClose={() => setResumeDraftCandidate(null)}
+                dismissOnBackdropPress={false}
+                overlayStyle={styles.modalBackdrop}
             >
-                <View style={styles.modalBackdrop}>
                     <G2View style={styles.modalCard}>
                         <G2View style={styles.modalIconWrap}>
                             <Ionicons name="refresh-outline" size={26} color={theme.colors.primary} />
@@ -993,19 +992,13 @@ export default function SetupScreen() {
                             />
                         </View>
                     </G2View>
-                </View>
-            </Modal>
+            </AnimatedDialog>
 
-            <Modal
+            <AnimatedDialog
                 visible={skipModalVisible}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setSkipModalVisible(false)}
+                onClose={() => setSkipModalVisible(false)}
+                overlayStyle={styles.modalBackdrop}
             >
-                <Pressable
-                    style={styles.modalBackdrop}
-                    onPress={() => setSkipModalVisible(false)}
-                >
                     <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
                         <G2View style={styles.modalIconWrap}>
                             <Ionicons
@@ -1068,8 +1061,7 @@ export default function SetupScreen() {
                             />
                         </View>
                     </Pressable>
-                </Pressable>
-            </Modal>
+            </AnimatedDialog>
         </SafeAreaView>
     );
 }

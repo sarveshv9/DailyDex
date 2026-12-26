@@ -19,7 +19,12 @@ import {
 import Reanimated, {
   FadeIn,
   LinearTransition,
+  runOnJS,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MOTION } from "../../constants/motion";
@@ -40,6 +45,7 @@ import { Card } from "../ui/Card";
 import { formatDuration } from "../../utils/timeMath";
 import { getTaskAccent } from "../../constants/categoryColors";
 import { G2View, AnimatedG2View } from "../ui/G2View";
+import { PressableScale } from "../ui/PressableScale";
 
 interface TaskModalProps {
   visible: boolean;
@@ -130,13 +136,15 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
             <View style={styles.handle} />
 
             <View style={styles.topActionsRow}>
-              <TouchableOpacity
-                style={styles.circleBtn}
+              <PressableScale
+                scaleTo={0.9}
+                haptic="soft"
+                contentStyle={styles.circleBtn}
                 onPress={closeWithoutSave}
                 hitSlop={10}
               >
                 <Ionicons name="close" size={20} color={theme.colors.text} />
-              </TouchableOpacity>
+              </PressableScale>
 
               <G2View style={styles.timeRangePill}>
                 <Ionicons name="time-outline" size={13} color={taskColor} style={{ marginRight: 5 }} />
@@ -155,8 +163,10 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
 
             <View style={styles.heroRow}>
 
-              <TouchableOpacity
-                style={[
+              <PressableScale
+                scaleTo={0.93}
+                haptic="light"
+                contentStyle={[
                   styles.heroIconRing,
                   {
                     backgroundColor: taskTint,
@@ -165,10 +175,8 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   },
                 ]}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setShowIconPicker(true);
                 }}
-                activeOpacity={0.8}
                 hitSlop={8}
               >
                 <Ionicons
@@ -179,7 +187,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                 <View style={[styles.heroEditPencilDot, { backgroundColor: theme.colors.primary }]}>
                   <Ionicons name="pencil" size={9} color={theme.colors.onPrimary} />
                 </View>
-              </TouchableOpacity>
+              </PressableScale>
 
               <View style={styles.heroTitleWrap}>
                 <TextInput
@@ -208,14 +216,15 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
 
             <View style={styles.pillsRow}>
 
-              <Pressable
-                style={[
+              <PressableScale
+                scaleTo={0.95}
+                haptic="selection"
+                style={styles.timePillFlex}
+                contentStyle={[
                   styles.controlPill,
-                  styles.timePillFlex,
                   activeAccordion === "time" && styles.controlPillActive,
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
                   setActiveAccordion((prev) => (prev === "time" ? "none" : "time"));
                 }}
               >
@@ -238,16 +247,17 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   size={11}
                   color={activeAccordion === "time" ? theme.colors.onPrimary : theme.colors.textSecondary}
                 />
-              </Pressable>
+              </PressableScale>
 
-              <Pressable
-                style={[
+              <PressableScale
+                scaleTo={0.95}
+                haptic="selection"
+                style={styles.durPillFlex}
+                contentStyle={[
                   styles.controlPill,
-                  styles.durPillFlex,
                   activeAccordion === "duration" && styles.controlPillActive,
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
                   setActiveAccordion((prev) => (prev === "duration" ? "none" : "duration"));
                 }}
               >
@@ -270,16 +280,17 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   size={11}
                   color={activeAccordion === "duration" ? theme.colors.onPrimary : theme.colors.textSecondary}
                 />
-              </Pressable>
+              </PressableScale>
 
-              <Pressable
-                style={[
+              <PressableScale
+                scaleTo={0.95}
+                haptic="selection"
+                style={styles.repeatPillFlex}
+                contentStyle={[
                   styles.controlPill,
-                  styles.repeatPillFlex,
                   activeAccordion === "repeat" && styles.controlPillActive,
                 ]}
                 onPress={() => {
-                  Haptics.selectionAsync();
                   setActiveAccordion((prev) => (prev === "repeat" ? "none" : "repeat"));
                 }}
               >
@@ -302,19 +313,21 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                   size={11}
                   color={activeAccordion === "repeat" ? theme.colors.onPrimary : theme.colors.textSecondary}
                 />
-              </Pressable>
+              </PressableScale>
 
-              <Pressable
-                style={[styles.controlPill, styles.iconPillFlex]}
+              <PressableScale
+                scaleTo={0.95}
+                haptic="light"
+                style={styles.iconPillFlex}
+                contentStyle={styles.controlPill}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setShowIconPicker(true);
                 }}
               >
                 <Ionicons name="color-palette-outline" size={13} color={taskColor} />
                 <Text numberOfLines={1} style={styles.controlPillText}>Icon</Text>
                 <Ionicons name="chevron-down" size={11} color={theme.colors.textSecondary} />
-              </Pressable>
+              </PressableScale>
             </View>
 
             {activeAccordion === "time" && (
@@ -338,25 +351,27 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
               >
 
                 <View style={styles.stepperRow}>
-                  <TouchableOpacity
-                    style={styles.stepperBtn}
+                  <PressableScale
+                    scaleTo={0.9}
+                    contentStyle={styles.stepperBtn}
                     onPress={() => adjustDuration(-5)}
                     hitSlop={8}
                   >
                     <Ionicons name="remove" size={18} color={theme.colors.text} />
-                  </TouchableOpacity>
+                  </PressableScale>
                   <View style={styles.stepperDisplay}>
                     <Text style={styles.stepperDisplayText}>
                       {formatDuration(editedTask.duration || 30)}
                     </Text>
                   </View>
-                  <TouchableOpacity
-                    style={styles.stepperBtn}
+                  <PressableScale
+                    scaleTo={0.9}
+                    contentStyle={styles.stepperBtn}
                     onPress={() => adjustDuration(5)}
                     hitSlop={8}
                   >
                     <Ionicons name="add" size={18} color={theme.colors.text} />
-                  </TouchableOpacity>
+                  </PressableScale>
                 </View>
 
                 <DurationPicker
@@ -390,9 +405,11 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                       (editedTask.daysOfWeek || []).length === p.days.length &&
                       p.days.every((d) => (editedTask.daysOfWeek || []).includes(d));
                     return (
-                      <TouchableOpacity
+                      <PressableScale
                         key={p.label}
-                        style={[
+                        scaleTo={0.95}
+                        haptic="selection"
+                        contentStyle={[
                           styles.repeatPresetChip,
                           isSelected && {
                             backgroundColor: `${taskColor}20`,
@@ -400,7 +417,6 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                           },
                         ]}
                         onPress={() => {
-                          Haptics.selectionAsync();
                           setEditedTask((prev) => ({ ...prev, daysOfWeek: p.days }));
                         }}
                       >
@@ -412,7 +428,7 @@ const TaskModalInner: React.FC<TaskModalInnerProps> = React.memo(({
                         >
                           {p.label}
                         </Text>
-                      </TouchableOpacity>
+                      </PressableScale>
                     );
                   })}
                 </View>
@@ -559,30 +575,38 @@ const TaskModal: React.FC<TaskModalProps> = ({
   const { theme, isDarkMode } = useTheme();
   const styles = useMemo(() => getCachedStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
-  const [slideAnim] = useState(() => new Animated.Value(SCREEN_HEIGHT));
+  const reducedMotion = useReducedMotion();
+
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [isExiting, setIsExiting] = useState(false);
+  const [lastTask, setLastTask] = useState<RoutineItem | null>(task);
+
+  if (task && task !== lastTask) {
+    setLastTask(task);
+  }
+
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible && prevVisible && !reducedMotion) {
+      setIsExiting(true);
+    } else if (visible && isExiting) {
+      setIsExiting(false);
+    }
+  }
+
+  const backdropOpacity = useSharedValue(visible ? 1 : 0);
+  const sheetTranslateY = useSharedValue(visible ? 0 : SCREEN_HEIGHT);
 
   const closeAndSave = useCallback((taskToSave?: RoutineItem) => {
-    Animated.timing(slideAnim, {
-      toValue: SCREEN_HEIGHT,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(() => {
-      if (taskToSave && onSaveTask) {
-        onSaveTask(taskToSave);
-      }
-      onClose();
-    });
-  }, [slideAnim, onSaveTask, onClose]);
+    if (taskToSave && onSaveTask) {
+      onSaveTask(taskToSave);
+    }
+    onClose();
+  }, [onSaveTask, onClose]);
 
   const closeWithoutSave = useCallback(() => {
-    Animated.timing(slideAnim, {
-      toValue: SCREEN_HEIGHT,
-      duration: 180,
-      useNativeDriver: true,
-    }).start(() => {
-      onClose();
-    });
-  }, [slideAnim, onClose]);
+    onClose();
+  }, [onClose]);
 
   const headerPanResponder = useMemo(
     () =>
@@ -593,23 +617,20 @@ const TaskModal: React.FC<TaskModalProps> = ({
             onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dy) > 10,
             onPanResponderMove: (_, gestureState) => {
               if (gestureState.dy > 0) {
-                slideAnim.setValue(gestureState.dy);
+                sheetTranslateY.value = gestureState.dy;
               }
             },
             onPanResponderRelease: (_, gestureState) => {
               if (gestureState.dy > 90 || gestureState.vy > 0.9) {
                 closeAndSave();
               } else {
-                Animated.spring(slideAnim, {
-                  toValue: 0,
-                  tension: 90,
-                  friction: 12,
-                  useNativeDriver: true,
-                }).start();
+                sheetTranslateY.value = reducedMotion
+                  ? 0
+                  : withSpring(0, MOTION.spring.snappy);
               }
             },
           }),
-    [slideAnim, closeAndSave]
+    [sheetTranslateY, closeAndSave, reducedMotion]
   );
 
   const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -620,55 +641,74 @@ const TaskModal: React.FC<TaskModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      slideAnim.setValue(SCREEN_HEIGHT);
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        tension: 90,
-        friction: 12,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(slideAnim, {
-        toValue: SCREEN_HEIGHT,
-        duration: 180,
-        useNativeDriver: true,
-      }).start();
+      backdropOpacity.value = 0;
+      sheetTranslateY.value = reducedMotion ? 0 : SCREEN_HEIGHT;
+      backdropOpacity.value = withTiming(1, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeOut,
+      });
+      if (!reducedMotion) {
+        sheetTranslateY.value = withSpring(0, MOTION.spring.snappy);
+      }
+    } else if (isExiting) {
+      backdropOpacity.value = withTiming(0, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeInOut,
+      });
+      sheetTranslateY.value = withTiming(
+        SCREEN_HEIGHT,
+        {
+          duration: MOTION.duration.fast,
+          easing: MOTION.easing.easeInOut,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(setIsExiting)(false);
+          }
+        }
+      );
     }
-  }, [visible, slideAnim]);
+  }, [visible, isExiting, backdropOpacity, sheetTranslateY, reducedMotion]);
 
-  if (!task) return null;
+  const backdropAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }));
+
+  const sheetAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: sheetTranslateY.value }],
+  }));
+
+  const showModal = visible || isExiting;
+  const activeTask = task ?? (isExiting ? lastTask : null);
+  if (!showModal || !activeTask) return null;
 
   return (
     <Modal
-      visible={visible}
+      visible={showModal}
       transparent
       animationType="none"
       statusBarTranslucent
       onRequestClose={() => closeAndSave()}
     >
-      <Animated.View
+      <Reanimated.View
         style={[
           StyleSheet.absoluteFill,
           {
             backgroundColor: isDarkMode ? "rgba(0,0,0,0.65)" : "rgba(0,0,0,0.4)",
-            opacity: slideAnim.interpolate({
-              inputRange: [0, SCREEN_HEIGHT],
-              outputRange: [1, 0],
-              extrapolate: "clamp",
-            }),
           },
+          backdropAnimatedStyle,
         ]}
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAndSave()} />
-      </Animated.View>
+      </Reanimated.View>
 
       <View style={styles.overlay} pointerEvents="box-none">
         <AnimatedG2View
-          style={[styles.sheet, { transform: [{ translateY: slideAnim }] }]}
+          style={[styles.sheet, sheetAnimatedStyle]}
         >
           <TaskModalInner
-            key={task.id}
-            task={task}
+            key={activeTask.id}
+            task={activeTask}
             theme={theme}
             styles={styles}
             insets={insets}

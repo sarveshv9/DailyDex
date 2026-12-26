@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Animated,
   Dimensions,
   Modal,
   Pressable,
@@ -12,6 +11,15 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import Reanimated, {
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { MOTION } from "../../constants/motion";
 import { Theme, getSharedStyles } from "../../styles/shared";
 import { useTheme } from "../../context/ThemeContext";
 import { showDialog } from "../../stores/dialogStore";
@@ -83,8 +91,22 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
 }) => {
   const { theme } = useTheme();
   const styles = useMemo(() => getStyles(theme), [theme]);
+  const reducedMotion = useReducedMotion();
 
-  const [slideAnim] = useState(() => new Animated.Value(SCREEN_HEIGHT));
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [isExiting, setIsExiting] = useState(false);
+
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible && prevVisible && !reducedMotion) {
+      setIsExiting(true);
+    } else if (visible && isExiting) {
+      setIsExiting(false);
+    }
+  }
+
+  const backdropOpacity = useSharedValue(visible ? 1 : 0);
+  const sheetTranslateY = useSharedValue(visible ? 0 : SCREEN_HEIGHT);
 
   const [stackedTasks, setStackedTasks] = useState<StackedTask[]>(() => {
     if (isEditing) return [];
@@ -111,20 +133,42 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
 
   useEffect(() => {
     if (visible) {
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        useNativeDriver: true,
-        tension: 90,
-        friction: 9,
-      }).start();
-    } else {
-      Animated.timing(slideAnim, {
-        toValue: SCREEN_HEIGHT,
-        duration: 260,
-        useNativeDriver: true,
-      }).start();
+      backdropOpacity.value = 0;
+      sheetTranslateY.value = reducedMotion ? 0 : SCREEN_HEIGHT;
+      backdropOpacity.value = withTiming(1, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeOut,
+      });
+      if (!reducedMotion) {
+        sheetTranslateY.value = withSpring(0, MOTION.spring.snappy);
+      }
+    } else if (isExiting) {
+      backdropOpacity.value = withTiming(0, {
+        duration: MOTION.duration.fast,
+        easing: MOTION.easing.easeInOut,
+      });
+      sheetTranslateY.value = withTiming(
+        SCREEN_HEIGHT,
+        {
+          duration: MOTION.duration.fast,
+          easing: MOTION.easing.easeInOut,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(setIsExiting)(false);
+          }
+        }
+      );
     }
-  }, [visible, slideAnim]);
+  }, [visible, isExiting, backdropOpacity, sheetTranslateY, reducedMotion]);
+
+  const backdropAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value,
+  }));
+
+  const sheetAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: sheetTranslateY.value }],
+  }));
 
   const updateStackedItem = (id: string, updates: Partial<StackedTask>) => {
     setStackedTasks((prev) => {
@@ -297,24 +341,21 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
     };
   }, [stackedTasks]);
 
+  const showModal = visible || isExiting;
+  if (!showModal) return null;
+
   return (
     <Modal
-      visible={visible}
+      visible={showModal}
       transparent
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <Animated.View
+      <Reanimated.View
         style={[
           StyleSheet.absoluteFill,
-          {
-            opacity: slideAnim.interpolate({
-              inputRange: [0, SCREEN_HEIGHT],
-              outputRange: [1, 0],
-              extrapolate: "clamp",
-            }),
-          },
+          backdropAnimatedStyle,
         ]}
       >
         <View
@@ -324,11 +365,11 @@ const TaskFormInner: React.FC<TaskFormProps> = ({
           ]}
         />
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      </Animated.View>
+      </Reanimated.View>
 
       <View style={styles.overlay} pointerEvents="box-none">
         <AnimatedG2View
-          style={[styles.sheet, { transform: [{ translateY: slideAnim }] }]}
+          style={[styles.sheet, sheetAnimatedStyle]}
           testID="task-form-content"
         >
 
@@ -1180,8 +1221,11 @@ const getStyles = (theme: Theme) => {
 export const TaskForm: React.FC<TaskFormProps> = (props) => {
   const { visible, isEditing, formData, initialItem } = props;
   const editId = initialItem?.id || formData.id || "edit";
-  const formKey = visible ? (isEditing ? editId : "create") : "closed";
-  return <TaskFormInner key={formKey} {...props} />;
+  const lastActiveKeyRef = useRef(isEditing ? editId : "create");
+  if (visible) {
+    lastActiveKeyRef.current = isEditing ? editId : "create";
+  }
+  return <TaskFormInner key={lastActiveKeyRef.current} {...props} />;
 };
 
 export default TaskForm;

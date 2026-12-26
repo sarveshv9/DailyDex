@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   FlatList,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import { getRoutineIcon, ICON_GROUPS } from "../../utils/utils";
 
 import { getSharedStyles } from "../../styles/shared";
 import { themeTokens } from "../../constants/themeTokens";
+import { AnimatedDialog } from "../ui/AnimatedDialog";
 import { G2View } from "../ui/G2View";
 
 export interface IconPickerModalProps {
@@ -41,15 +41,13 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
   const currentCategory = ICON_GROUPS[activeCategoryIndex] || ICON_GROUPS[0];
 
   return (
-    <Modal
+    <AnimatedDialog
       visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
+      onClose={onClose}
+      overlayStyle={shared.modalOverlay}
+      contentStyle={{ width: "100%", alignItems: "center" }}
     >
-      <Pressable style={shared.modalOverlay} onPress={onClose}>
-        <Pressable style={[shared.modalContent, styles.card]} onPress={(e) => e.stopPropagation()}>
+      <Pressable style={[shared.modalContent, styles.card]} onPress={(e) => e.stopPropagation()}>
           <View style={shared.modalHeader}>
             <View>
               <Text style={shared.modalTitle}>
@@ -158,8 +156,7 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
             }}
           />
         </Pressable>
-      </Pressable>
-    </Modal>
+    </AnimatedDialog>
   );
 };
 
